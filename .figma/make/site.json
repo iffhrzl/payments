@@ -1,1 +1,10 @@
-{}
+{
+  "description": "A rural East Malaysia payment companion that keeps transactions moving offline, unifies state wallets and bills, and helps communities access nearby cash services.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
