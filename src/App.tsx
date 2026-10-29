@@ -1,6 +1,138 @@
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 
 type IconName = "activity" | "arrow" | "bluetooth" | "check" | "chevron" | "close" | "eye" | "home" | "map" | "pay" | "plus" | "qr" | "receive" | "shield" | "signal" | "user" | "wallet"
+type Language = "ms" | "en"
+
+const copy = {
+  ms: {
+    code: "BM",
+    languageName: "Bahasa Melayu",
+    profileLabel: "Buka profil",
+    weakConnection: "Sambungan lemah",
+    offlineReady: "Offline Pay sedia digunakan",
+    protected: "Dilindungi",
+    greeting: "Selamat pagi, Aisyah",
+    moneyOnePlace: "Semua wang anda,|satu tempat.",
+    balanceToggle: "Tunjuk atau sembunyikan baki",
+    availableBalance: "Jumlah baki tersedia",
+    walletsCount: "3 dompet",
+    quickActions: "Tindakan pantas",
+    whatToDo: "Apa yang anda mahu buat?",
+    pay: "Bayar",
+    receive: "Terima",
+    topUp: "Tambah nilai",
+    scanQr: "Imbas QR",
+    paymentSaved: "Bayaran RM 18.50 disimpan",
+    sendWhenOnline: "Akan dihantar apabila talian kembali",
+    pendingPayments: "2 bayaran menunggu",
+    autoSync: "Disimpan selamat · Sync automatik",
+    nearest: "Terdekat · 1.2 km",
+    needCash: "Perlu wang tunai?",
+    agentOpen: "Kedai Runcit Murni ialah Ejen BSN dan dibuka sekarang.",
+    viewDirections: "Lihat arah",
+    cashServices: "Cash-in & cash-out",
+    nearbyAgents: "Ejen berdekatan",
+    offlineMap: "Peta ini tersedia walaupun tanpa internet.",
+    openUntil: "Ejen BSN · Buka hingga 7:00 malam",
+    paymentRecord: "Rekod pembayaran",
+    activity: "Aktiviti",
+    recordsSafe: "Semua rekod selamat",
+    transactionsSync: "2 transaksi akan diselaraskan",
+    today: "Hari ini",
+    groceries: "Barangan dapur",
+    pendingSync: "Menunggu sync",
+    electricityBill: "Bil elektrik",
+    complete: "Selesai",
+    aidPayment: "Bayaran diterima",
+    yourAccount: "Akaun anda",
+    profile: "Profil",
+    languageVoice: "Bahasa & suara",
+    linkedWallets: "Dompet yang dipautkan",
+    offlineSecurity: "Keselamatan Offline Pay",
+    smsHelp: "Bantuan melalui SMS",
+    home: "Utama",
+    agents: "Ejen",
+    mainNavigation: "Navigasi utama",
+    payOffline: "Bayar tanpa internet",
+    close: "Tutup",
+    payTo: "Bayar kepada",
+    amount: "Jumlah",
+    safeToContinue: "Selamat untuk diteruskan",
+    tokenNote: "Token disulitkan dan sah untuk satu bayaran sahaja.",
+    savePayOffline: "Simpan & bayar offline",
+    bluetoothNote: "Bluetooth akan digunakan. Tiada caj data.",
+    linkedAccounts: "Akaun dipautkan",
+    yourWallets: "Dompet anda",
+    linkNewAccount: "Pautkan akaun baharu",
+    easyToUnderstand: "Mudah difahami",
+    chooseLanguage: "Pilih bahasa",
+    languageDescription: "Pilihan anda akan disimpan pada peranti ini.",
+  },
+  en: {
+    code: "EN",
+    languageName: "English",
+    profileLabel: "Open profile",
+    weakConnection: "Weak connection",
+    offlineReady: "Offline Pay is ready",
+    protected: "Protected",
+    greeting: "Good morning, Aisyah",
+    moneyOnePlace: "All your money,|in one place.",
+    balanceToggle: "Show or hide balance",
+    availableBalance: "Total available balance",
+    walletsCount: "3 wallets",
+    quickActions: "Quick actions",
+    whatToDo: "What would you like to do?",
+    pay: "Pay",
+    receive: "Receive",
+    topUp: "Top up",
+    scanQr: "Scan QR",
+    paymentSaved: "RM 18.50 payment saved",
+    sendWhenOnline: "Will be sent when your connection returns",
+    pendingPayments: "2 payments pending",
+    autoSync: "Stored securely · Syncs automatically",
+    nearest: "Nearest · 1.2 km",
+    needCash: "Need cash?",
+    agentOpen: "Kedai Runcit Murni is a BSN Agent and is open now.",
+    viewDirections: "View directions",
+    cashServices: "Cash-in & cash-out",
+    nearbyAgents: "Nearby agents",
+    offlineMap: "This map is available without an internet connection.",
+    openUntil: "BSN Agent · Open until 7:00 PM",
+    paymentRecord: "Payment history",
+    activity: "Activity",
+    recordsSafe: "All records are secure",
+    transactionsSync: "2 transactions will be synced",
+    today: "Today",
+    groceries: "Groceries",
+    pendingSync: "Pending sync",
+    electricityBill: "Electricity bill",
+    complete: "Complete",
+    aidPayment: "Payment received",
+    yourAccount: "Your account",
+    profile: "Profile",
+    languageVoice: "Language & voice",
+    linkedWallets: "Linked wallets",
+    offlineSecurity: "Offline Pay security",
+    smsHelp: "Help via SMS",
+    home: "Home",
+    agents: "Agents",
+    mainNavigation: "Main navigation",
+    payOffline: "Pay without internet",
+    close: "Close",
+    payTo: "Pay to",
+    amount: "Amount",
+    safeToContinue: "Safe to continue",
+    tokenNote: "This encrypted token is valid for one payment only.",
+    savePayOffline: "Save & pay offline",
+    bluetoothNote: "Bluetooth will be used. No data charges.",
+    linkedAccounts: "Linked accounts",
+    yourWallets: "Your wallets",
+    linkNewAccount: "Link a new account",
+    easyToUnderstand: "Easy to understand",
+    chooseLanguage: "Choose language",
+    languageDescription: "Your choice will be saved on this device.",
+  },
+} as const
 
 function Icon({ name, size = 24 }: { name: IconName size?: number }) {
   const paths: Record<IconName, ReactNode> = {
@@ -169,6 +301,10 @@ function BottomSheet({
 }
 
 export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    const savedLanguage = localStorage.getItem("borneolink-language")
+    return savedLanguage === "en" ? "en" : "ms"
+  })
   const [activeTab, setActiveTab] =
     useState<"home" | "agents" | "activity" | "profile">("home")
   const [balanceVisible, setBalanceVisible] = useState(true)
@@ -176,6 +312,12 @@ export default function App() {
     null,
   )
   const [queued, setQueued] = useState(false)
+  const t = copy[language]
+
+  useEffect(() => {
+    document.documentElement.lang = language
+    localStorage.setItem("borneolink-language", language)
+  }, [language])
 
   const queuePayment = () => {
     setQueued(true)
@@ -202,12 +344,13 @@ export default function App() {
             <button
               className="language-button"
               onClick={() => setSheet("language")}
+              aria-label={t.chooseLanguage}
             >
-              BM
+              {t.code}
             </button>
             <button
               className="avatar"
-              aria-label="Open profile"
+              aria-label={t.profileLabel}
               onClick={() => setActiveTab("profile")}
             >
               AH
@@ -223,13 +366,11 @@ export default function App() {
                   <Icon name="signal" size={20} />
                 </span>
                 <div>
-                  <p className="eyebrow">Sambungan lemah</p>
-                  <p className="connection-detail">
-                    Offline Pay sedia digunakan
-                  </p>
+                  <p className="eyebrow">{t.weakConnection}</p>
+                  <p className="connection-detail">{t.offlineReady}</p>
                 </div>
                 <span className="status-pill">
-                  <span /> Dilindungi
+                  <span /> {t.protected}
                 </span>
               </div>
               <div className="connection-line">
@@ -242,17 +383,17 @@ export default function App() {
 
             <section className="welcome">
               <div>
-                <p className="welcome__hello">Selamat pagi, Aisyah</p>
+                <p className="welcome__hello">{t.greeting}</p>
                 <h1>
-                  Semua wang anda,
+                  {t.moneyOnePlace.split("|")[0]}
                   <br />
-                  satu tempat.
+                  {t.moneyOnePlace.split("|")[1]}
                 </h1>
               </div>
               <button
                 className="icon-button"
                 onClick={() => setBalanceVisible((visible) => !visible)}
-                aria-label="Show or hide balance"
+                aria-label={t.balanceToggle}
               >
                 <Icon name="eye" size={20} />
               </button>
@@ -261,7 +402,7 @@ export default function App() {
             <section className="balance-card">
               <div className="balance-card__heading">
                 <div>
-                  <p className="balance-label">Jumlah baki tersedia</p>
+                  <p className="balance-label">{t.availableBalance}</p>
                   <p className="balance-value">
                     {balanceVisible ? "RM 1,248.60" : "RM ••••••"}
                   </p>
@@ -270,7 +411,7 @@ export default function App() {
                   className="wallet-count"
                   onClick={() => setSheet("wallets")}
                 >
-                  3 dompet <Icon name="chevron" size={15} />
+                  {t.walletsCount} <Icon name="chevron" size={15} />
                 </button>
               </div>
               <div className="wallet-row">
@@ -301,30 +442,30 @@ export default function App() {
             <section className="actions-section">
               <div className="section-title">
                 <div>
-                  <p className="eyebrow">Tindakan pantas</p>
-                  <h2>Apa yang anda mahu buat?</h2>
+                  <p className="eyebrow">{t.quickActions}</p>
+                  <h2>{t.whatToDo}</h2>
                 </div>
               </div>
               <div className="quick-actions">
                 <QuickAction
                   emphasis
                   icon="pay"
-                  label="Bayar"
+                  label={t.pay}
                   onClick={() => setSheet("pay")}
                 />
                 <QuickAction
                   icon="receive"
-                  label="Terima"
+                  label={t.receive}
                   onClick={() => setSheet("pay")}
                 />
                 <QuickAction
                   icon="plus"
-                  label="Tambah nilai"
+                  label={t.topUp}
                   onClick={() => setSheet("wallets")}
                 />
                 <QuickAction
                   icon="qr"
-                  label="Imbas QR"
+                  label={t.scanQr}
                   onClick={() => setSheet("pay")}
                 />
               </div>
@@ -339,8 +480,8 @@ export default function App() {
                   <Icon name="check" size={20} />
                 </span>
                 <span>
-                  <strong>Bayaran RM 18.50 disimpan</strong>
-                  <small>Akan dihantar apabila talian kembali</small>
+                  <strong>{t.paymentSaved}</strong>
+                  <small>{t.sendWhenOnline}</small>
                 </span>
                 <Icon name="chevron" size={18} />
               </button>
@@ -355,8 +496,8 @@ export default function App() {
                   <Icon name="bluetooth" size={21} />
                 </span>
                 <span>
-                  <strong>2 bayaran menunggu</strong>
-                  <small>Disimpan selamat · Sync automatik</small>
+                  <strong>{t.pendingPayments}</strong>
+                  <small>{t.autoSync}</small>
                 </span>
                 <Icon name="chevron" size={18} />
               </button>
@@ -373,14 +514,14 @@ export default function App() {
                 </span>
               </div>
               <div className="agent-card__content">
-                <span className="agent-card__tag">Terdekat · 1.2 km</span>
-                <h3>Perlu wang tunai?</h3>
-                <p>Kedai Runcit Murni ialah Ejen BSN dan dibuka sekarang.</p>
+                <span className="agent-card__tag">{t.nearest}</span>
+                <h3>{t.needCash}</h3>
+                <p>{t.agentOpen}</p>
                 <button
                   className="text-button"
                   onClick={() => setActiveTab("agents")}
                 >
-                  Lihat arah <Icon name="arrow" size={17} />
+                  {t.viewDirections} <Icon name="arrow" size={17} />
                 </button>
               </div>
             </section>
@@ -389,11 +530,9 @@ export default function App() {
 
         {activeTab === "agents" && (
           <div className="screen secondary-screen">
-            <p className="eyebrow">Cash-in & cash-out</p>
-            <h1>Ejen berdekatan</h1>
-            <p className="screen-intro">
-              Peta ini tersedia walaupun tanpa internet.
-            </p>
+            <p className="eyebrow">{t.cashServices}</p>
+            <h1>{t.nearbyAgents}</h1>
+            <p className="screen-intro">{t.offlineMap}</p>
             <div className="large-map">
               <span className="map-road map-road--one" />
               <span className="map-road map-road--two" />
@@ -412,7 +551,7 @@ export default function App() {
               </span>
               <div>
                 <h3>Kedai Runcit Murni</h3>
-                <p>Ejen BSN · Buka hingga 7:00 malam</p>
+                <p>{t.openUntil}</p>
               </div>
               <Icon name="chevron" size={18} />
             </article>
@@ -431,25 +570,20 @@ export default function App() {
 
         {activeTab === "activity" && (
           <div className="screen secondary-screen">
-            <p className="eyebrow">Rekod pembayaran</p>
-            <h1>Aktiviti</h1>
+            <p className="eyebrow">{t.paymentRecord}</p>
+            <h1>{t.activity}</h1>
             <div className="sync-banner">
               <Icon name="shield" size={20} />
               <span>
-                <strong>Semua rekod selamat</strong>
-                <small>2 transaksi akan diselaraskan</small>
+                <strong>{t.recordsSafe}</strong>
+                <small>{t.transactionsSync}</small>
               </span>
             </div>
-            <p className="date-label">Hari ini</p>
+            <p className="date-label">{t.today}</p>
             {[
-              [
-                "Kedai Runcit Murni",
-                "Barangan dapur",
-                "− RM 18.50",
-                "Menunggu sync",
-              ],
-              ["Sarawak Energy", "Bil elektrik", "− RM 84.20", "Selesai"],
-              ["Bantuan STR", "Bayaran diterima", "+ RM 300.00", "Selesai"],
+              ["Kedai Runcit Murni", t.groceries, "− RM 18.50", t.pendingSync],
+              ["Sarawak Energy", t.electricityBill, "− RM 84.20", t.complete],
+              ["Bantuan STR", t.aidPayment, "+ RM 300.00", t.complete],
             ].map(([title, detail, amount, status], index) => (
               <article className="transaction" key={title}>
                 <span
@@ -473,8 +607,8 @@ export default function App() {
 
         {activeTab === "profile" && (
           <div className="screen secondary-screen">
-            <p className="eyebrow">Akaun anda</p>
-            <h1>Profil</h1>
+            <p className="eyebrow">{t.yourAccount}</p>
+            <h1>{t.profile}</h1>
             <div className="profile-card">
               <span className="profile-avatar">AH</span>
               <div>
@@ -483,10 +617,10 @@ export default function App() {
               </div>
             </div>
             {[
-              "Bahasa & suara",
-              "Dompet yang dipautkan",
-              "Keselamatan Offline Pay",
-              "Bantuan melalui SMS",
+              t.languageVoice,
+              t.linkedWallets,
+              t.offlineSecurity,
+              t.smsHelp,
             ].map((item, index) => (
               <button
                 className="settings-row"
@@ -508,12 +642,12 @@ export default function App() {
           </div>
         )}
 
-        <nav className="bottom-nav" aria-label="Main navigation">
+        <nav className="bottom-nav" aria-label={t.mainNavigation}>
           {([
-            ["home", "home", "Utama"],
-            ["agents", "map", "Ejen"],
-            ["activity", "activity", "Aktiviti"],
-            ["profile", "user", "Profil"],
+            ["home", "home", t.home],
+            ["agents", "map", t.agents],
+            ["activity", "activity", t.activity],
+            ["profile", "user", t.profile],
           ] as const).map(([tab, icon, label]) => (
             <button
               key={tab}
@@ -534,12 +668,12 @@ export default function App() {
           <div className="sheet__header">
             <div>
               <p className="eyebrow">Offline Pay</p>
-              <h2>Bayar tanpa internet</h2>
+              <h2>{t.payOffline}</h2>
             </div>
             <button
               className="icon-button"
               onClick={() => setSheet(null)}
-              aria-label="Close"
+              aria-label={t.close}
             >
               <Icon name="close" size={20} />
             </button>
@@ -558,25 +692,23 @@ export default function App() {
             </span>
           </div>
           <div className="pay-summary">
-            <span>Bayar kepada</span>
+            <span>{t.payTo}</span>
             <strong>Kedai Runcit Murni</strong>
-            <span>Jumlah</span>
+            <span>{t.amount}</span>
             <strong className="pay-summary__amount">RM 18.50</strong>
           </div>
           <div className="secure-note">
             <Icon name="shield" size={19} />
             <p>
-              <strong>Selamat untuk diteruskan</strong>
+              <strong>{t.safeToContinue}</strong>
               <br />
-              Token disulitkan dan sah untuk satu bayaran sahaja.
+              {t.tokenNote}
             </p>
           </div>
           <button className="primary-button" onClick={queuePayment}>
-            Simpan & bayar offline <Icon name="arrow" size={19} />
+            {t.savePayOffline} <Icon name="arrow" size={19} />
           </button>
-          <p className="sheet__footnote">
-            Bluetooth akan digunakan. Tiada caj data.
-          </p>
+          <p className="sheet__footnote">{t.bluetoothNote}</p>
         </BottomSheet>
       )}
 
@@ -584,10 +716,14 @@ export default function App() {
         <BottomSheet onClose={() => setSheet(null)}>
           <div className="sheet__header">
             <div>
-              <p className="eyebrow">Akaun dipautkan</p>
-              <h2>Dompet anda</h2>
+              <p className="eyebrow">{t.linkedAccounts}</p>
+              <h2>{t.yourWallets}</h2>
             </div>
-            <button className="icon-button" onClick={() => setSheet(null)}>
+            <button
+              className="icon-button"
+              onClick={() => setSheet(null)}
+              aria-label={t.close}
+            >
               <Icon name="close" size={20} />
             </button>
           </div>
@@ -609,7 +745,7 @@ export default function App() {
             </button>
           ))}
           <button className="secondary-button">
-            <Icon name="plus" size={19} /> Pautkan akaun baharu
+            <Icon name="plus" size={19} /> {t.linkNewAccount}
           </button>
         </BottomSheet>
       )}
@@ -618,27 +754,36 @@ export default function App() {
         <BottomSheet onClose={() => setSheet(null)}>
           <div className="sheet__header">
             <div>
-              <p className="eyebrow">Mudah difahami</p>
-              <h2>Pilih bahasa</h2>
+              <p className="eyebrow">{t.easyToUnderstand}</p>
+              <h2>{t.chooseLanguage}</h2>
+              <p className="language-description">{t.languageDescription}</p>
             </div>
-            <button className="icon-button" onClick={() => setSheet(null)}>
+            <button
+              className="icon-button"
+              onClick={() => setSheet(null)}
+              aria-label={t.close}
+            >
               <Icon name="close" size={20} />
             </button>
           </div>
-          {[
-            "Bahasa Melayu",
-            "Bahasa Melayu Sarawak",
-            "Bahasa Melayu Sabah",
-            "Iban",
-            "Kadazandusun",
-          ].map((language, index) => (
+          {(["ms", "en"] as const).map((languageOption) => (
             <button
-              className={`language-row ${index === 0 ? "selected" : ""}`}
-              key={language}
-              onClick={() => setSheet(null)}
+              className={`language-row ${
+                languageOption === language ? "selected" : ""
+              }`}
+              key={languageOption}
+              onClick={() => {
+                setLanguage(languageOption)
+                setSheet(null)
+              }}
             >
-              <span>{language}</span>
-              {index === 0 && (
+              <span>
+                <strong>{copy[languageOption].languageName}</strong>
+                <small>
+                  {languageOption === "ms" ? "Malay" : "Bahasa Inggeris"}
+                </small>
+              </span>
+              {languageOption === language && (
                 <span className="check-circle">
                   <Icon name="check" size={15} />
                 </span>
