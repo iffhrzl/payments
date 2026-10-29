@@ -128,12 +128,32 @@ button,
 }
 
 .language-button,
-.avatar {
+.avatar,
+.notification-button {
   display: grid;
   height: 36px;
   border: 0;
   place-items: center;
   cursor: pointer;
+}
+
+.notification-button {
+  position: relative;
+  width: 36px;
+  border-radius: 50%;
+  color: #375a56;
+  background: #e9ece4;
+}
+
+.notification-button > span {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  right: 3px;
+  top: 2px;
+  border: 2px solid #f7f5ed;
+  border-radius: 50%;
+  background: #dc6238;
 }
 
 .language-button {
@@ -239,6 +259,61 @@ button,
 
 .connection-line .connection-line__active {
   background: #f4c76d;
+}
+
+.payment-alert {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 13px;
+  padding: 11px 12px;
+  border: 1px solid #efc8bb;
+  border-radius: 15px;
+  color: #944729;
+  text-align: left;
+  background: #fff0ea;
+  cursor: pointer;
+}
+
+.payment-alert--resolved {
+  border-color: #c5dfcf;
+  color: #28634c;
+  background: #edf8f1;
+  cursor: default;
+}
+
+.payment-alert__icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: #f8d4c6;
+  place-items: center;
+}
+
+.payment-alert--resolved .payment-alert__icon {
+  background: #cde9d7;
+}
+
+.payment-alert strong,
+.payment-alert small {
+  display: block;
+}
+
+.payment-alert strong {
+  font-size: 11px;
+}
+
+.payment-alert small {
+  margin-top: 2px;
+  color: #8d6e63;
+  font-size: 9px;
+}
+
+.payment-alert--resolved small {
+  color: #608173;
 }
 
 .welcome {
@@ -716,11 +791,90 @@ h3 {
   box-shadow: 0 8px 24px rgba(37, 74, 68, .1);
 }
 
+.reconnect-card {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 12px;
+  margin: 17px 0 12px;
+  padding: 14px;
+  border-radius: 17px;
+  color: #fff;
+  background: #174b47;
+  box-shadow: 0 8px 20px rgba(23, 75, 71, .15);
+}
+
+.reconnect-card__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: #174b47;
+  background: #f4c76d;
+  place-items: center;
+}
+
+.reconnect-card h3 {
+  color: #fff;
+}
+
+.reconnect-card p {
+  margin: 4px 0 0;
+  color: #c4d7d2;
+  font-size: 9px;
+  line-height: 1.45;
+}
+
+.map-filter-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  padding: 2px 0;
+}
+
+.map-filter {
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  gap: 5px;
+  padding: 7px 10px;
+  border: 1px solid #d7ddd5;
+  border-radius: 14px;
+  color: #60736e;
+  background: #fff;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.map-filter--active {
+  border-color: #aac9bc;
+  color: #245b55;
+  background: #dfede7;
+}
+
+.map-filter-row + .large-map {
+  margin-top: 12px;
+}
+
 .agent-pin--large {
   width: 44px;
   height: 44px;
   left: 65%;
   top: 35%;
+}
+
+.wifi-pin {
+  position: absolute;
+  display: grid;
+  width: 39px;
+  height: 39px;
+  left: 24%;
+  top: 29%;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #2d7f99;
+  box-shadow: 0 4px 9px rgba(31, 87, 108, .25);
+  place-items: center;
 }
 
 .user-pin {
@@ -781,6 +935,24 @@ h3 {
   margin: 3px 0 0;
   color: #7b8984;
   font-size: 10px;
+}
+
+.location-status {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 5px;
+  color: #33745f;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.location-status i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ba779;
+  box-shadow: 0 0 0 3px #dcefe5;
 }
 
 .sync-banner {
@@ -999,6 +1171,118 @@ h3 {
   gap: 10px;
   margin: 15px 0;
   color: #3a655e;
+}
+
+.failed-payment-summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #efcbbf;
+  border-radius: 17px;
+  background: #fff1eb;
+}
+
+.failed-payment-summary__icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  color: #a84f2d;
+  background: #f5d1c3;
+  place-items: center;
+}
+
+.failed-payment-summary strong,
+.failed-payment-summary small {
+  display: block;
+}
+
+.failed-payment-summary > strong {
+  color: #934426;
+  font-size: 12px;
+}
+
+.failed-payment-summary small {
+  max-width: 175px;
+  margin-top: 3px;
+  color: #8d746b;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.payment-method-title {
+  margin: 18px 0 6px;
+  color: #6e7e79;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .6px;
+  text-transform: uppercase;
+}
+
+.payment-method {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 2px;
+  border: 0;
+  border-bottom: 1px solid #dfe2da;
+  color: #294c49;
+  text-align: left;
+  background: transparent;
+  cursor: pointer;
+}
+
+.payment-method__icon {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  border-radius: 14px;
+  color: #285e58;
+  background: #e2ece6;
+  place-items: center;
+}
+
+.payment-method strong,
+.payment-method small,
+.wifi-route-button strong,
+.wifi-route-button small {
+  display: block;
+}
+
+.payment-method strong,
+.wifi-route-button strong {
+  font-size: 11px;
+}
+
+.payment-method small,
+.wifi-route-button small {
+  margin-top: 2px;
+  color: #7f8b87;
+  font-size: 9px;
+}
+
+.wifi-route-button {
+  display: grid;
+  width: 100%;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  padding: 12px 13px;
+  border: 0;
+  border-radius: 15px;
+  color: #fff;
+  text-align: left;
+  background: #174b47;
+  cursor: pointer;
+}
+
+.wifi-route-button small {
+  color: #bcd2cd;
 }
 
 .secure-note p {

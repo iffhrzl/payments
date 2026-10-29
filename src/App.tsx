@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react"
 
-type IconName = "activity" | "arrow" | "bluetooth" | "check" | "chevron" | "close" | "eye" | "home" | "map" | "pay" | "plus" | "qr" | "receive" | "shield" | "signal" | "user" | "wallet"
+type IconName = "activity" | "arrow" | "bank" | "bell" | "bluetooth" | "cash" | "check" | "chevron" | "close" | "eye" | "home" | "map" | "pay" | "plus" | "qr" | "receive" | "shield" | "signal" | "user" | "wallet" | "warning" | "wifi"
 type Language = "ms" | "en" | "ms-sw" | "ms-sb" | "iban" | "kadazan"
 
 const copy = {
@@ -67,6 +67,32 @@ const copy = {
     easyToUnderstand: "Mudah difahami",
     chooseLanguage: "Pilih bahasa",
     languageDescription: "Pilihan anda akan disimpan pada peranti ini.",
+    notifications: "Pemberitahuan",
+    paymentNeedsAttention: "1 bayaran perlukan perhatian",
+    paymentFailed: "Bayaran tidak berjaya",
+    paymentFailedDetail: "RM 18.50 · Kedai Runcit Murni",
+    choosePaymentMethod: "Pilih cara bayaran lain untuk selesaikan sekarang.",
+    resolvePayment: "Selesaikan bayaran",
+    wifiRecovery: "Sambung semula & selaraskan",
+    wifiRecoveryDetail:
+      "Pergi ke lokasi Wi-Fi terdekat untuk memproses transaksi 24 jam terakhir.",
+    wifiAvailable: "Wi-Fi percuma tersedia",
+    syncLastDay: "Selaras transaksi 24 jam",
+    getDirections: "Dapatkan arah",
+    connectivityPoints: "Lokasi sambungan",
+    cashAndWifi: "Ejen BSN · Wi-Fi · Buka hingga 7:00 malam",
+    wifiOnly: "Hab MySRBN · Wi-Fi komuniti",
+    pendingPayment: "Bayaran tertunda",
+    couldNotComplete: "Bayaran ini tidak dapat diselesaikan secara automatik.",
+    selectAnotherMethod: "Pilih cara bayaran",
+    cash: "Bayar tunai",
+    cashDetail: "Tunjukkan rujukan ini kepada peniaga",
+    qrPayment: "Imbas DuitNow QR",
+    qrDetail: "Cuba semula menggunakan QR peniaga",
+    bankTransfer: "Pindahan bank",
+    bankDetail: "Bayar terus daripada akaun bank",
+    methodUpdated: "Cara bayaran dikemas kini",
+    methodUpdatedDetail: "Bayaran tertunda telah diselesaikan.",
   },
   en: {
     code: "EN",
@@ -131,6 +157,32 @@ const copy = {
     easyToUnderstand: "Easy to understand",
     chooseLanguage: "Choose language",
     languageDescription: "Your choice will be saved on this device.",
+    notifications: "Notifications",
+    paymentNeedsAttention: "1 payment needs attention",
+    paymentFailed: "Payment unsuccessful",
+    paymentFailedDetail: "RM 18.50 · Kedai Runcit Murni",
+    choosePaymentMethod: "Choose another way to complete it now.",
+    resolvePayment: "Resolve payment",
+    wifiRecovery: "Reconnect & sync",
+    wifiRecoveryDetail:
+      "Visit the nearest Wi-Fi location to process transactions from the last 24 hours.",
+    wifiAvailable: "Free Wi-Fi available",
+    syncLastDay: "Sync 24-hour transactions",
+    getDirections: "Get directions",
+    connectivityPoints: "Connectivity points",
+    cashAndWifi: "BSN Agent · Wi-Fi · Open until 7:00 PM",
+    wifiOnly: "MySRBN Hub · Community Wi-Fi",
+    pendingPayment: "Pending payment",
+    couldNotComplete: "This payment could not be completed automatically.",
+    selectAnotherMethod: "Choose a payment method",
+    cash: "Pay with cash",
+    cashDetail: "Show this reference to the merchant",
+    qrPayment: "Scan DuitNow QR",
+    qrDetail: "Try again using the merchant's QR code",
+    bankTransfer: "Bank transfer",
+    bankDetail: "Pay directly from your bank account",
+    methodUpdated: "Payment method updated",
+    methodUpdatedDetail: "The pending payment has been resolved.",
   },
 } as const
 
@@ -333,9 +385,30 @@ function Icon({ name, size = 24 }: { name: IconName size?: number }) {
         <path d="m14 7 5 5-5 5" />
       </>
     ),
+    bank: (
+      <>
+        <path d="m3 9 9-5 9 5" />
+        <path d="M5 10h14" />
+        <path d="M7 10v7M12 10v7M17 10v7" />
+        <path d="M4 20h16" />
+      </>
+    ),
+    bell: (
+      <>
+        <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+        <path d="M10 21h4" />
+      </>
+    ),
     bluetooth: (
       <>
         <path d="m7 7 10 10-5 4V3l5 4L7 17" />
+      </>
+    ),
+    cash: (
+      <>
+        <rect x="3" y="6" width="18" height="12" rx="2" />
+        <circle cx="12" cy="12" r="3" />
+        <path d="M7 9H5v2M17 15h2v-2" />
       </>
     ),
     check: <path d="m5 12 4 4L19 6" />,
@@ -421,6 +494,20 @@ function Icon({ name, size = 24 }: { name: IconName size?: number }) {
         <path d="M15 11h7v5h-7a2.5 2.5 0 0 1 0-5Z" />
       </>
     ),
+    warning: (
+      <>
+        <path d="M12 3 2.8 20h18.4Z" />
+        <path d="M12 9v5M12 17h.01" />
+      </>
+    ),
+    wifi: (
+      <>
+        <path d="M4 10a12 12 0 0 1 16 0" />
+        <path d="M7 14a7.5 7.5 0 0 1 10 0" />
+        <path d="M10.5 17.5a2.3 2.3 0 0 1 3 0" />
+        <path d="M12 20h.01" />
+      </>
+    ),
   }
 
   return (
@@ -495,10 +582,10 @@ export default function App() {
   const [activeTab, setActiveTab] =
     useState<"home" | "agents" | "activity" | "profile">("home")
   const [balanceVisible, setBalanceVisible] = useState(true)
-  const [sheet, setSheet] = useState<"pay" | "wallets" | "language" | null>(
-    null,
-  )
+  const [sheet, setSheet] =
+    useState<"pay" | "wallets" | "language" | "pending" | null>(null)
   const [queued, setQueued] = useState(false)
+  const [paymentResolved, setPaymentResolved] = useState(false)
   const t = localizedCopy[language]
 
   useEffect(() => {
@@ -528,6 +615,16 @@ export default function App() {
             </span>
           </button>
           <div className="topbar__actions">
+            <button
+              className="notification-button"
+              onClick={() =>
+                paymentResolved ? setActiveTab("activity") : setSheet("pending")
+              }
+              aria-label={t.notifications}
+            >
+              <Icon name="bell" size={19} />
+              {!paymentResolved && <span />}
+            </button>
             <button
               className="language-button"
               onClick={() => setSheet("language")}
@@ -567,6 +664,36 @@ export default function App() {
                 <span />
               </div>
             </section>
+
+            {!paymentResolved && (
+              <button
+                className="payment-alert"
+                onClick={() => setSheet("pending")}
+              >
+                <span className="payment-alert__icon">
+                  <Icon name="warning" size={19} />
+                </span>
+                <span>
+                  <strong>{t.paymentNeedsAttention}</strong>
+                  <small>
+                    {t.paymentFailedDetail} · {t.paymentFailed}
+                  </small>
+                </span>
+                <Icon name="chevron" size={18} />
+              </button>
+            )}
+
+            {paymentResolved && (
+              <div className="payment-alert payment-alert--resolved">
+                <span className="payment-alert__icon">
+                  <Icon name="check" size={19} />
+                </span>
+                <span>
+                  <strong>{t.methodUpdated}</strong>
+                  <small>{t.methodUpdatedDetail}</small>
+                </span>
+              </div>
+            )}
 
             <section className="welcome">
               <div>
@@ -720,12 +847,32 @@ export default function App() {
             <p className="eyebrow">{t.cashServices}</p>
             <h1>{t.nearbyAgents}</h1>
             <p className="screen-intro">{t.offlineMap}</p>
+            <section className="reconnect-card">
+              <span className="reconnect-card__icon">
+                <Icon name="wifi" size={22} />
+              </span>
+              <div>
+                <h3>{t.wifiRecovery}</h3>
+                <p>{t.wifiRecoveryDetail}</p>
+              </div>
+            </section>
+            <div className="map-filter-row">
+              <span className="map-filter map-filter--active">
+                <Icon name="wifi" size={14} /> {t.connectivityPoints}
+              </span>
+              <span className="map-filter">
+                <Icon name="wallet" size={14} /> {t.agents}
+              </span>
+            </div>
             <div className="large-map">
               <span className="map-road map-road--one" />
               <span className="map-road map-road--two" />
               <span className="map-road map-road--three" />
               <span className="agent-pin agent-pin--large">
                 <Icon name="wallet" size={21} />
+              </span>
+              <span className="wifi-pin">
+                <Icon name="wifi" size={18} />
               </span>
               <span className="user-pin">
                 <span />
@@ -738,7 +885,10 @@ export default function App() {
               </span>
               <div>
                 <h3>Kedai Runcit Murni</h3>
-                <p>{t.openUntil}</p>
+                <p>{t.cashAndWifi}</p>
+                <span className="location-status">
+                  <i /> {t.wifiAvailable}
+                </span>
               </div>
               <Icon name="chevron" size={18} />
             </article>
@@ -747,8 +897,11 @@ export default function App() {
                 <Icon name="wallet" size={21} />
               </span>
               <div>
-                <h3>Gerai Koperasi Belia</h3>
-                <p>Ejen BSN · 3.8 km</p>
+                <h3>Hab Komuniti MySRBN</h3>
+                <p>{t.wifiOnly} · 3.8 km</p>
+                <span className="location-status">
+                  <i /> {t.syncLastDay}
+                </span>
               </div>
               <Icon name="chevron" size={18} />
             </article>
@@ -768,7 +921,12 @@ export default function App() {
             </div>
             <p className="date-label">{t.today}</p>
             {[
-              ["Kedai Runcit Murni", t.groceries, "− RM 18.50", t.pendingSync],
+              [
+                "Kedai Runcit Murni",
+                t.groceries,
+                "− RM 18.50",
+                paymentResolved ? t.complete : t.pendingSync,
+              ],
               ["Sarawak Energy", t.electricityBill, "− RM 84.20", t.complete],
               ["Bantuan STR", t.aidPayment, "+ RM 300.00", t.complete],
             ].map(([title, detail, amount, status], index) => (
@@ -896,6 +1054,72 @@ export default function App() {
             {t.savePayOffline} <Icon name="arrow" size={19} />
           </button>
           <p className="sheet__footnote">{t.bluetoothNote}</p>
+        </BottomSheet>
+      )}
+
+      {sheet === "pending" && (
+        <BottomSheet onClose={() => setSheet(null)}>
+          <div className="sheet__header">
+            <div>
+              <p className="eyebrow">{t.pendingPayment}</p>
+              <h2>{t.paymentFailed}</h2>
+            </div>
+            <button
+              className="icon-button"
+              onClick={() => setSheet(null)}
+              aria-label={t.close}
+            >
+              <Icon name="close" size={20} />
+            </button>
+          </div>
+          <div className="failed-payment-summary">
+            <span className="failed-payment-summary__icon">
+              <Icon name="warning" size={22} />
+            </span>
+            <div>
+              <strong>Kedai Runcit Murni</strong>
+              <small>{t.couldNotComplete}</small>
+            </div>
+            <strong>RM 18.50</strong>
+          </div>
+          <p className="payment-method-title">{t.selectAnotherMethod}</p>
+          {([
+            ["cash", t.cash, t.cashDetail],
+            ["qr", t.qrPayment, t.qrDetail],
+            ["bank", t.bankTransfer, t.bankDetail],
+          ] as const).map(([icon, title, detail]) => (
+            <button
+              className="payment-method"
+              key={icon}
+              onClick={() => {
+                setPaymentResolved(true)
+                setSheet(null)
+              }}
+            >
+              <span className="payment-method__icon">
+                <Icon name={icon} size={21} />
+              </span>
+              <span>
+                <strong>{title}</strong>
+                <small>{detail}</small>
+              </span>
+              <Icon name="chevron" size={18} />
+            </button>
+          ))}
+          <button
+            className="wifi-route-button"
+            onClick={() => {
+              setSheet(null)
+              setActiveTab("agents")
+            }}
+          >
+            <Icon name="wifi" size={18} />
+            <span>
+              <strong>{t.wifiRecovery}</strong>
+              <small>{t.syncLastDay}</small>
+            </span>
+            <Icon name="arrow" size={18} />
+          </button>
         </BottomSheet>
       )}
 
