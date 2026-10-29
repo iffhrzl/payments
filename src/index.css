@@ -81,3 +81,148 @@ h2 { font-size: 20px; }
 @media (min-width: 700px) { .app-shell { padding: 25px 0; }.app { min-height: calc(100vh - 50px); border-radius: 28px; }.bottom-nav { bottom: 25px; border-radius: 0 0 28px 28px; }.language-sheet { margin-bottom: 25px; border-radius: 28px; } }
 @media (max-width: 380px) { .app-header { padding-right: 12px; padding-left: 12px; }.status-chip { max-width: 125px; font-size: 10px; }.screen { padding-right: 15px; padding-left: 15px; }.pocket-card { padding: 16px; }.ready-pill { display: none!important; }.pocket-card__top { grid-template-columns: auto 1fr; }.pocket-actions { gap: 5px; }.safety-strip { padding: 12px 8px; }.tap-animation { transform: scale(.9); margin-right: -25px; margin-left: -25px; } }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { scroll-behavior: auto!important; animation-duration: .01ms!important; animation-iteration-count: 1!important; } }
+
+/* Friendly illustrated icon and character layer */
+.icon {
+  stroke-width: 2.25;
+  filter: drop-shadow(0 1px 0 rgba(255,255,255,.24));
+}
+
+.hornbill {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 5px 5px rgba(23,63,56,.14));
+}
+
+.cute-avatar {
+  display: block;
+  overflow: visible;
+  filter: drop-shadow(0 3px 3px rgba(23,63,56,.12));
+}
+
+.hello-row {
+  display: flex;
+  min-height: 76px;
+  align-items: center;
+  justify-content: space-between;
+  margin: -8px 0 4px;
+}
+
+.hello-row > div > span {
+  color: #a25f40;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: .7px;
+  text-transform: uppercase;
+}
+
+.hello-row .hello {
+  margin: 4px 0 14px;
+}
+
+.hello-row .hornbill {
+  align-self: flex-end;
+  margin-right: 2px;
+}
+
+.pocket-icon,
+.pending-icon,
+.method-icon,
+.sync-control__icon,
+.success-icon {
+  position: relative;
+  overflow: hidden;
+  border: 3px solid rgba(23,63,56,.12);
+  box-shadow: inset -4px -5px 0 rgba(23,63,56,.1), 0 4px 8px rgba(23,63,56,.12);
+}
+
+.pocket-icon::after,
+.pending-icon::after,
+.method-icon::after,
+.sync-control__icon::after,
+.success-icon::after {
+  position: absolute;
+  width: 17px;
+  height: 8px;
+  left: 7px;
+  top: 6px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.48);
+  content: '';
+  transform: rotate(-20deg);
+}
+
+.pocket-icon .icon,
+.pending-icon .icon,
+.method-icon .icon,
+.sync-control__icon .icon,
+.success-icon .icon {
+  position: relative;
+  z-index: 1;
+}
+
+.pocket-actions button {
+  position: relative;
+  overflow: hidden;
+  box-shadow: inset -3px -4px 0 rgba(0,0,0,.08);
+}
+
+.pocket-actions button::after {
+  position: absolute;
+  width: 24px;
+  height: 8px;
+  left: 8px;
+  top: 5px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.16);
+  content: '';
+  transform: rotate(-16deg);
+}
+
+.phone .cute-avatar {
+  position: relative;
+  z-index: 1;
+}
+
+.payment-list article > span.illustrated-avatar {
+  width: 48px;
+  height: 48px;
+  overflow: visible;
+  background: transparent;
+}
+
+.signal-celebration .mascot-celebration {
+  width: 130px;
+  height: 130px;
+  left: 5px;
+  top: -3px;
+  background: transparent;
+}
+
+.help-illustration {
+  width: 140px;
+  height: 125px;
+  margin: 0 auto 16px;
+  border-radius: 42px;
+  background: #f3dfb1;
+  box-shadow: inset -8px -8px 0 rgba(173,97,61,.08);
+  transform: none;
+}
+
+.help-illustration::after {
+  position: absolute;
+  width: 35px;
+  height: 12px;
+  left: 17px;
+  top: 13px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.5);
+  content: '';
+  transform: rotate(-18deg);
+}
+
+.help-illustration .hornbill {
+  position: relative;
+  z-index: 1;
+  margin-top: -4px;
+}

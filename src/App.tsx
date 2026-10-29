@@ -379,6 +379,222 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
   )
 }
 
+function HornbillMascot({
+  size = 96,
+  mood = "happy",
+}: {
+  size?: number
+  mood?: "happy" | "help"
+}) {
+  return (
+    <svg
+      aria-label="SungaiPay hornbill mascot"
+      className="hornbill"
+      height={size}
+      viewBox="0 0 150 150"
+      width={size}
+    >
+      <ellipse cx="76" cy="137" rx="47" ry="8" fill="#173f38" opacity=".12" />
+      <path
+        d="M47 74c-9 19-7 45 7 57 14 11 40 9 50-6 9-14 4-38-8-50-14-13-41-15-49-1Z"
+        fill="#2f7462"
+        stroke="#173f38"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M54 91c5 24 19 38 39 38 8-12 7-30-2-40-10-11-28-10-37 2Z"
+        fill="#f5e4b2"
+        stroke="#173f38"
+        strokeWidth="4"
+      />
+      <path
+        d="M79 106c-15-13-30-9-33 2 6 13 18 21 32 22 8-7 8-17 1-24Z"
+        fill="#ad613d"
+        stroke="#173f38"
+        strokeWidth="4"
+      />
+      <path
+        d="m53 119-21 14 29 1"
+        fill="none"
+        stroke="#173f38"
+        strokeWidth="5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M73 66c-1-19 9-37 27-39 20-2 34 14 28 31-5 16-24 26-40 22-8-2-14-7-15-14Z"
+        fill="#f7f3e9"
+        stroke="#173f38"
+        strokeWidth="5"
+      />
+      <path
+        d="M93 33c5-15 24-20 34-10 4 4 5 10 2 15-11-4-23-5-36-5Z"
+        fill="#e9845f"
+        stroke="#173f38"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M111 46c14-5 28-3 35 4-7 16-25 24-47 18l12-22Z"
+        fill="#e5b74b"
+        stroke="#173f38"
+        strokeWidth="5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M112 56c11-2 20-1 27 1"
+        fill="none"
+        stroke="#fff3c9"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <circle cx="103" cy="46" r="6" fill="#173f38" />
+      <circle cx="101" cy="44" r="2" fill="white" />
+      {mood === "help" ? (
+        <>
+          <path
+            d="M55 61c-7-12-19-10-22-2-2 7 3 12 10 13"
+            fill="#7fb7d1"
+            stroke="#173f38"
+            strokeWidth="4"
+            strokeLinecap="round"
+          />
+          <text
+            x="39"
+            y="67"
+            fill="#173f38"
+            fontFamily="Manrope, sans-serif"
+            fontSize="15"
+            fontWeight="800"
+          >
+            ?
+          </text>
+        </>
+      ) : (
+        <path
+          d="M91 55c3 3 7 3 10 0"
+          fill="none"
+          stroke="#173f38"
+          strokeWidth="3"
+          strokeLinecap="round"
+        />
+      )}
+      <path
+        d="M57 84c8-6 16-7 23-4"
+        fill="none"
+        stroke="white"
+        strokeWidth="5"
+        strokeLinecap="round"
+        opacity=".55"
+      />
+      <path
+        d="M37 136h66"
+        fill="none"
+        stroke="#6f4d3d"
+        strokeWidth="7"
+        strokeLinecap="round"
+      />
+      <path
+        d="M65 132v-7m18 7v-7"
+        stroke="#173f38"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function CuteAvatar({
+  kind,
+  size = 48,
+}: {
+  kind: "liza" | "rahim" | "merchant"
+  size?: number
+}) {
+  const palette = {
+    liza: { bg: "#f5d8c7", cloth: "#ad613d", shirt: "#e5b74b" },
+    rahim: { bg: "#d8e8e4", cloth: "#2f7462", shirt: "#7fb7d1" },
+    merchant: { bg: "#f4e3ad", cloth: "#6f4d3d", shirt: "#e9845f" },
+  }[kind]
+  return (
+    <svg
+      aria-hidden="true"
+      className="cute-avatar"
+      height={size}
+      viewBox="0 0 64 64"
+      width={size}
+    >
+      <circle
+        cx="32"
+        cy="32"
+        r="29"
+        fill={palette.bg}
+        stroke="#173f38"
+        strokeWidth="3"
+      />
+      {kind === "merchant" && (
+        <path
+          d="M16 22h32l-5-9H21Z"
+          fill="#e5b74b"
+          stroke="#173f38"
+          strokeWidth="3"
+          strokeLinejoin="round"
+        />
+      )}
+      {kind === "liza" && (
+        <path
+          d="M14 38c0-19 7-29 19-29 13 0 19 12 18 31-11-8-26-8-37-2Z"
+          fill={palette.cloth}
+          stroke="#173f38"
+          strokeWidth="3"
+        />
+      )}
+      <circle
+        cx="32"
+        cy="30"
+        r="14"
+        fill="#c98763"
+        stroke="#173f38"
+        strokeWidth="3"
+      />
+      {kind !== "liza" && (
+        <path
+          d="M19 27c1-12 8-17 16-15 7 1 11 7 11 13-9-4-18-3-27 2Z"
+          fill={palette.cloth}
+          stroke="#173f38"
+          strokeWidth="3"
+        />
+      )}
+      <circle cx="27" cy="30" r="2" fill="#173f38" />
+      <circle cx="38" cy="30" r="2" fill="#173f38" />
+      <circle cx="26.5" cy="29.5" r=".7" fill="white" />
+      <circle cx="37.5" cy="29.5" r=".7" fill="white" />
+      <path
+        d="M28 37c3 2 6 2 9 0"
+        fill="none"
+        stroke="#173f38"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M13 61c2-13 10-19 19-19s18 7 20 19"
+        fill={palette.shirt}
+        stroke="#173f38"
+        strokeWidth="3"
+      />
+      <path
+        d="M18 18c3-5 8-8 13-8"
+        fill="none"
+        stroke="white"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity=".55"
+      />
+    </svg>
+  )
+}
+
 function QrCode() {
   const cells =
     "111111101010111111110100001011100100001101110101011101101110101011101101110101000001011101101110101011101110100001010001100001111111101010101111111000000001101000001101011101101110101001110001011101011101110100010100010111011111111010101001101".split(
@@ -547,7 +763,13 @@ export default function App() {
               <i />
             </div>
             <div className="screen home-screen">
-              <p className="hello">{t.greeting}</p>
+              <div className="hello-row">
+                <div>
+                  <span>Kapit · Sarawak</span>
+                  <p className="hello">{t.greeting}</p>
+                </div>
+                <HornbillMascot size={88} />
+              </div>
               <section className="main-balance">
                 <div>
                   <span>{t.totalBalance}</span>
@@ -774,7 +996,7 @@ export default function App() {
               <p className="lead">{t.tapInstruction}</p>
               <div className="tap-animation">
                 <div className="phone phone-buyer">
-                  <span>ML</span>
+                  <CuteAvatar kind="liza" size={60} />
                   <i />
                 </div>
                 <div className="nfc-waves">
@@ -783,7 +1005,7 @@ export default function App() {
                   <i />
                 </div>
                 <div className="phone phone-merchant">
-                  <Icon name="merchant" size={32} />
+                  <CuteAvatar kind="merchant" size={60} />
                   <i />
                 </div>
               </div>
@@ -986,7 +1208,9 @@ export default function App() {
               <p className="date-heading">{t.today}</p>
               <div className="payment-list">
                 <article>
-                  <span className="avatar-brown">TS</span>
+                  <span className="illustrated-avatar">
+                    <CuteAvatar kind="merchant" size={48} />
+                  </span>
                   <div>
                     <strong>Tamu Segar</strong>
                     <small>
@@ -997,7 +1221,9 @@ export default function App() {
                   <i className="pending-dot" />
                 </article>
                 <article>
-                  <span className="avatar-green">AR</span>
+                  <span className="illustrated-avatar">
+                    <CuteAvatar kind="rahim" size={48} />
+                  </span>
                   <div>
                     <strong>Abang Rahim</strong>
                     <small>
@@ -1045,8 +1271,8 @@ export default function App() {
                 <i />
                 <i />
                 <i />
-                <span>
-                  <Icon name="sync" size={50} />
+                <span className="mascot-celebration">
+                  <HornbillMascot size={118} />
                 </span>
               </div>
               <h1>{t.settled}</h1>
@@ -1145,8 +1371,7 @@ export default function App() {
             />
             <div className="screen flow-screen help-screen">
               <span className="help-illustration">
-                <Icon name="help" size={50} />
-                <i />
+                <HornbillMascot size={116} mood="help" />
               </span>
               <h1>{t.helpTitle}</h1>
               <p className="lead">{t.helpIntro}</p>
