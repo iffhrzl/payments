@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react"
 
 type IconName = "activity" | "arrow" | "bluetooth" | "check" | "chevron" | "close" | "eye" | "home" | "map" | "pay" | "plus" | "qr" | "receive" | "shield" | "signal" | "user" | "wallet"
-type Language = "ms" | "en"
+type Language = "ms" | "en" | "ms-sw" | "ms-sb" | "iban" | "kadazan"
 
 const copy = {
   ms: {
@@ -131,6 +131,189 @@ const copy = {
     easyToUnderstand: "Easy to understand",
     chooseLanguage: "Choose language",
     languageDescription: "Your choice will be saved on this device.",
+  },
+} as const
+
+const localizedCopy = {
+  ...copy,
+  "ms-sw": {
+    ...copy.ms,
+    code: "SWK",
+    languageName: "Bahasa Melayu Sarawak",
+    weakConnection: "Line sik berapa kuat",
+    offlineReady: "Offline Pay sedia dipake",
+    greeting: "Selamat pagi, Aisyah",
+    moneyOnePlace: "Semua duit kitak,|satu tempat.",
+    balanceToggle: "Tunjuk atau sorok baki",
+    availableBalance: "Jumlah baki yang ada",
+    whatToDo: "Kitak mok polah apa?",
+    sendWhenOnline: "Akan dihantar bila line ada gik",
+    pendingPayments: "2 bayaran gik nunggu",
+    autoSync: "Disimpan selamat · Sync automatik",
+    needCash: "Perlu duit tunai?",
+    agentOpen: "Kedai Runcit Murni ialah Ejen BSN dan buka kinek tok.",
+    viewDirections: "Peda arah",
+    offlineMap: "Peta tok boleh dipake walaupun sikda internet.",
+    openUntil: "Ejen BSN · Buka sampai 7:00 malam",
+    recordsSafe: "Semua rekod disimpan selamat",
+    transactionsSync: "2 transaksi akan diselaraskan",
+    yourAccount: "Akaun kitak",
+    linkedWallets: "Dompet yang dipaut",
+    smsHelp: "Bantuan nengah SMS",
+    payOffline: "Bayar tanpa internet",
+    safeToContinue: "Selamat untuk diteruskan",
+    tokenNote: "Token tok disulitkan dan sah untuk satu bayaran aja.",
+    savePayOffline: "Simpan & bayar offline",
+    bluetoothNote: "Bluetooth akan dipake. Sikda caj data.",
+    yourWallets: "Dompet kitak",
+    languageDescription: "Pilihan kitak akan disimpan dalam peranti tok.",
+  },
+  "ms-sb": {
+    ...copy.ms,
+    code: "SBH",
+    languageName: "Bahasa Melayu Sabah",
+    weakConnection: "Line kurang kuat",
+    offlineReady: "Offline Pay sedia digunakan bah",
+    greeting: "Selamat pagi, Aisyah",
+    moneyOnePlace: "Semua duit kamu,|satu tempat.",
+    balanceToggle: "Tunjuk atau sorok baki",
+    availableBalance: "Jumlah baki yang ada",
+    whatToDo: "Kamu mau buat apa?",
+    sendWhenOnline: "Akan dihantar bila line ada balik",
+    pendingPayments: "2 bayaran masih menunggu",
+    autoSync: "Disimpan selamat · Sync sendiri",
+    needCash: "Perlu duit tunai?",
+    agentOpen: "Kedai Runcit Murni ialah Ejen BSN dan buka sekarang.",
+    viewDirections: "Tengok arah",
+    offlineMap: "Peta ini boleh guna walaupun tiada internet.",
+    openUntil: "Ejen BSN · Buka sampai 7:00 malam",
+    recordsSafe: "Semua rekod selamat",
+    transactionsSync: "2 transaksi akan diselaraskan",
+    yourAccount: "Akaun kamu",
+    languageVoice: "Bahasa & suara",
+    linkedWallets: "Dompet yang dipaut",
+    smsHelp: "Bantuan guna SMS",
+    safeToContinue: "Selamat untuk teruskan",
+    tokenNote: "Token ini disulitkan dan sah untuk satu bayaran saja.",
+    bluetoothNote: "Bluetooth akan digunakan. Tiada caj data.",
+    yourWallets: "Dompet kamu",
+    languageDescription: "Pilihan kamu akan disimpan dalam telefon ini.",
+  },
+  iban: {
+    ...copy.ms,
+    code: "IB",
+    languageName: "Iban",
+    profileLabel: "Buka profil",
+    weakConnection: "Sambung lemah",
+    offlineReady: "Offline Pay udah besedia",
+    protected: "Dilindung",
+    greeting: "Selamat pagi, Aisyah",
+    moneyOnePlace: "Semua duit nuan,|ba siti tempat.",
+    balanceToggle: "Pandang tauka dilung baki",
+    availableBalance: "Penyampau duit ti bisi",
+    walletsCount: "3 dompet",
+    quickActions: "Pengawa jampat",
+    whatToDo: "Nama ti deka dikereja nuan?",
+    pay: "Mayar",
+    receive: "Nerima",
+    topUp: "Nambah duit",
+    scanQr: "Scan QR",
+    paymentSaved: "Pemayar RM 18.50 udah disimpan",
+    sendWhenOnline: "Deka dikirum lebuh sambung data pulai",
+    pendingPayments: "2 pemayar nganti",
+    autoSync: "Disimpan enggau selamat · Sync otomatis",
+    nearest: "Pemadu semak · 1.2 km",
+    needCash: "Beguna duit tunai?",
+    agentOpen: "Kedai Runcit Murni nya Ejen BSN lalu diatu tebuka.",
+    viewDirections: "Peda jalai",
+    nearbyAgents: "Ejen ti semak",
+    offlineMap: "Peta tu ulih dikena taja pen nadai internet.",
+    openUntil: "Ejen BSN · Buka nyentuk 7:00 malam",
+    paymentRecord: "Rekod pemayar",
+    recordsSafe: "Semua rekod likun",
+    transactionsSync: "2 transaksi deka di-sync",
+    today: "Saritu",
+    groceries: "Utai dapur",
+    pendingSync: "Nganti sync",
+    electricityBill: "Bil karan",
+    complete: "Udah tembu",
+    aidPayment: "Pemayar diterima",
+    yourAccount: "Akaun nuan",
+    languageVoice: "Jaku & suara",
+    linkedWallets: "Dompet ti disambung",
+    offlineSecurity: "Pengelikun Offline Pay",
+    smsHelp: "Bantu nengah SMS",
+    home: "Rumah",
+    mainNavigation: "Navigasi utama",
+    payOffline: "Mayar nadai internet",
+    payTo: "Mayar ngagai",
+    amount: "Penyampau",
+    safeToContinue: "Selamat diteruska",
+    tokenNote: "Token tu dienkrip lalu semina ulih dikena sekali.",
+    savePayOffline: "Simpan & mayar offline",
+    bluetoothNote: "Bluetooth deka dikena. Nadai caj data.",
+    linkedAccounts: "Akaun ti disambung",
+    yourWallets: "Dompet nuan",
+    linkNewAccount: "Sambung akaun baru",
+    easyToUnderstand: "Senang ditemu reti",
+    chooseLanguage: "Pilih jaku",
+    languageDescription: "Pilihan nuan deka disimpan ba peranti tu.",
+  },
+  kadazan: {
+    ...copy.ms,
+    code: "KDZ",
+    languageName: "Kadazandusun",
+    weakConnection: "Sambungan au kotuhod",
+    offlineReady: "Offline Pay nopongo no",
+    protected: "Kinolumisan",
+    greeting: "Kopivosian do kosuabon, Aisyah",
+    moneyOnePlace: "Kavi do siin nu,|id iso buuk.",
+    balanceToggle: "Popotuduk toi koinsosod baki",
+    availableBalance: "Kavi do baki haro",
+    quickActions: "Maan do papad",
+    whatToDo: "Nunu ot kengaran nu maan?",
+    pay: "Bayad",
+    receive: "Ongozo",
+    topUp: "Tambah nilai",
+    scanQr: "Imbas QR",
+    paymentSaved: "Bayaran RM 18.50 nokosimpan",
+    sendWhenOnline: "Ihampai soira sumambung vagu",
+    pendingPayments: "2 bayaran po minintong",
+    autoSync: "Nokosimpan do osunong · Sync automatik",
+    nearest: "Somok · 1.2 km",
+    needCash: "Haro no siin tunai?",
+    agentOpen: "Kedai Runcit Murni nopo nga Ejen BSN om poingkakat baino.",
+    viewDirections: "Intang do salaap",
+    nearbyAgents: "Ejen somok",
+    offlineMap: "Ouli do peta diti minsanko aiso internet.",
+    openUntil: "Ejen BSN · Poingkakat gisom 7:00 minsosodop",
+    paymentRecord: "Rekod bayaran",
+    recordsSafe: "Kavi rekod nokolumison",
+    transactionsSync: "2 transaksi nga i-sync",
+    today: "Baino",
+    groceries: "Barang kadai",
+    pendingSync: "Minintong sync",
+    complete: "Nopongo",
+    aidPayment: "Nongoi no bayaran",
+    yourAccount: "Akaun nu",
+    languageVoice: "Boros om bungo",
+    linkedWallets: "Dompet nokosambung",
+    offlineSecurity: "Kolumison Offline Pay",
+    smsHelp: "Kopoboroso mantad SMS",
+    home: "Walai",
+    payOffline: "Bayad minsanko aiso internet",
+    payTo: "Bayad kumaa",
+    amount: "Awin",
+    safeToContinue: "Osonong poinsuang",
+    tokenNote: "Token diti nokolumison om iso bayaran no po.",
+    savePayOffline: "Simpan & bayad offline",
+    bluetoothNote: "Bluetooth nopo nga momomoburu. Aiso caj data.",
+    linkedAccounts: "Akaun nokosambung",
+    yourWallets: "Dompet nu",
+    linkNewAccount: "Sambung akaun wagu",
+    easyToUnderstand: "Arapat koilo",
+    chooseLanguage: "Piliho boros",
+    languageDescription: "Pilihan nu nga nokosimpan id telefon diti.",
   },
 } as const
 
@@ -303,7 +486,11 @@ function BottomSheet({
 export default function App() {
   const [language, setLanguage] = useState<Language>(() => {
     const savedLanguage = localStorage.getItem("borneolink-language")
-    return savedLanguage === "en" ? "en" : "ms"
+    return ["ms", "en", "ms-sw", "ms-sb", "iban", "kadazan"].includes(
+      savedLanguage ?? "",
+    )
+      ? savedLanguage as Language
+      : "ms"
   })
   const [activeTab, setActiveTab] =
     useState<"home" | "agents" | "activity" | "profile">("home")
@@ -312,7 +499,7 @@ export default function App() {
     null,
   )
   const [queued, setQueued] = useState(false)
-  const t = copy[language]
+  const t = localizedCopy[language]
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -766,30 +953,42 @@ export default function App() {
               <Icon name="close" size={20} />
             </button>
           </div>
-          {(["ms", "en"] as const).map((languageOption) => (
-            <button
-              className={`language-row ${
-                languageOption === language ? "selected" : ""
-              }`}
-              key={languageOption}
-              onClick={() => {
-                setLanguage(languageOption)
-                setSheet(null)
-              }}
-            >
-              <span>
-                <strong>{copy[languageOption].languageName}</strong>
-                <small>
-                  {languageOption === "ms" ? "Malay" : "Bahasa Inggeris"}
-                </small>
-              </span>
-              {languageOption === language && (
-                <span className="check-circle">
-                  <Icon name="check" size={15} />
+          {(["ms", "ms-sw", "ms-sb", "iban", "kadazan", "en"] as const).map(
+            (languageOption) => (
+              <button
+                className={`language-row ${
+                  languageOption === language ? "selected" : ""
+                }`}
+                key={languageOption}
+                onClick={() => {
+                  setLanguage(languageOption)
+                  setSheet(null)
+                }}
+              >
+                <span>
+                  <strong>{localizedCopy[languageOption].languageName}</strong>
+                  <small>
+                    {languageOption === "ms"
+                      ? "Bahasa kebangsaan"
+                      : languageOption === "en"
+                        ? "English"
+                        : languageOption === "ms-sw"
+                          ? "Sarawak"
+                          : languageOption === "ms-sb"
+                            ? "Sabah"
+                            : languageOption === "iban"
+                              ? "Jaku Iban"
+                              : "Boros Kadazandusun"}
+                  </small>
                 </span>
-              )}
-            </button>
-          ))}
+                {languageOption === language && (
+                  <span className="check-circle">
+                    <Icon name="check" size={15} />
+                  </span>
+                )}
+              </button>
+            ),
+          )}
         </BottomSheet>
       )}
     </div>
