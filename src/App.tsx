@@ -388,7 +388,7 @@ function HornbillMascot({
 }) {
   return (
     <svg
-      aria-label="SungaiPay hornbill mascot"
+      aria-label="BorneoLink hornbill mascot"
       className="hornbill"
       height={size}
       viewBox="0 0 150 150"
@@ -637,7 +637,7 @@ function Header({
             <i />
           </span>
           <span>
-            Sungai<strong>Pay</strong>
+            Borneo<strong>Link</strong>
           </span>
         </div>
       ) : null}
@@ -689,7 +689,10 @@ function BottomNav({
 
 export default function App() {
   const [language, setLanguage] = useState<Language>(() =>
-    localStorage.getItem("sungaipay-language") === "en" ? "en" : "ms",
+    (localStorage.getItem("borneolink-language") ??
+      localStorage.getItem("sungaipay-language")) === "en"
+      ? "en"
+      : "ms",
   )
   const [screen, setScreen] = useState<Screen>("home")
   const [online, setOnline] = useState(false)
@@ -703,7 +706,7 @@ export default function App() {
 
   useEffect(() => {
     document.documentElement.lang = language
-    localStorage.setItem("sungaipay-language", language)
+    localStorage.setItem("borneolink-language", language)
   }, [language])
 
   const go = (next: Screen) => {
