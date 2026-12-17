@@ -7,6 +7,10 @@ type Step =
   | "welcome"
   | "signin"
   | "locked"
+  | "forgot"
+  | "forgotOtp"
+  | "forgotNew"
+  | "forgotDone"
   | "phone"
   | "otp"
   | "password"
@@ -23,6 +27,7 @@ export const DEMO = {
   phone: "123456789",
   otp: "123456",
   password: "Borneo2026",
+  newPassword: "Sungai2027",
   name: "DAYANG SALMAH BINTI ABANG ALI",
   ic: "900312135678",
 }
@@ -36,8 +41,8 @@ const ms = {
   back: "Kembali",
   step: "Langkah {n} daripada 5",
   next: "Seterusnya",
-  show: "Tunjuk",
-  hide: "Sembunyi",
+  show: "Tunjuk kata laluan",
+  hide: "Sembunyikan kata laluan",
 
   welcomeTitle: "Bayar walaupun tiada internet",
   welcomeText:
@@ -54,6 +59,18 @@ const ms = {
   wrongPassword: "Kata laluan salah. Tinggal {n} percubaan.",
   newHere: "Belum ada akaun?",
   haveAccount: "Sudah ada akaun?",
+  forgotLink: "Lupa kata laluan?",
+  forgotTitle: "Set semula kata laluan",
+  forgotIntro:
+    "Masukkan nombor telefon akaun anda. Kami hantar kod 6 digit melalui SMS.",
+  forgotNoAccount:
+    "Tiada akaun dengan nombor ini. Semak nombor anda atau daftar akaun baharu.",
+  forgotNewTitle: "Pilih kata laluan baharu",
+  forgotNewIntro: "Anda tidak boleh guna semula kata laluan lama.",
+  forgotSame: "Ini kata laluan lama anda. Pilih kata laluan baharu.",
+  forgotSave: "Simpan kata laluan",
+  forgotDoneTitle: "Kata laluan sudah ditukar",
+  forgotDoneText: "Log masuk dengan kata laluan baharu anda.",
   lockedTitle: "Akaun dikunci buat sementara",
   lockedText:
     "Anda salah kata laluan terlalu kerap. Untuk keselamatan, cuba lagi selepas 30 minit.",
@@ -167,8 +184,8 @@ const en: Copy = {
   back: "Back",
   step: "Step {n} of 5",
   next: "Next",
-  show: "Show",
-  hide: "Hide",
+  show: "Show password",
+  hide: "Hide password",
 
   welcomeTitle: "Pay even without internet",
   welcomeText:
@@ -185,6 +202,18 @@ const en: Copy = {
   wrongPassword: "Wrong password. {n} tries left.",
   newHere: "No account yet?",
   haveAccount: "Already have an account?",
+  forgotLink: "Forgot password?",
+  forgotTitle: "Reset your password",
+  forgotIntro:
+    "Enter the phone number on your account. We will text you a 6-digit code.",
+  forgotNoAccount:
+    "We can't find an account with this number. Check the number or create an account.",
+  forgotNewTitle: "Choose a new password",
+  forgotNewIntro: "You cannot use your old password again.",
+  forgotSame: "This is your old password. Choose a new one.",
+  forgotSave: "Save password",
+  forgotDoneTitle: "Your password has been changed",
+  forgotDoneText: "Sign in with your new password.",
   lockedTitle: "Account locked for now",
   lockedText:
     "Too many wrong passwords. To keep you safe, try again in 30 minutes.",
@@ -412,6 +441,39 @@ function Field({
   )
 }
 
+// open eye = password is visible, closed eyelid with lashes = hidden
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="22"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+      width="22"
+    >
+      {open ? (
+        <>
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      ) : (
+        <>
+          <path d="M3 10c2.2 3.6 5.6 5.5 9 5.5s6.8-1.9 9-5.5" />
+          <path d="M12 15.5v3" />
+          <path d="m7.4 14.2-1.4 2.6" />
+          <path d="m16.6 14.2 1.4 2.6" />
+          <path d="m3.6 12.3-1.8 1.6" />
+          <path d="m20.4 12.3 1.8 1.6" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 function PasswordInput({
   value,
   onChange,
@@ -425,7 +487,7 @@ function PasswordInput({
 }) {
   const [visible, setVisible] = useState(false)
   return (
-    <span className="input-row">
+    <span className="input-row has-action">
       <input
         autoComplete={autoComplete}
         maxLength={64}
@@ -434,11 +496,13 @@ function PasswordInput({
         value={value}
       />
       <button
+        aria-label={visible ? t.hide : t.show}
+        aria-pressed={visible}
         className="input-action"
         onClick={() => setVisible((v) => !v)}
         type="button"
       >
-        {visible ? t.hide : t.show}
+        <EyeIcon open={visible} />
       </button>
     </span>
   )
@@ -474,6 +538,11 @@ export default function Onboarding({
   const [signPhone, setSignPhone] = useState("")
   const [signPass, setSignPass] = useState("")
   const [signTries, setSignTries] = useState(0)
+  const [fPhone, setFPhone] = useState("")
+  const [fOtp, setFOtp] = useState("")
+  const [fOtpTries, setFOtpTries] = useState(0)
+  const [fPass, setFPass] = useState("")
+  const [fPass2, setFPass2] = useState("")
   const [saved, setSaved] = useState({ phone: DEMO.phone, pass: DEMO.password })
   const [submitted, setSubmitted] = useState(false)
   const [busy, setBusy] = useState<"id" | "face" | null>(null)
@@ -494,6 +563,12 @@ export default function Onboarding({
     if (step === "signin") {
       setSignPhone(saved.phone)
       setSignPass(saved.pass)
+    }
+    if (step === "forgot") setFPhone(saved.phone)
+    if (step === "forgotOtp") setFOtp(DEMO.otp)
+    if (step === "forgotNew") {
+      setFPass(DEMO.newPassword)
+      setFPass2(DEMO.newPassword)
     }
     if (step === "phone") setPhone(DEMO.phone)
     if (step === "otp") setOtp(DEMO.otp)
@@ -525,6 +600,9 @@ export default function Onboarding({
   }
   const backTarget: Partial<Record<Step, Step>> = {
     signin: "welcome",
+    forgot: "signin",
+    forgotOtp: "forgot",
+    forgotNew: "forgotOtp",
     phone: "welcome",
     otp: "phone",
     password: "otp",
@@ -546,6 +624,39 @@ export default function Onboarding({
     }
     setSignTries(0)
     onDone()
+  }
+
+  /* ---- forgot password: phone number, SMS code, new password ---- */
+  const submitForgot = () => {
+    setSubmitted(true)
+    if (!validPhone(fPhone) || fPhone !== saved.phone) return
+    setFOtp("")
+    setFOtpTries(0)
+    setResendLeft(30)
+    go("forgotOtp")
+  }
+  const submitForgotOtp = () => {
+    setSubmitted(true)
+    if (fOtpTries >= MAX_OTP_TRIES || fOtp.length < 6) return
+    if (fOtp !== OTP_CODE) {
+      setFOtpTries((n) => n + 1)
+      return
+    }
+    setFPass("")
+    setFPass2("")
+    go("forgotNew")
+  }
+  const fRules = passRules(fPass)
+  const fPassOk = fRules.length && fRules.mix && fRules.space
+  const fSame = fPass.length > 0 && fPass === saved.pass
+  const submitForgotNew = () => {
+    setSubmitted(true)
+    if (!fPassOk || fPass !== fPass2 || fSame) return
+    setSaved({ phone: saved.phone, pass: fPass })
+    setSignPhone(saved.phone)
+    setSignPass("")
+    setSignTries(0)
+    go("forgotDone")
   }
 
   /* ---- sign up ---- */
@@ -655,7 +766,7 @@ export default function Onboarding({
 
   return (
     <div className="auth">
-      {step !== "welcome" && step !== "done" && (
+      {step !== "welcome" && step !== "done" && step !== "forgotDone" && (
         <header className="auth-header">
           {back ? (
             <button
@@ -753,6 +864,16 @@ export default function Onboarding({
               value={signPass}
             />
           </Field>
+          <button
+            className="text-link"
+            onClick={() => {
+              setFPhone(signPhone)
+              go("forgot")
+            }}
+            type="button"
+          >
+            {t.forgotLink}
+          </button>
           <button className="main-button" type="submit">
             {t.signInButton}
           </button>
@@ -780,6 +901,199 @@ export default function Onboarding({
             }}
           >
             {t.back}
+          </button>
+        </div>
+      )}
+
+      {step === "forgot" && (
+        <form
+          className="screen flow-screen"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitForgot()
+          }}
+          noValidate
+        >
+          <h1>{t.forgotTitle}</h1>
+          <p className="lead">{t.forgotIntro}</p>
+          <Field
+            label={t.phoneLabel}
+            hint={t.phoneHint}
+            error={
+              submitted && !validPhone(fPhone)
+                ? t.phoneError
+                : submitted && fPhone !== saved.phone
+                  ? t.forgotNoAccount
+                  : undefined
+            }
+          >
+            <span className="input-row">
+              <span className="prefix">+60</span>
+              <input
+                autoComplete="tel-national"
+                inputMode="numeric"
+                onChange={(e) => setFPhone(cleanPhone(e.target.value))}
+                pattern="[0-9]*"
+                placeholder="12 345 6789"
+                type="tel"
+                value={groupPhone(fPhone)}
+              />
+            </span>
+          </Field>
+          <button className="main-button" type="submit">
+            {t.sendCode}
+          </button>
+          {submitted && validPhone(fPhone) && fPhone !== saved.phone && (
+            <p className="switch-line">
+              {t.newHere}{" "}
+              <button
+                type="button"
+                onClick={() => {
+                  setPhone(fPhone)
+                  go("phone")
+                }}
+              >
+                {t.signUp}
+              </button>
+            </p>
+          )}
+        </form>
+      )}
+
+      {step === "forgotOtp" && (
+        <form
+          className="screen flow-screen"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitForgotOtp()
+          }}
+          noValidate
+        >
+          <h1>{t.otpTitle}</h1>
+          <p className="lead">{fill(t.otpIntro, { p: groupPhone(fPhone) })}</p>
+          <Field
+            label={t.otpLabel}
+            error={
+              fOtpTries >= MAX_OTP_TRIES
+                ? t.otpTooMany
+                : fOtpTries > 0
+                  ? fill(t.otpWrong, { n: MAX_OTP_TRIES - fOtpTries })
+                  : submitted && fOtp.length < 6
+                    ? t.otpShort
+                    : undefined
+            }
+          >
+            <input
+              autoComplete="one-time-code"
+              className="otp-input"
+              inputMode="numeric"
+              maxLength={6}
+              onChange={(e) => setFOtp(onlyDigits(e.target.value, 6))}
+              pattern="[0-9]*"
+              type="text"
+              value={fOtp}
+            />
+          </Field>
+          <button
+            className="main-button"
+            disabled={fOtpTries >= MAX_OTP_TRIES}
+            type="submit"
+          >
+            {t.verify}
+          </button>
+          <button
+            className="secondary-button"
+            disabled={resendLeft > 0}
+            onClick={() => {
+              setFOtp("")
+              setFOtpTries(0)
+              setSubmitted(false)
+              setResendLeft(30)
+            }}
+            type="button"
+          >
+            {resendLeft > 0
+              ? fill(t.resendIn, { s: resendLeft })
+              : t.resend}
+          </button>
+        </form>
+      )}
+
+      {step === "forgotNew" && (
+        <form
+          className="screen flow-screen"
+          onSubmit={(event) => {
+            event.preventDefault()
+            submitForgotNew()
+          }}
+          noValidate
+        >
+          <h1>{t.forgotNewTitle}</h1>
+          <p className="lead">{t.forgotNewIntro}</p>
+          <Field
+            label={t.passNew}
+            error={
+              fSame
+                ? t.forgotSame
+                : submitted && !fPassOk
+                  ? t.passInvalid
+                  : fPass.length >= 64
+                    ? t.passMax
+                    : undefined
+            }
+          >
+            <PasswordInput
+              autoComplete="new-password"
+              onChange={setFPass}
+              t={t}
+              value={fPass}
+            />
+          </Field>
+          <ul className="rules">
+            {[
+              [fRules.length, t.rule1],
+              [fRules.mix, t.rule2],
+              [fRules.space, t.rule3],
+            ].map(([ok, label]) => (
+              <li className={ok ? "ok" : ""} key={String(label)}>
+                <Check />
+                {label}
+              </li>
+            ))}
+          </ul>
+          <Field
+            label={t.passConfirm}
+            error={
+              fPass2.length > 0 &&
+              fPass2 !== fPass &&
+              (submitted || fPass2.length >= fPass.length)
+                ? t.passMismatch
+                : undefined
+            }
+            hint={fPass2.length > 0 && fPass2 === fPass ? t.passMatch : undefined}
+          >
+            <PasswordInput
+              autoComplete="new-password"
+              onChange={setFPass2}
+              t={t}
+              value={fPass2}
+            />
+          </Field>
+          <button className="main-button" type="submit">
+            {t.forgotSave}
+          </button>
+        </form>
+      )}
+
+      {step === "forgotDone" && (
+        <div className="screen success-screen">
+          <span className="success-icon large">
+            <Check size={40} />
+          </span>
+          <h1>{t.forgotDoneTitle}</h1>
+          <p className="lead">{t.forgotDoneText}</p>
+          <button className="main-button" onClick={() => go("signin")}>
+            {t.signIn}
           </button>
         </div>
       )}

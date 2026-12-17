@@ -12,6 +12,8 @@ type Screen =
   | "tapfail"
   | "qr"
   | "qrexpired"
+  | "scan"
+  | "scanfail"
   | "limit"
   | "lowbalance"
   | "paid"
@@ -27,6 +29,8 @@ type Screen =
   | "help"
 type Role = "buyer" | "merchant"
 type SyncMode = "ok" | "fail" | "expired"
+// what the seller's code is when the buyer scans it (the prototype has no real camera)
+type ScanSource = "timed" | "static" | "expired" | "invalid"
 type IconName =
   | "alert"
   | "arrow"
@@ -36,6 +40,7 @@ type IconName =
   | "check"
   | "chevron"
   | "close"
+  | "globe"
   | "help"
   | "home"
   | "merchant"
@@ -61,7 +66,10 @@ const SELLER_SIDE = [BUYER, "Dayang Fatimah", "Awang Jali"]
 
 const TOTAL_BALANCE = 1248.6
 const OFFLINE_LIMIT = 50
+const SELL_CODE_SECONDS = 120
 const POCKET_MAX = 250
+const SCAN_AMOUNT = 18
+const SCAN_REF = "#BL-9101"
 
 const ms = {
   code: "BM",
@@ -75,7 +83,6 @@ const ms = {
   navHome: "Utama",
   navPending: "Aktiviti",
   navProfile: "Profil",
-  accountBuyer: "Akaun pembeli",
   accountSeller: "Akaun peniaga",
   toSeller: "Tukar ke akaun peniaga",
   toSellerHint: "Terima bayaran untuk " + STALL,
@@ -103,9 +110,26 @@ const ms = {
   roleBuyer: "Pembeli",
   roleSeller: "Peniaga",
   receiveTitle: "Terima bayaran",
-  receiveIntro: "Pilih jumlah. Pembeli boleh sentuh telefon anda atau imbas kod ini.",
   receiveQrHeading: "Kod QR " + STALL,
   receiveWaiting: "Menunggu pembeli…",
+  receiveModeAmount: "Saya masukkan jumlah",
+  receiveModeStatic: "Pembeli masukkan jumlah",
+  receiveAmountHint:
+    "Masukkan jumlah, kemudian jana kod. Pembeli imbas kod dan jumlah sudah tertera.",
+  receiveStaticHint:
+    "Pembeli imbas kod ini, kemudian masukkan jumlah sendiri. Semak jumlah di skrin anda sebelum beri barang.",
+  receiveStaticNote: "Kod ini tiada tarikh tamat.",
+  receiveAmountRequired: "Masukkan jumlah yang perlu dibayar.",
+  receiveOverNote: "Pembeli yang tiada internet hanya boleh bayar sehingga RM50.",
+  receiveGenerate: "Jana kod",
+  receiveRef: "Rujukan",
+  receiveValid: "Kod sah selama {t}",
+  receiveOneUse: "Kod ini hanya boleh dibayar sekali.",
+  receiveChange: "Tukar jumlah",
+  receiveExpiredTitle: "Kod sudah tamat tempoh",
+  receiveExpiredText:
+    "Pembeli tidak boleh guna kod ini lagi. Jana kod baharu untuk jumlah yang sama.",
+  receiveNewCode: "Jana kod baharu",
   statusOffline: "Tiada internet",
   statusOfflineHint: "Sambung ke internet untuk sahkan bayaran.",
   statusOnline: "Ada internet",
@@ -113,6 +137,7 @@ const ms = {
   confirmNow: "Sahkan sekarang",
   pendingIntroSeller: "Wang ini akan masuk selepas bayaran disahkan. Pembeli perlu sambung ke internet dalam 4 hari.",
   demoReceived: "Peniaga: bayaran diterima",
+  demoSellExpired: "Peniaga: kod tamat tempoh",
   demoInternet: "Internet",
   demoOn: "Hidup",
   demoOff: "Mati",
@@ -158,13 +183,15 @@ const ms = {
   done: "Selesai",
 
   chooseMethod: "Bayar",
-  chooseMethodIntro: "Pilih jumlah dan cara bayar. Anda tidak perlukan internet.",
+  chooseMethodIntro:
+    "Imbas kod peniaga, atau pilih jumlah dan tap telefon. Anda tidak perlukan internet.",
+  orTap: "Atau tap telefon",
   amountLabel: "Jumlah bayaran",
   limitNote: "Paling banyak RM50 setiap kali",
   tapPhones: "Tap telefon",
   tapRecommended: "Paling mudah. Sentuhkan dua telefon.",
-  scanQr: "Imbas kod QR",
-  qrFallback: "Guna jika telefon peniaga tidak boleh tap.",
+  scanQr: "Imbas kod peniaga",
+  qrFallback: "Peniaga tetapkan jumlah, atau anda taip sendiri.",
   noPin: "Tiada PIN diperlukan",
   confirmOnly: "Anda hanya sahkan jumlah bayaran.",
 
@@ -183,12 +210,9 @@ const ms = {
   qrStep1: "Imbas",
   qrStep2: "Sahkan",
   qrStep3: "Resit",
-  qrScanHeading: "Imbas kod QR di kedai " + STALL,
-  qrConfirmHeading: "Sahkan bayaran",
   qrReceiptHeading: "Tunjuk resit ini kepada peniaga",
   merchantQr: "Kod peniaga",
   receiptQr: "Kod resit anda",
-  continueScan: "Saya sudah imbas",
   confirmQr: "Sahkan RM{a}",
   completeQr: "Peniaga sudah imbas",
   signedReceipt: "Resit ini bertanda tangan digital dan tidak boleh diubah.",
@@ -258,7 +282,21 @@ const ms = {
 
   qrExpiredTitle: "Kod QR sudah tamat tempoh",
   qrExpiredText:
-    "Kod hanya sah 90 saat. Minta peniaga tunjukkan kod baharu, kemudian cuba lagi.",
+    "Kod peniaga hanya sah 2 minit. Minta peniaga jana kod baharu, kemudian imbas semula.",
+
+  scanTitle: "Imbas kod peniaga",
+  scanIntro: "Halakan kamera ke kod QR peniaga. Pegang telefon dengan stabil.",
+  scanLooking: "Sedang mencari kod…",
+  scanReadLabel: "Kod peniaga dibaca",
+  scanSetBySeller: "Jumlah ditetapkan oleh peniaga",
+  scanFixedHint:
+    "Kod ini tiada jumlah. Masukkan jumlah yang peniaga beritahu anda.",
+  scanFixedCheck: "Semak jumlah dengan peniaga sebelum anda sahkan.",
+  scanConfirmBlank: "Sahkan",
+  scanFailTitle: "Kod ini tidak dapat dibaca",
+  scanFailText:
+    "Ini bukan kod peniaga BorneoLink, atau gambar kabur. Dekatkan kamera dan cuba lagi.",
+  scanAgain: "Imbas semula",
   useTap: "Guna tap telefon",
 
   limitTitle: "Jumlah terlalu besar",
@@ -297,6 +335,12 @@ const ms = {
   demoTitle: "Uji keadaan",
   demoTap: "Telefon tidak dikesan",
   demoQr: "Kod QR tamat tempoh",
+  demoScan: "Kod peniaga diimbas",
+  demoScanTimed: "Sekali guna",
+  demoScanStatic: "Tetap",
+  demoScanExpired: "Kod lama",
+  demoScanBad: "Rosak",
+  demoScanOpen: "Imbas kod peniaga",
   demoLimit: "Jumlah lebih RM50",
   demoLow: "Baki poket tidak cukup",
   demoFail: "Pengesahan gagal",
@@ -322,7 +366,6 @@ const en: Copy = {
   navHome: "Home",
   navPending: "Activity",
   navProfile: "Profile",
-  accountBuyer: "Buyer account",
   accountSeller: "Seller account",
   toSeller: "Switch to seller account",
   toSellerHint: "Receive payments for " + STALL,
@@ -350,9 +393,26 @@ const en: Copy = {
   roleBuyer: "Buyer",
   roleSeller: "Seller",
   receiveTitle: "Receive payment",
-  receiveIntro: "Choose an amount. The buyer can tap your phone or scan this code.",
   receiveQrHeading: "QR code for " + STALL,
   receiveWaiting: "Waiting for the buyer…",
+  receiveModeAmount: "I enter the amount",
+  receiveModeStatic: "Buyer enters the amount",
+  receiveAmountHint:
+    "Enter the amount, then create a code. The buyer scans it and the amount is already filled in.",
+  receiveStaticHint:
+    "The buyer scans this code, then types the amount. Check the amount on your screen before handing over goods.",
+  receiveStaticNote: "This code does not expire.",
+  receiveAmountRequired: "Enter the amount to collect.",
+  receiveOverNote: "A buyer without internet can only pay up to RM50.",
+  receiveGenerate: "Create code",
+  receiveRef: "Reference",
+  receiveValid: "Code valid for {t}",
+  receiveOneUse: "This code can only be paid once.",
+  receiveChange: "Change amount",
+  receiveExpiredTitle: "This code has expired",
+  receiveExpiredText:
+    "The buyer can no longer use it. Create a new code for the same amount.",
+  receiveNewCode: "Create new code",
   statusOffline: "No internet",
   statusOfflineHint: "Get online to confirm your payments.",
   statusOnline: "Online",
@@ -360,6 +420,7 @@ const en: Copy = {
   confirmNow: "Confirm now",
   pendingIntroSeller: "This money arrives once the payment is confirmed. The buyer must get online within 4 days.",
   demoReceived: "Seller: payment received",
+  demoSellExpired: "Seller: code expired",
   demoInternet: "Internet",
   demoOn: "On",
   demoOff: "Off",
@@ -404,13 +465,15 @@ const en: Copy = {
   done: "Done",
 
   chooseMethod: "Pay",
-  chooseMethodIntro: "Choose an amount and how to pay. You do not need internet.",
+  chooseMethodIntro:
+    "Scan the seller's code, or choose an amount and tap phones. You do not need internet.",
+  orTap: "Or tap phones",
   amountLabel: "Amount to pay",
   limitNote: "Up to RM50 each time",
   tapPhones: "Tap phones",
   tapRecommended: "Easiest. Touch the two phones together.",
-  scanQr: "Scan QR code",
-  qrFallback: "Use this if the seller's phone cannot tap.",
+  scanQr: "Scan the seller's code",
+  qrFallback: "The seller sets the amount, or you type it.",
   noPin: "No PIN needed",
   confirmOnly: "You only confirm the amount.",
 
@@ -429,12 +492,9 @@ const en: Copy = {
   qrStep1: "Scan",
   qrStep2: "Confirm",
   qrStep3: "Receipt",
-  qrScanHeading: "Scan the QR code at " + STALL,
-  qrConfirmHeading: "Confirm your payment",
   qrReceiptHeading: "Show this receipt to the seller",
   merchantQr: "Seller's code",
   receiptQr: "Your receipt code",
-  continueScan: "I have scanned it",
   confirmQr: "Confirm RM{a}",
   completeQr: "Seller has scanned it",
   signedReceipt: "This receipt is digitally signed and cannot be changed.",
@@ -504,7 +564,21 @@ const en: Copy = {
 
   qrExpiredTitle: "This QR code has expired",
   qrExpiredText:
-    "A code is only valid for 90 seconds. Ask the seller to show a new one, then try again.",
+    "A seller's code is only valid for 2 minutes. Ask the seller to make a new one, then scan again.",
+
+  scanTitle: "Scan the seller's code",
+  scanIntro: "Point the camera at the seller's QR code. Hold your phone steady.",
+  scanLooking: "Looking for a code…",
+  scanReadLabel: "Seller's code read",
+  scanSetBySeller: "Amount set by the seller",
+  scanFixedHint:
+    "This code has no amount. Type the amount the seller told you.",
+  scanFixedCheck: "Check the amount with the seller before you confirm.",
+  scanConfirmBlank: "Confirm",
+  scanFailTitle: "We can't read this code",
+  scanFailText:
+    "This is not a BorneoLink seller code, or the picture is blurry. Move the camera closer and try again.",
+  scanAgain: "Scan again",
   useTap: "Tap phones instead",
 
   limitTitle: "Amount is too high",
@@ -543,6 +617,12 @@ const en: Copy = {
   demoTitle: "Test states",
   demoTap: "Phone not detected",
   demoQr: "QR code expired",
+  demoScan: "Seller's code scanned",
+  demoScanTimed: "One-time",
+  demoScanStatic: "Fixed",
+  demoScanExpired: "Old code",
+  demoScanBad: "Unreadable",
+  demoScanOpen: "Scan the seller's code",
   demoLimit: "Amount over RM50",
   demoLow: "Pocket too low",
   demoFail: "Confirmation failed",
@@ -555,6 +635,14 @@ const en: Copy = {
 }
 
 const copy = { ms, en }
+
+// digits and one dot only, at most 2 decimals
+const cleanAmount = (raw: string) => {
+  let value = raw.replace(/[^\d.]/g, "")
+  const [whole, ...rest] = value.split(".")
+  value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
+  return value.replace(/^0+(?=\d)/, "").slice(0, 7)
+}
 
 const rm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
 
@@ -606,6 +694,13 @@ function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       <>
         <path d="m6 6 12 12" />
         <path d="M18 6 6 18" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18" />
+        <path d="M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
       </>
     ),
     help: (
@@ -790,6 +885,8 @@ function BottomNav({
     "tapfail",
     "qr",
     "qrexpired",
+    "scan",
+    "scanfail",
     "limit",
     "lowbalance",
     "receive",
@@ -881,8 +978,10 @@ export default function App() {
   const [kycMode, setKycMode] = useState<KycMode>("ok")
   const [moved, setMoved] = useState(0)
   const [payoutDone, setPayoutDone] = useState(false)
-  const [qrStep, setQrStep] = useState(0)
-  const [qrLeft, setQrLeft] = useState(90)
+  const [scanSource, setScanSource] = useState<ScanSource>("timed")
+  const [scanStage, setScanStage] = useState<"aim" | "read">("aim")
+  const [scanKind, setScanKind] = useState<"timed" | "static">("timed")
+  const [scanLeft, setScanLeft] = useState(SELL_CODE_SECONDS)
   const [tapTries, setTapTries] = useState(1)
   const [syncing, setSyncing] = useState(false)
   const [syncMode, setSyncMode] = useState<SyncMode>("ok")
@@ -891,7 +990,16 @@ export default function App() {
   const [paused, setPaused] = useState(false)
   const [confirmed, setConfirmed] = useState(0)
   const [role, setRole] = useState<Role>("buyer")
-  const [sellAmount, setSellAmount] = useState(15)
+  const [sellMode, setSellMode] = useState<"amount" | "static">("amount")
+  const [sellText, setSellText] = useState("")
+  const [sellTouched, setSellTouched] = useState(false)
+  const [sellStep, setSellStep] = useState<"enter" | "code">("enter")
+  const [sellExpiresAt, setSellExpiresAt] = useState(0)
+  const [sellLeft, setSellLeft] = useState(0)
+  const [sellCount, setSellCount] = useState(0)
+  const [receivedAmount, setReceivedAmount] = useState(15)
+  const sellAmount = parseFloat(sellText) || 0
+  const sellRef = `#BL-${9100 + sellCount}`
   const t = copy[language]
   const view: Screen | "auth" = authed ? screen : "auth"
 
@@ -909,11 +1017,33 @@ export default function App() {
     window.scrollTo({ top: 0 })
   }
 
-  // QR codes are only valid for 90 seconds
+  // the camera reads a code after a moment (simulated, there is no real camera)
   useEffect(() => {
-    if (screen !== "qr" || qrStep === 2) return
+    if (screen !== "scan" || scanStage !== "aim") return
+    const timer = window.setTimeout(() => {
+      if (scanSource === "expired") return go("qrexpired")
+      if (scanSource === "invalid") return go("scanfail")
+      if (scanSource === "timed") {
+        changeAmount(SCAN_AMOUNT)
+        setScanLeft(SELL_CODE_SECONDS)
+        if (SCAN_AMOUNT > OFFLINE_LIMIT) return go("limit")
+        if (SCAN_AMOUNT > pocketBalance) return go("lowbalance")
+      } else {
+        changeAmount(0)
+        setAmountText("")
+        setAmountTouched(false)
+      }
+      setScanKind(scanSource)
+      setScanStage("read")
+    }, 1800)
+    return () => window.clearTimeout(timer)
+  }, [screen, scanStage, scanSource])
+
+  // a one-time code from the seller is only valid for 2 minutes
+  useEffect(() => {
+    if (screen !== "scan" || scanStage !== "read" || scanKind !== "timed") return
     const timer = window.setInterval(() => {
-      setQrLeft((left) => {
+      setScanLeft((left) => {
         if (left <= 1) {
           window.clearInterval(timer)
           window.setTimeout(() => go("qrexpired"), 0)
@@ -923,7 +1053,34 @@ export default function App() {
       })
     }, 1000)
     return () => window.clearInterval(timer)
-  }, [screen, qrStep])
+  }, [screen, scanStage, scanKind])
+
+  // a seller's code keeps counting down even if they leave the screen
+  useEffect(() => {
+    if (sellStep !== "code") return
+    const tick = () =>
+      setSellLeft(Math.max(0, Math.ceil((sellExpiresAt - Date.now()) / 1000)))
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [sellStep, sellExpiresAt])
+
+  const generateCode = () => {
+    if (sellAmount <= 0) {
+      setSellTouched(true)
+      return
+    }
+    setSellCount((n) => n + 1)
+    setSellExpiresAt(Date.now() + SELL_CODE_SECONDS * 1000)
+    setSellLeft(SELL_CODE_SECONDS)
+    setSellStep("code")
+  }
+
+  const resetSell = () => {
+    setSellStep("enter")
+    setSellText("")
+    setSellTouched(false)
+  }
 
   const topUp = () => {
     if (!online) return
@@ -964,18 +1121,14 @@ export default function App() {
     setAmountText(String(value))
   }
 
-  // only digits and one dot, at most 2 decimals
   const typeAmount = (raw: string) => {
-    let value = raw.replace(/[^\d.]/g, "")
-    const [whole, ...rest] = value.split(".")
-    value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
-    value = value.replace(/^0+(?=\d)/, "").slice(0, 7)
+    const value = cleanAmount(raw)
     setAmountText(value)
     setAmount(parseFloat(value) || 0)
   }
 
   // check the rules before a payment starts
-  const startPayment = (next: "tap" | "qr") => {
+  const startPayment = () => {
     if (paused) return go("expired")
     if (amount <= 0) {
       setAmountTouched(true)
@@ -983,13 +1136,28 @@ export default function App() {
     }
     if (amount > OFFLINE_LIMIT) return go("limit")
     if (amount > pocketBalance) return go("lowbalance")
-    if (next === "qr") {
-      setQrStep(0)
-      setQrLeft(90)
-    } else {
-      setTapTries(1)
+    setTapTries(1)
+    go("tap")
+  }
+
+  // buyer scans the seller's code: the code sets the amount, or the buyer types it
+  const openScan = (source: ScanSource = "timed") => {
+    if (paused) return go("expired")
+    setScanSource(source)
+    setScanStage("aim")
+    go("scan")
+  }
+
+  const confirmScan = () => {
+    if (scanKind === "static") {
+      if (amount <= 0) {
+        setAmountTouched(true)
+        return
+      }
+      if (amount > OFFLINE_LIMIT) return go("limit")
+      if (amount > pocketBalance) return go("lowbalance")
     }
-    go(next)
+    go("qr")
   }
 
   const speakPayment = () => {
@@ -1350,6 +1518,20 @@ export default function App() {
             {header(t.chooseMethod, "home")}
             <div className="screen flow-screen">
               <p className="lead">{t.chooseMethodIntro}</p>
+              <button
+                className="method-card"
+                onClick={() => openScan()}
+              >
+                <span className="method-icon">
+                  <Icon name="qr" size={26} />
+                </span>
+                <span>
+                  <strong>{t.scanQr}</strong>
+                  <small>{t.qrFallback}</small>
+                </span>
+                <Icon name="chevron" size={20} />
+              </button>
+              <p className="or-line">{t.orTap}</p>
               <section className="amount-panel">
                 <span>{t.amountLabel}</span>
                 <label
@@ -1393,7 +1575,7 @@ export default function App() {
               </section>
               <button
                 className="method-card"
-                onClick={() => startPayment("tap")}
+                onClick={() => startPayment()}
               >
                 <span className="method-icon">
                   <Icon name="nfc" size={26} />
@@ -1401,19 +1583,6 @@ export default function App() {
                 <span>
                   <strong>{t.tapPhones}</strong>
                   <small>{t.tapRecommended}</small>
-                </span>
-                <Icon name="chevron" size={20} />
-              </button>
-              <button
-                className="method-card"
-                onClick={() => startPayment("qr")}
-              >
-                <span className="method-icon">
-                  <Icon name="qr" size={26} />
-                </span>
-                <span>
-                  <strong>{t.scanQr}</strong>
-                  <small>{t.qrFallback}</small>
                 </span>
                 <Icon name="chevron" size={20} />
               </button>
@@ -1488,11 +1657,149 @@ export default function App() {
                 <Icon name="retry" size={20} />
                 {t.retry}
               </button>
+              <button className="secondary-button" onClick={() => openScan()}>
+                {t.useQr}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
+        {view === "scan" && (
+          <>
+            {header(t.scanTitle, "method")}
+            <div className="screen flow-screen">
+              <div className="stepper">
+                {[t.qrStep1, t.qrStep2, t.qrStep3].map((label, index) => {
+                  const step = scanStage === "aim" ? 0 : 1
+                  return (
+                    <div
+                      className={
+                        index < step ? "done" : index === step ? "active" : ""
+                      }
+                      key={label}
+                    >
+                      <i>
+                        {index < step ? <Icon name="check" size={13} /> : index + 1}
+                      </i>
+                      <span>{label}</span>
+                    </div>
+                  )
+                })}
+              </div>
+
+              {scanStage === "aim" && (
+                <>
+                  <p className="lead">{t.scanIntro}</p>
+                  <div className="scan-finder" aria-hidden="true">
+                    <i className="corner tl" />
+                    <i className="corner tr" />
+                    <i className="corner bl" />
+                    <i className="corner br" />
+                    <i className="scan-line" />
+                  </div>
+                  <p className="hold-text">
+                    <span className="pulse-dot" />
+                    {t.scanLooking}
+                  </p>
+                </>
+              )}
+
+              {scanStage === "read" && scanKind === "timed" && (
+                <>
+                  <section className="qr-panel">
+                    <span className="qr-label">{t.scanReadLabel}</span>
+                    <Avatar name={STALL} />
+                    <h2>{STALL}</h2>
+                    <strong className="qr-amount">RM{money(amount)}</strong>
+                    <small>
+                      {t.scanSetBySeller} · {t.receiveRef} {SCAN_REF}
+                    </small>
+                    <p className={`qr-timer ${scanLeft <= 20 ? "low" : ""}`}>
+                      <Icon name="pending" size={16} />
+                      {fill(t.qrValid, { t: mm(scanLeft) })}
+                    </p>
+                    <button className="voice-button" onClick={speakPayment}>
+                      <Icon name="voice" size={20} />
+                      {t.voiceLabel}
+                    </button>
+                  </section>
+                  <button className="main-button" onClick={confirmScan}>
+                    {fill(t.confirmQr, { a: rm(amount) })}
+                    <Icon name="check" size={20} />
+                  </button>
+                </>
+              )}
+
+              {scanStage === "read" && scanKind === "static" && (
+                <>
+                  <section className="qr-panel">
+                    <span className="qr-label">{t.scanReadLabel}</span>
+                    <Avatar name={STALL} />
+                    <h2>{STALL}</h2>
+                    <small>{t.scanFixedHint}</small>
+                  </section>
+                  <section className="amount-panel">
+                    <span>{t.amountLabel}</span>
+                    <label
+                      className={`amount-input ${amountTouched && amount <= 0 ? "has-error" : ""}`}
+                    >
+                      <span>RM</span>
+                      <input
+                        aria-label={t.amountLabel}
+                        autoComplete="off"
+                        autoFocus
+                        inputMode="decimal"
+                        onChange={(e) => {
+                          setAmountTouched(true)
+                          typeAmount(e.target.value)
+                        }}
+                        pattern="[0-9]*[.]?[0-9]*"
+                        placeholder={t.amountPlaceholder}
+                        type="text"
+                        value={amountText}
+                      />
+                    </label>
+                    {amountTouched && amount <= 0 && (
+                      <span className="field-error" role="alert">
+                        {t.amountRequired}
+                      </span>
+                    )}
+                    <small>
+                      {t.limitNote} · {t.offlinePocket}: RM
+                      {pocketBalance.toFixed(0)}
+                    </small>
+                  </section>
+                  <p className="soft-note">{t.scanFixedCheck}</p>
+                  <button className="main-button" onClick={confirmScan}>
+                    {amount > 0
+                      ? fill(t.confirmQr, { a: rm(amount) })
+                      : t.scanConfirmBlank}
+                    <Icon name="check" size={20} />
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {view === "scanfail" && (
+          <>
+            {header(undefined, "method")}
+            <StateScreen
+              tone="danger"
+              icon="alert"
+              title={t.scanFailTitle}
+              text={t.scanFailText}
+            >
+              <button className="main-button" onClick={() => openScan()}>
+                <Icon name="retry" size={20} />
+                {t.scanAgain}
+              </button>
               <button
                 className="secondary-button"
-                onClick={() => startPayment("qr")}
+                onClick={() => go("method")}
               >
-                {t.useQr}
+                {t.useTap}
               </button>
             </StateScreen>
           </>
@@ -1505,71 +1812,29 @@ export default function App() {
               <div className="stepper">
                 {[t.qrStep1, t.qrStep2, t.qrStep3].map((label, index) => (
                   <div
-                    className={
-                      index < qrStep ? "done" : index === qrStep ? "active" : ""
-                    }
+                    className={index < 2 ? "done" : "active"}
                     key={label}
                   >
                     <i>
-                      {index < qrStep ? <Icon name="check" size={13} /> : index + 1}
+                      {index < 2 ? <Icon name="check" size={13} /> : index + 1}
                     </i>
                     <span>{label}</span>
                   </div>
                 ))}
               </div>
               <section className="qr-panel">
-                {qrStep === 1 ? (
-                  <>
-                    <h2>{t.qrConfirmHeading}</h2>
-                    <strong className="qr-amount">RM{money(amount)}</strong>
-                    <small>{t.toMerchant}</small>
-                    <button className="voice-button" onClick={speakPayment}>
-                      <Icon name="voice" size={20} />
-                      {t.voiceLabel}
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <span className="qr-label">
-                      {qrStep === 2 ? t.receiptQr : t.merchantQr}
-                    </span>
-                    <QrCode />
-                    <h2>
-                      {qrStep === 2 ? t.qrReceiptHeading : t.qrScanHeading}
-                    </h2>
-                    {qrStep === 2 && (
-                      <p className="signed-note">
-                        <Icon name="shield" size={18} />
-                        {t.signedReceipt}
-                      </p>
-                    )}
-                  </>
-                )}
-                {qrStep < 2 && (
-                  <p className={`qr-timer ${qrLeft <= 20 ? "low" : ""}`}>
-                    <Icon name="pending" size={16} />
-                    {fill(t.qrValid, { t: mm(qrLeft) })}
-                  </p>
-                )}
+                <span className="qr-label">{t.receiptQr}</span>
+                <QrCode />
+                <h2>{t.qrReceiptHeading}</h2>
+                <p className="signed-note">
+                  <Icon name="shield" size={18} />
+                  {t.signedReceipt}
+                </p>
               </section>
-              {qrStep === 0 && (
-                <button className="main-button" onClick={() => setQrStep(1)}>
-                  {t.continueScan}
-                  <Icon name="arrow" size={20} />
-                </button>
-              )}
-              {qrStep === 1 && (
-                <button className="main-button" onClick={() => setQrStep(2)}>
-                  {fill(t.confirmQr, { a: rm(amount) })}
-                  <Icon name="check" size={20} />
-                </button>
-              )}
-              {qrStep === 2 && (
-                <button className="main-button" onClick={() => go("paid")}>
-                  {t.completeQr}
-                  <Icon name="check" size={20} />
-                </button>
-              )}
+              <button className="main-button" onClick={() => go("paid")}>
+                {t.completeQr}
+                <Icon name="check" size={20} />
+              </button>
             </div>
           </>
         )}
@@ -1583,16 +1848,13 @@ export default function App() {
               title={t.qrExpiredTitle}
               text={t.qrExpiredText}
             >
-              <button
-                className="main-button"
-                onClick={() => startPayment("qr")}
-              >
+              <button className="main-button" onClick={() => openScan()}>
                 <Icon name="retry" size={20} />
-                {t.retry}
+                {t.scanAgain}
               </button>
               <button
                 className="secondary-button"
-                onClick={() => startPayment("tap")}
+                onClick={() => go("method")}
               >
                 {t.useTap}
               </button>
@@ -1741,9 +2003,9 @@ export default function App() {
                 <Icon name="check" size={40} />
               </span>
               <h1>{t.received}</h1>
-              <strong className="hero-amount">RM{money(amount)}</strong>
+              <strong className="hero-amount">RM{money(receivedAmount)}</strong>
               <p className="merchant-name">
-                {fill(t.receivedMessage, { a: rm(amount), name: BUYER })}
+                {fill(t.receivedMessage, { a: rm(receivedAmount), name: BUYER })}
               </p>
               <div className="banner warn left">
                 <Icon name="pending" size={20} />
@@ -1752,7 +2014,10 @@ export default function App() {
                   <small>{t.merchantReceipt}</small>
                 </span>
               </div>
-              <button className="main-button" onClick={() => go("merchant")}>
+              <button className="main-button" onClick={() => {
+                  resetSell()
+                  go("merchant")
+                }}>
                 {t.done}
               </button>
               <button
@@ -2056,33 +2321,125 @@ export default function App() {
         {view === "receive" && (
           <>
             {header(t.receiveTitle, "merchant")}
-            <div className="screen flow-screen centered">
-              <p className="lead">{t.receiveIntro}</p>
-              <section className="amount-panel">
-                <span>{t.amountLabel}</span>
-                <strong>RM{sellAmount}</strong>
-                <div className="chips">
-                  {amountChips.map((value) => (
-                    <button
-                      className={sellAmount === value ? "selected" : ""}
-                      key={value}
-                      onClick={() => setSellAmount(value)}
-                    >
-                      RM{value}
-                    </button>
-                  ))}
+            {sellMode === "amount" && sellStep === "code" && sellLeft === 0 ? (
+              <StateScreen
+                tone="warn"
+                icon="pending"
+                title={t.receiveExpiredTitle}
+                text={t.receiveExpiredText}
+              >
+                <button className="main-button" onClick={generateCode}>
+                  <Icon name="retry" size={20} />
+                  {t.receiveNewCode}
+                </button>
+                <button
+                  className="secondary-button"
+                  onClick={() => setSellStep("enter")}
+                >
+                  {t.receiveChange}
+                </button>
+              </StateScreen>
+            ) : (
+              <div className="screen flow-screen">
+                <div className="mode-switch" role="group" aria-label={t.receiveTitle}>
+                  <button
+                    className={sellMode === "amount" ? "selected" : ""}
+                    onClick={() => setSellMode("amount")}
+                  >
+                    {t.receiveModeAmount}
+                  </button>
+                  <button
+                    className={sellMode === "static" ? "selected" : ""}
+                    onClick={() => setSellMode("static")}
+                  >
+                    {t.receiveModeStatic}
+                  </button>
                 </div>
-              </section>
-              <section className="qr-panel">
-                <span className="qr-label">{t.merchantQr}</span>
-                <QrCode />
-                <h2>{t.receiveQrHeading}</h2>
-              </section>
-              <p className="hold-text">
-                <span className="pulse-dot" />
-                {t.receiveWaiting}
-              </p>
-            </div>
+
+                {sellMode === "amount" && sellStep === "enter" && (
+                  <>
+                    <p className="lead">{t.receiveAmountHint}</p>
+                    <section className="amount-panel">
+                      <span>{t.amountLabel}</span>
+                      <label
+                        className={`amount-input ${sellTouched && sellAmount <= 0 ? "has-error" : ""}`}
+                      >
+                        <span>RM</span>
+                        <input
+                          aria-label={t.amountLabel}
+                          autoComplete="off"
+                          inputMode="decimal"
+                          onChange={(e) => {
+                            setSellTouched(true)
+                            setSellText(cleanAmount(e.target.value))
+                          }}
+                          pattern="[0-9]*[.]?[0-9]*"
+                          placeholder={t.amountPlaceholder}
+                          type="text"
+                          value={sellText}
+                        />
+                      </label>
+                      {sellTouched && sellAmount <= 0 && (
+                        <span className="field-error" role="alert">
+                          {t.receiveAmountRequired}
+                        </span>
+                      )}
+                      {sellAmount > OFFLINE_LIMIT && (
+                        <small>{t.receiveOverNote}</small>
+                      )}
+                    </section>
+                    <button className="main-button" onClick={generateCode}>
+                      {t.receiveGenerate}
+                      <Icon name="arrow" size={20} />
+                    </button>
+                  </>
+                )}
+
+                {sellMode === "amount" && sellStep === "code" && (
+                  <>
+                    <section className="qr-panel">
+                      <span className="qr-label">{t.merchantQr}</span>
+                      <QrCode />
+                      <strong className="qr-amount">RM{money(sellAmount)}</strong>
+                      <small>
+                        {STALL} · {t.receiveRef} {sellRef}
+                      </small>
+                      <p className={`qr-timer ${sellLeft <= 20 ? "low" : ""}`}>
+                        <Icon name="pending" size={16} />
+                        {fill(t.receiveValid, { t: mm(sellLeft) })}
+                      </p>
+                    </section>
+                    <p className="hold-text">
+                      <span className="pulse-dot" />
+                      {t.receiveWaiting}
+                    </p>
+                    <p className="soft-note">{t.receiveOneUse}</p>
+                    <button
+                      className="secondary-button"
+                      onClick={() => setSellStep("enter")}
+                    >
+                      {t.receiveChange}
+                    </button>
+                  </>
+                )}
+
+                {sellMode === "static" && (
+                  <>
+                    <p className="lead">{t.receiveStaticHint}</p>
+                    <section className="qr-panel">
+                      <span className="qr-label">{t.merchantQr}</span>
+                      <QrCode />
+                      <h2>{t.receiveQrHeading}</h2>
+                      <small>{t.receiveStaticNote}</small>
+                    </section>
+                    <p className="hold-text">
+                      <span className="pulse-dot" />
+                      {t.receiveWaiting}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
 
@@ -2125,14 +2482,12 @@ export default function App() {
           <>
             {header(t.navProfile)}
             <div className="screen flow-screen">
-              <section className="profile-card">
+              <section className="profile-head">
                 <Avatar name={role === "merchant" ? STALL : BUYER} />
-                <div>
-                  <strong>{role === "merchant" ? STALL : BUYER}</strong>
-                  <small>
-                    {role === "merchant" ? t.accountSeller : t.accountBuyer}
-                  </small>
-                </div>
+                <h1>{role === "merchant" ? STALL : BUYER}</h1>
+                {role === "merchant" && (
+                  <span className="role-badge">{t.accountSeller}</span>
+                )}
               </section>
               <div className="option-list">
                 <button
@@ -2156,7 +2511,7 @@ export default function App() {
                 </button>
                 <button onClick={() => setLanguageOpen(true)}>
                   <span className="method-icon">
-                    <Icon name="help" size={22} />
+                    <Icon name="globe" size={22} />
                   </span>
                   <span>
                     <strong>{t.profileLanguage}</strong>
@@ -2250,6 +2605,35 @@ export default function App() {
           <button
             onClick={() =>
               jump(() => {
+                setRole("buyer")
+                openScan(scanSource)
+              })
+            }
+          >
+            {t.demoScanOpen}
+          </button>
+          <div className="segmented wrap" role="group" aria-label={t.demoScan}>
+            <span>{t.demoScan}</span>
+            {(
+              [
+                ["timed", t.demoScanTimed],
+                ["static", t.demoScanStatic],
+                ["expired", t.demoScanExpired],
+                ["invalid", t.demoScanBad],
+              ] as [ScanSource, string][]
+            ).map(([source, label]) => (
+              <button
+                className={scanSource === source ? "selected" : ""}
+                key={source}
+                onClick={() => setScanSource(source)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button
+            onClick={() =>
+              jump(() => {
                 changeAmount(60)
                 go("limit")
               })
@@ -2311,11 +2695,30 @@ export default function App() {
             onClick={() =>
               jump(() => {
                 setRole("merchant")
+                setReceivedAmount(
+                  sellMode === "amount" ? sellAmount || 15 : 12.5,
+                )
                 go("received")
               })
             }
           >
             {t.demoReceived}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setRole("merchant")
+                setSellMode("amount")
+                if (sellAmount <= 0) setSellText("15")
+                setSellCount((n) => n + 1)
+                setSellExpiresAt(Date.now() - 1000)
+                setSellLeft(0)
+                setSellStep("code")
+                go("receive")
+              })
+            }
+          >
+            {t.demoSellExpired}
           </button>
           <div className="segmented" role="group" aria-label={t.demoNext}>
             <span>{t.demoNext}</span>
