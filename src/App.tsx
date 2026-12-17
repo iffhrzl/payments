@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
+import Onboarding, { onboardingLabels } from "./Onboarding"
+import type { KycMode } from "./Onboarding"
 
 type Language = "ms" | "en"
 type Screen =
@@ -21,6 +23,7 @@ type Screen =
   | "merchant"
   | "receive"
   | "profile"
+  | "payout"
   | "help"
 type Role = "buyer" | "merchant"
 type SyncMode = "ok" | "fail" | "expired"
@@ -82,6 +85,21 @@ const ms = {
   profileHelp: "Bantuan",
   profileHelpHint: "Telefon hilang atau masalah bayaran",
   navMerchant: "Peniaga",
+  logout: "Log keluar",
+  logoutHint: "Anda perlu log masuk semula",
+  amountRequired: "Masukkan jumlah bayaran.",
+  amountPlaceholder: "0.00",
+  payoutBtn: "Pindah ke baki saya",
+  payoutTitle: "Pindah ke baki saya",
+  payoutIntro:
+    "Pindahkan wang jualan yang sudah disahkan ke baki peribadi anda. Wang yang masih menunggu belum boleh dipindah.",
+  payoutAvail: "Boleh dipindah",
+  payoutWaiting: "Masih menunggu pengesahan",
+  payoutNeedNet: "Anda perlu internet untuk pindah wang.",
+  payoutConfirm: "Pindah RM{a}",
+  payoutDone: "Wang sudah dipindah",
+  payoutDoneText: "RM{a} sudah masuk ke baki peribadi anda.",
+  payoutNone: "Tiada wang yang boleh dipindah buat masa ini.",
   roleBuyer: "Pembeli",
   roleSeller: "Peniaga",
   receiveTitle: "Terima bayaran",
@@ -314,6 +332,21 @@ const en: Copy = {
   profileHelp: "Help",
   profileHelpHint: "Lost phone or payment problems",
   navMerchant: "Seller",
+  logout: "Sign out",
+  logoutHint: "You will need to sign in again",
+  amountRequired: "Enter the amount to pay.",
+  amountPlaceholder: "0.00",
+  payoutBtn: "Move to my balance",
+  payoutTitle: "Move to my balance",
+  payoutIntro:
+    "Move confirmed sales to your personal balance. Money that is still waiting cannot be moved yet.",
+  payoutAvail: "Ready to move",
+  payoutWaiting: "Still waiting to be confirmed",
+  payoutNeedNet: "You need internet to move money.",
+  payoutConfirm: "Move RM{a}",
+  payoutDone: "Money moved",
+  payoutDoneText: "RM{a} is now in your personal balance.",
+  payoutNone: "There is no money to move right now.",
   roleBuyer: "Buyer",
   roleSeller: "Seller",
   receiveTitle: "Receive payment",
@@ -522,6 +555,8 @@ const en: Copy = {
 }
 
 const copy = { ms, en }
+
+const rm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
 
 const money = (n: number) =>
   n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
@@ -838,6 +873,14 @@ export default function App() {
   const [pocketBalance, setPocketBalance] = useState(80)
   const [topUpDone, setTopUpDone] = useState(false)
   const [amount, setAmount] = useState(15)
+  const [amountText, setAmountText] = useState("15")
+  const [amountTouched, setAmountTouched] = useState(false)
+  const [authed, setAuthed] = useState(false)
+  const [fillTick, setFillTick] = useState(0)
+  const [resetTick, setResetTick] = useState(0)
+  const [kycMode, setKycMode] = useState<KycMode>("ok")
+  const [moved, setMoved] = useState(0)
+  const [payoutDone, setPayoutDone] = useState(false)
   const [qrStep, setQrStep] = useState(0)
   const [qrLeft, setQrLeft] = useState(90)
   const [tapTries, setTapTries] = useState(1)
@@ -850,6 +893,7 @@ export default function App() {
   const [role, setRole] = useState<Role>("buyer")
   const [sellAmount, setSellAmount] = useState(15)
   const t = copy[language]
+  const view: Screen | "auth" = authed ? screen : "auth"
 
   useEffect(() => {
     document.documentElement.lang = language
@@ -915,9 +959,28 @@ export default function App() {
     runSync("ok")
   }
 
+  const changeAmount = (value: number) => {
+    setAmount(value)
+    setAmountText(String(value))
+  }
+
+  // only digits and one dot, at most 2 decimals
+  const typeAmount = (raw: string) => {
+    let value = raw.replace(/[^\d.]/g, "")
+    const [whole, ...rest] = value.split(".")
+    value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
+    value = value.replace(/^0+(?=\d)/, "").slice(0, 7)
+    setAmountText(value)
+    setAmount(parseFloat(value) || 0)
+  }
+
   // check the rules before a payment starts
   const startPayment = (next: "tap" | "qr") => {
     if (paused) return go("expired")
+    if (amount <= 0) {
+      setAmountTouched(true)
+      return
+    }
     if (amount > OFFLINE_LIMIT) return go("limit")
     if (amount > pocketBalance) return go("lowbalance")
     if (next === "qr") {
@@ -933,7 +996,7 @@ export default function App() {
     if (!("speechSynthesis" in window)) return
     window.speechSynthesis.cancel()
     const message = new SpeechSynthesisUtterance(
-      fill(t.voiceText, { a: amount }),
+      fill(t.voiceText, { a: rm(amount) }),
     )
     message.lang = language === "ms" ? "ms-MY" : "en-MY"
     window.speechSynthesis.speak(message)
@@ -942,7 +1005,7 @@ export default function App() {
   const resetDemo = () => {
     setOnline(false)
     setPocketBalance(80)
-    setAmount(15)
+    changeAmount(15)
     setSettled(false)
     setConfirmed(0)
     setRole("buyer")
@@ -977,6 +1040,8 @@ export default function App() {
   ]
   const waiting = allItems.filter((_, i) => i >= confirmed)
   const waitingTotal = waiting.reduce((sum, item) => sum + item.amount, 0)
+  const payoutAvailable = Math.max(0, (settled ? 126 : 79) - moved)
+  const total = TOTAL_BALANCE + moved
   const homeScreen: Screen = role === "merchant" ? "merchant" : "home"
   const badge = settled ? 0 : waiting.length
   const mm = (seconds: number) =>
@@ -1070,7 +1135,21 @@ export default function App() {
   return (
     <div className="app-shell">
       <main className="app">
-        {screen === "home" && (
+        {view === "auth" && (
+          <Onboarding
+            language={language}
+            openLanguage={() => setLanguageOpen(true)}
+            onDone={() => {
+              setAuthed(true)
+              setScreen("home")
+            }}
+            fillTick={fillTick}
+            resetTick={resetTick}
+            kycMode={kycMode}
+            setKycMode={setKycMode}
+          />
+        )}
+        {view === "home" && (
           <>
             {header()}
             <div className="screen home-screen">
@@ -1084,20 +1163,20 @@ export default function App() {
                 <div className="main-balance__top">
                   <div>
                     <span>{t.totalBalance}</span>
-                    <strong>RM {money(TOTAL_BALANCE)}</strong>
+                    <strong>RM {money(total)}</strong>
                   </div>
                   <Icon name="wallet" size={26} />
                 </div>
                 <div className="split-bar" aria-hidden="true">
                   <i
-                    style={{ width: `${(pocketBalance / TOTAL_BALANCE) * 100}%` }}
+                    style={{ width: `${(pocketBalance / total) * 100}%` }}
                   />
                 </div>
                 <div className="split-rows">
                   <span>
                     <i className="dot-main" />
                     {t.withInternet}
-                    <strong>RM {money(TOTAL_BALANCE - pocketBalance)}</strong>
+                    <strong>RM {money(total - pocketBalance)}</strong>
                   </span>
                   <span>
                     <i className="dot-pocket" />
@@ -1188,7 +1267,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "topup" && (
+        {view === "topup" && (
           <>
             {header(t.topUpTitle, "home")}
             <div className="screen flow-screen">
@@ -1266,20 +1345,42 @@ export default function App() {
           </>
         )}
 
-        {screen === "method" && (
+        {view === "method" && (
           <>
             {header(t.chooseMethod, "home")}
             <div className="screen flow-screen">
               <p className="lead">{t.chooseMethodIntro}</p>
               <section className="amount-panel">
                 <span>{t.amountLabel}</span>
-                <strong>RM{amount}</strong>
+                <label
+                  className={`amount-input ${amountTouched && amount <= 0 ? "has-error" : ""}`}
+                >
+                  <span>RM</span>
+                  <input
+                    aria-label={t.amountLabel}
+                    autoComplete="off"
+                    inputMode="decimal"
+                    onChange={(e) => {
+                      setAmountTouched(true)
+                      typeAmount(e.target.value)
+                    }}
+                    pattern="[0-9]*[.]?[0-9]*"
+                    placeholder={t.amountPlaceholder}
+                    type="text"
+                    value={amountText}
+                  />
+                </label>
+                {amountTouched && amount <= 0 && (
+                  <span className="field-error" role="alert">
+                    {t.amountRequired}
+                  </span>
+                )}
                 <div className="chips">
                   {amountChips.map((value) => (
                     <button
                       className={amount === value ? "selected" : ""}
                       key={value}
-                      onClick={() => setAmount(value)}
+                      onClick={() => changeAmount(value)}
                     >
                       RM{value}
                     </button>
@@ -1327,7 +1428,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "tap" && (
+        {view === "tap" && (
           <>
             {header(t.tapTitle, "method")}
             <div className="screen flow-screen centered">
@@ -1352,7 +1453,7 @@ export default function App() {
               </p>
               <section className="payment-review">
                 <span>{t.amountToPay}</span>
-                <strong>RM{amount}.00</strong>
+                <strong>RM{money(amount)}</strong>
                 <small>{t.toMerchant}</small>
                 <button className="voice-button" onClick={speakPayment}>
                   <Icon name="voice" size={20} />
@@ -1360,14 +1461,14 @@ export default function App() {
                 </button>
               </section>
               <button className="main-button" onClick={() => go("paid")}>
-                {fill(t.confirmPay, { a: amount })}
+                {fill(t.confirmPay, { a: rm(amount) })}
                 <Icon name="check" size={20} />
               </button>
             </div>
           </>
         )}
 
-        {screen === "tapfail" && (
+        {view === "tapfail" && (
           <>
             {header(undefined, "method")}
             <StateScreen
@@ -1397,7 +1498,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "qr" && (
+        {view === "qr" && (
           <>
             {header(t.qrTitle, "method")}
             <div className="screen flow-screen centered">
@@ -1420,7 +1521,7 @@ export default function App() {
                 {qrStep === 1 ? (
                   <>
                     <h2>{t.qrConfirmHeading}</h2>
-                    <strong className="qr-amount">RM{amount}.00</strong>
+                    <strong className="qr-amount">RM{money(amount)}</strong>
                     <small>{t.toMerchant}</small>
                     <button className="voice-button" onClick={speakPayment}>
                       <Icon name="voice" size={20} />
@@ -1459,7 +1560,7 @@ export default function App() {
               )}
               {qrStep === 1 && (
                 <button className="main-button" onClick={() => setQrStep(2)}>
-                  {fill(t.confirmQr, { a: amount })}
+                  {fill(t.confirmQr, { a: rm(amount) })}
                   <Icon name="check" size={20} />
                 </button>
               )}
@@ -1473,7 +1574,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "qrexpired" && (
+        {view === "qrexpired" && (
           <>
             {header(undefined, "method")}
             <StateScreen
@@ -1499,19 +1600,19 @@ export default function App() {
           </>
         )}
 
-        {screen === "limit" && (
+        {view === "limit" && (
           <>
             {header(undefined, "method")}
             <StateScreen
               tone="warn"
               icon="alert"
               title={t.limitTitle}
-              text={fill(t.limitText, { a: amount })}
+              text={fill(t.limitText, { a: rm(amount) })}
             >
               <div className="option-list">
                 <button
                   onClick={() => {
-                    setAmount(OFFLINE_LIMIT)
+                    changeAmount(OFFLINE_LIMIT)
                     go("method")
                   }}
                 >
@@ -1521,7 +1622,7 @@ export default function App() {
                   <span>
                     <strong>{t.limitOpt1}</strong>
                     <small>
-                      {fill(t.limitOpt1Text, { r: amount - OFFLINE_LIMIT })}
+                      {fill(t.limitOpt1Text, { r: rm(amount - OFFLINE_LIMIT) })}
                     </small>
                   </span>
                 </button>
@@ -1538,7 +1639,7 @@ export default function App() {
               <button
                 className="secondary-button"
                 onClick={() => {
-                  setAmount(15)
+                  changeAmount(15)
                   go("method")
                 }}
               >
@@ -1548,14 +1649,14 @@ export default function App() {
           </>
         )}
 
-        {screen === "lowbalance" && (
+        {view === "lowbalance" && (
           <>
             {header(undefined, "method")}
             <StateScreen
               tone="warn"
               icon="wallet"
               title={t.lowTitle}
-              text={fill(t.lowText, { a: amount, b: pocketBalance })}
+              text={fill(t.lowText, { a: rm(amount), b: pocketBalance })}
             >
               <div className="option-list">
                 <button onClick={() => go("topup")}>
@@ -1569,7 +1670,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => {
-                    setAmount(Math.max(pocketBalance, 1))
+                    changeAmount(Math.max(pocketBalance, 1))
                     go("method")
                   }}
                 >
@@ -1592,7 +1693,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "paid" && (
+        {view === "paid" && (
           <>
             {header(undefined, "home")}
             <div className="screen success-screen">
@@ -1600,7 +1701,7 @@ export default function App() {
                 <Icon name="check" size={40} />
               </span>
               <h1>{t.paid}</h1>
-              <strong className="hero-amount">RM{amount}.00</strong>
+              <strong className="hero-amount">RM{money(amount)}</strong>
               <p className="merchant-name">{STALL}</p>
               <div className="banner warn left">
                 <Icon name="pending" size={20} />
@@ -1632,7 +1733,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "received" && (
+        {view === "received" && (
           <>
             {header(undefined, "merchant")}
             <div className="screen success-screen">
@@ -1640,9 +1741,9 @@ export default function App() {
                 <Icon name="check" size={40} />
               </span>
               <h1>{t.received}</h1>
-              <strong className="hero-amount">RM{amount}.00</strong>
+              <strong className="hero-amount">RM{money(amount)}</strong>
               <p className="merchant-name">
-                {fill(t.receivedMessage, { a: amount, name: BUYER })}
+                {fill(t.receivedMessage, { a: rm(amount), name: BUYER })}
               </p>
               <div className="banner warn left">
                 <Icon name="pending" size={20} />
@@ -1664,7 +1765,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "pending" && (
+        {view === "pending" && (
           <>
             {header(t.navPending)}
             <div className="screen flow-screen">
@@ -1725,7 +1826,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "sync" && (
+        {view === "sync" && (
           <>
             {header(undefined, "home")}
             <div className="screen success-screen">
@@ -1758,7 +1859,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "syncfail" && (
+        {view === "syncfail" && (
           <>
             {header(undefined, "pending")}
             <StateScreen
@@ -1803,7 +1904,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "expired" && (
+        {view === "expired" && (
           <>
             {header(undefined, "pending")}
             <StateScreen
@@ -1829,7 +1930,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "merchant" && (
+        {view === "merchant" && (
           <>
             {header(t.merchantSummary)}
             <div className="screen flow-screen">
@@ -1877,6 +1978,15 @@ export default function App() {
               </button>
               <button
                 className="secondary-button"
+                onClick={() => {
+                  setPayoutDone(false)
+                  go("payout")
+                }}
+              >
+                {t.payoutBtn}
+              </button>
+              <button
+                className="secondary-button"
                 onClick={() => go("pending")}
               >
                 {t.viewPending}
@@ -1886,7 +1996,64 @@ export default function App() {
           </>
         )}
 
-        {screen === "receive" && (
+        {view === "payout" && (
+          <>
+            {header(t.payoutTitle, "merchant")}
+            <div className="screen flow-screen">
+              {payoutDone ? (
+                <section className="success-panel">
+                  <span className="success-icon">
+                    <Icon name="check" size={34} />
+                  </span>
+                  <h1>{t.payoutDone}</h1>
+                  <p className="lead">
+                    {fill(t.payoutDoneText, { a: money(moved) })}
+                  </p>
+                  <button
+                    className="main-button"
+                    onClick={() => go("merchant")}
+                  >
+                    {t.done}
+                  </button>
+                </section>
+              ) : (
+                <>
+                  <p className="lead">{t.payoutIntro}</p>
+                  {!online && (
+                    <div className="banner warn">
+                      <Icon name="signal" size={20} />
+                      <span>{t.payoutNeedNet}</span>
+                    </div>
+                  )}
+                  <section className="usage-card">
+                    <div>
+                      <span>{t.payoutAvail}</span>
+                      <strong>RM {money(payoutAvailable)}</strong>
+                    </div>
+                    <p>
+                      {t.payoutWaiting}: RM{settled ? "0" : "47"}
+                    </p>
+                  </section>
+                  {payoutAvailable <= 0 && (
+                    <p className="hint">{t.payoutNone}</p>
+                  )}
+                  <button
+                    className="main-button"
+                    disabled={!online || payoutAvailable <= 0}
+                    onClick={() => {
+                      setMoved((value) => value + payoutAvailable)
+                      setPayoutDone(true)
+                    }}
+                  >
+                    {fill(t.payoutConfirm, { a: money(payoutAvailable) })}
+                  </button>
+                </>
+              )}
+            </div>
+          </>
+        )}
+
+        {view === "receive" && (
           <>
             {header(t.receiveTitle, "merchant")}
             <div className="screen flow-screen centered">
@@ -1919,7 +2086,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "help" && (
+        {view === "help" && (
           <>
             {header(t.navHelp, "profile")}
             <div className="screen flow-screen">
@@ -1954,7 +2121,7 @@ export default function App() {
           </>
         )}
 
-        {screen === "profile" && (
+        {view === "profile" && (
           <>
             {header(t.navProfile)}
             <div className="screen flow-screen">
@@ -2005,6 +2172,21 @@ export default function App() {
                     <small>{t.profileHelpHint}</small>
                   </span>
                 </button>
+                <button
+                  onClick={() => {
+                    setAuthed(false)
+                    setRole("buyer")
+                    setScreen("home")
+                  }}
+                >
+                  <span className="method-icon">
+                    <Icon name="back" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.logout}</strong>
+                    <small>{t.logoutHint}</small>
+                  </span>
+                </button>
               </div>
             </div>
             <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
@@ -2018,6 +2200,40 @@ export default function App() {
       {demoOpen && (
         <aside className="demo-panel">
           <strong>{t.demoTitle}</strong>
+          {!authed && (
+            <>
+              <button onClick={() => setFillTick((n) => n + 1)}>
+                {onboardingLabels(language).fill}
+              </button>
+              <div className="segmented wrap" role="group">
+                <span>{onboardingLabels(language).kyc}</span>
+                {onboardingLabels(language).modes.map(([mode, label]) => (
+                  <button
+                    className={kycMode === mode ? "selected" : ""}
+                    key={mode}
+                    onClick={() => setKycMode(mode)}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <button onClick={() => setResetTick((n) => n + 1)}>
+                {onboardingLabels(language).restart}
+              </button>
+              <button
+                className="reset"
+                onClick={() => {
+                  setAuthed(true)
+                  setScreen("home")
+                  setDemoOpen(false)
+                }}
+              >
+                {onboardingLabels(language).skip}
+              </button>
+            </>
+          )}
+          {authed && (
+            <>
           <button
             onClick={() =>
               jump(() => {
@@ -2034,7 +2250,7 @@ export default function App() {
           <button
             onClick={() =>
               jump(() => {
-                setAmount(60)
+                changeAmount(60)
                 go("limit")
               })
             }
@@ -2045,7 +2261,7 @@ export default function App() {
             onClick={() =>
               jump(() => {
                 setPocketBalance(10)
-                setAmount(15)
+                changeAmount(15)
                 go("lowbalance")
               })
             }
@@ -2122,6 +2338,8 @@ export default function App() {
           <button className="reset" onClick={resetDemo}>
             {t.demoReset}
           </button>
+            </>
+          )}
         </aside>
       )}
 
