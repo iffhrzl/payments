@@ -1870,3 +1870,83 @@
   font-size: 13.5px;
   color: var(--muted);
 }
+
+/* ---- forgot password link, "or" divider, seller-code scanner ---- */
+.text-link {
+  align-self: flex-end;
+  margin-top: -6px;
+  padding: 4px 0;
+  color: var(--primary);
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.or-line {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 2px 0;
+}
+.scan-finder {
+  position: relative;
+  height: 280px;
+  border-radius: var(--radius-lg);
+  background: #1b2420;
+  overflow: hidden;
+}
+.scan-finder .corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border: 0 solid #6fd0b0;
+}
+.scan-finder .tl {
+  left: 44px;
+  top: 44px;
+  border-left-width: 4px;
+  border-top-width: 4px;
+  border-top-left-radius: 10px;
+}
+.scan-finder .tr {
+  right: 44px;
+  top: 44px;
+  border-right-width: 4px;
+  border-top-width: 4px;
+  border-top-right-radius: 10px;
+}
+.scan-finder .bl {
+  left: 44px;
+  bottom: 44px;
+  border-left-width: 4px;
+  border-bottom-width: 4px;
+  border-bottom-left-radius: 10px;
+}
+.scan-finder .br {
+  right: 44px;
+  bottom: 44px;
+  border-right-width: 4px;
+  border-bottom-width: 4px;
+  border-bottom-right-radius: 10px;
+}
+.scan-line {
+  position: absolute;
+  left: 50px;
+  right: 50px;
+  height: 2px;
+  background: #6fd0b0;
+  box-shadow: 0 0 12px 2px rgba(111, 208, 176, 0.6);
+  animation: scan-sweep 1.8s ease-in-out infinite alternate;
+}
+@keyframes scan-sweep {
+  from {
+    top: 52px;
+  }
+  to {
+    top: 226px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scan-line {
+    animation: none;
+    top: 140px;
+  }
+}
