@@ -1468,26 +1468,30 @@
   margin-top: -22px;
   border: 4px solid var(--surface);
 }
-.profile-card {
+.profile-head {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  padding: 16px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
+  gap: 8px;
+  padding: 8px 0 12px;
+  text-align: center;
 }
-.profile-card strong {
-  display: block;
-  font-size: 18px;
+.profile-head .avatar {
+  width: 76px;
+  height: 76px;
+  font-size: 26px;
 }
-.profile-card small {
-  color: var(--muted);
+.profile-head h1 {
+  font-size: 22px;
+  margin: 6px 0 0;
 }
-.profile-card .avatar {
-  width: 52px;
-  height: 52px;
-  font-size: 17px;
+.role-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 600;
 }
 
 /* onboarding */
@@ -1622,16 +1626,23 @@
 .prefix + input {
   border-radius: 0 var(--radius) var(--radius) 0;
 }
+.input-row.has-action input {
+  padding-right: 52px;
+}
 .input-action {
   position: absolute;
-  right: 6px;
-  top: 6px;
-  bottom: 6px;
-  padding: 0 12px;
+  right: 4px;
+  top: 4px;
+  bottom: 4px;
+  width: 44px;
+  display: grid;
+  place-items: center;
   border-radius: 8px;
+  color: var(--muted);
+}
+.input-action:hover,
+.input-action[aria-pressed="true"] {
   color: var(--primary);
-  font-weight: 600;
-  font-size: 14px;
 }
 .otp-input {
   letter-spacing: 0.5em;
@@ -1831,4 +1842,31 @@
 }
 .welcome {
   padding-bottom: 110px;
+}
+
+/* seller: choose how to collect */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  background: #eceae1;
+  border-radius: 12px;
+}
+.mode-switch button {
+  padding: 10px 8px;
+  border-radius: 9px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.mode-switch .selected {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+.soft-note {
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--muted);
 }

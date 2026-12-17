@@ -36,6 +36,7 @@ type IconName =
   | "check"
   | "chevron"
   | "close"
+  | "globe"
   | "help"
   | "home"
   | "merchant"
@@ -61,6 +62,7 @@ const SELLER_SIDE = [BUYER, "Dayang Fatimah", "Awang Jali"]
 
 const TOTAL_BALANCE = 1248.6
 const OFFLINE_LIMIT = 50
+const SELL_CODE_SECONDS = 120
 const POCKET_MAX = 250
 
 const ms = {
@@ -103,9 +105,26 @@ const ms = {
   roleBuyer: "Pembeli",
   roleSeller: "Peniaga",
   receiveTitle: "Terima bayaran",
-  receiveIntro: "Pilih jumlah. Pembeli boleh sentuh telefon anda atau imbas kod ini.",
   receiveQrHeading: "Kod QR " + STALL,
   receiveWaiting: "Menunggu pembeli…",
+  receiveModeAmount: "Saya masukkan jumlah",
+  receiveModeStatic: "Pembeli masukkan jumlah",
+  receiveAmountHint:
+    "Masukkan jumlah, kemudian jana kod. Pembeli imbas kod dan jumlah sudah tertera.",
+  receiveStaticHint:
+    "Pembeli imbas kod ini, kemudian masukkan jumlah sendiri. Semak jumlah di skrin anda sebelum beri barang.",
+  receiveStaticNote: "Kod ini tiada tarikh tamat.",
+  receiveAmountRequired: "Masukkan jumlah yang perlu dibayar.",
+  receiveOverNote: "Pembeli yang tiada internet hanya boleh bayar sehingga RM50.",
+  receiveGenerate: "Jana kod",
+  receiveRef: "Rujukan",
+  receiveValid: "Kod sah selama {t}",
+  receiveOneUse: "Kod ini hanya boleh dibayar sekali.",
+  receiveChange: "Tukar jumlah",
+  receiveExpiredTitle: "Kod sudah tamat tempoh",
+  receiveExpiredText:
+    "Pembeli tidak boleh guna kod ini lagi. Jana kod baharu untuk jumlah yang sama.",
+  receiveNewCode: "Jana kod baharu",
   statusOffline: "Tiada internet",
   statusOfflineHint: "Sambung ke internet untuk sahkan bayaran.",
   statusOnline: "Ada internet",
@@ -113,6 +132,7 @@ const ms = {
   confirmNow: "Sahkan sekarang",
   pendingIntroSeller: "Wang ini akan masuk selepas bayaran disahkan. Pembeli perlu sambung ke internet dalam 4 hari.",
   demoReceived: "Peniaga: bayaran diterima",
+  demoSellExpired: "Peniaga: kod tamat tempoh",
   demoInternet: "Internet",
   demoOn: "Hidup",
   demoOff: "Mati",
@@ -350,9 +370,26 @@ const en: Copy = {
   roleBuyer: "Buyer",
   roleSeller: "Seller",
   receiveTitle: "Receive payment",
-  receiveIntro: "Choose an amount. The buyer can tap your phone or scan this code.",
   receiveQrHeading: "QR code for " + STALL,
   receiveWaiting: "Waiting for the buyer…",
+  receiveModeAmount: "I enter the amount",
+  receiveModeStatic: "Buyer enters the amount",
+  receiveAmountHint:
+    "Enter the amount, then create a code. The buyer scans it and the amount is already filled in.",
+  receiveStaticHint:
+    "The buyer scans this code, then types the amount. Check the amount on your screen before handing over goods.",
+  receiveStaticNote: "This code does not expire.",
+  receiveAmountRequired: "Enter the amount to collect.",
+  receiveOverNote: "A buyer without internet can only pay up to RM50.",
+  receiveGenerate: "Create code",
+  receiveRef: "Reference",
+  receiveValid: "Code valid for {t}",
+  receiveOneUse: "This code can only be paid once.",
+  receiveChange: "Change amount",
+  receiveExpiredTitle: "This code has expired",
+  receiveExpiredText:
+    "The buyer can no longer use it. Create a new code for the same amount.",
+  receiveNewCode: "Create new code",
   statusOffline: "No internet",
   statusOfflineHint: "Get online to confirm your payments.",
   statusOnline: "Online",
@@ -360,6 +397,7 @@ const en: Copy = {
   confirmNow: "Confirm now",
   pendingIntroSeller: "This money arrives once the payment is confirmed. The buyer must get online within 4 days.",
   demoReceived: "Seller: payment received",
+  demoSellExpired: "Seller: code expired",
   demoInternet: "Internet",
   demoOn: "On",
   demoOff: "Off",
@@ -556,6 +594,14 @@ const en: Copy = {
 
 const copy = { ms, en }
 
+// digits and one dot only, at most 2 decimals
+const cleanAmount = (raw: string) => {
+  let value = raw.replace(/[^\d.]/g, "")
+  const [whole, ...rest] = value.split(".")
+  value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
+  return value.replace(/^0+(?=\d)/, "").slice(0, 7)
+}
+
 const rm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
 
 const money = (n: number) =>
@@ -606,6 +652,13 @@ function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
       <>
         <path d="m6 6 12 12" />
         <path d="M18 6 6 18" />
+      </>
+    ),
+    globe: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18" />
+        <path d="M12 3c2.5 2.6 3.7 5.6 3.7 9s-1.2 6.4-3.7 9c-2.5-2.6-3.7-5.6-3.7-9S9.5 5.6 12 3Z" />
       </>
     ),
     help: (
@@ -891,7 +944,16 @@ export default function App() {
   const [paused, setPaused] = useState(false)
   const [confirmed, setConfirmed] = useState(0)
   const [role, setRole] = useState<Role>("buyer")
-  const [sellAmount, setSellAmount] = useState(15)
+  const [sellMode, setSellMode] = useState<"amount" | "static">("amount")
+  const [sellText, setSellText] = useState("")
+  const [sellTouched, setSellTouched] = useState(false)
+  const [sellStep, setSellStep] = useState<"enter" | "code">("enter")
+  const [sellExpiresAt, setSellExpiresAt] = useState(0)
+  const [sellLeft, setSellLeft] = useState(0)
+  const [sellCount, setSellCount] = useState(0)
+  const [receivedAmount, setReceivedAmount] = useState(15)
+  const sellAmount = parseFloat(sellText) || 0
+  const sellRef = `#BL-${9100 + sellCount}`
   const t = copy[language]
   const view: Screen | "auth" = authed ? screen : "auth"
 
@@ -924,6 +986,33 @@ export default function App() {
     }, 1000)
     return () => window.clearInterval(timer)
   }, [screen, qrStep])
+
+  // a seller's code keeps counting down even if they leave the screen
+  useEffect(() => {
+    if (sellStep !== "code") return
+    const tick = () =>
+      setSellLeft(Math.max(0, Math.ceil((sellExpiresAt - Date.now()) / 1000)))
+    tick()
+    const timer = window.setInterval(tick, 1000)
+    return () => window.clearInterval(timer)
+  }, [sellStep, sellExpiresAt])
+
+  const generateCode = () => {
+    if (sellAmount <= 0) {
+      setSellTouched(true)
+      return
+    }
+    setSellCount((n) => n + 1)
+    setSellExpiresAt(Date.now() + SELL_CODE_SECONDS * 1000)
+    setSellLeft(SELL_CODE_SECONDS)
+    setSellStep("code")
+  }
+
+  const resetSell = () => {
+    setSellStep("enter")
+    setSellText("")
+    setSellTouched(false)
+  }
 
   const topUp = () => {
     if (!online) return
@@ -964,12 +1053,8 @@ export default function App() {
     setAmountText(String(value))
   }
 
-  // only digits and one dot, at most 2 decimals
   const typeAmount = (raw: string) => {
-    let value = raw.replace(/[^\d.]/g, "")
-    const [whole, ...rest] = value.split(".")
-    value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
-    value = value.replace(/^0+(?=\d)/, "").slice(0, 7)
+    const value = cleanAmount(raw)
     setAmountText(value)
     setAmount(parseFloat(value) || 0)
   }
@@ -1741,9 +1826,9 @@ export default function App() {
                 <Icon name="check" size={40} />
               </span>
               <h1>{t.received}</h1>
-              <strong className="hero-amount">RM{money(amount)}</strong>
+              <strong className="hero-amount">RM{money(receivedAmount)}</strong>
               <p className="merchant-name">
-                {fill(t.receivedMessage, { a: rm(amount), name: BUYER })}
+                {fill(t.receivedMessage, { a: rm(receivedAmount), name: BUYER })}
               </p>
               <div className="banner warn left">
                 <Icon name="pending" size={20} />
@@ -1752,7 +1837,10 @@ export default function App() {
                   <small>{t.merchantReceipt}</small>
                 </span>
               </div>
-              <button className="main-button" onClick={() => go("merchant")}>
+              <button className="main-button" onClick={() => {
+                  resetSell()
+                  go("merchant")
+                }}>
                 {t.done}
               </button>
               <button
@@ -2056,33 +2144,125 @@ export default function App() {
         {view === "receive" && (
           <>
             {header(t.receiveTitle, "merchant")}
-            <div className="screen flow-screen centered">
-              <p className="lead">{t.receiveIntro}</p>
-              <section className="amount-panel">
-                <span>{t.amountLabel}</span>
-                <strong>RM{sellAmount}</strong>
-                <div className="chips">
-                  {amountChips.map((value) => (
-                    <button
-                      className={sellAmount === value ? "selected" : ""}
-                      key={value}
-                      onClick={() => setSellAmount(value)}
-                    >
-                      RM{value}
-                    </button>
-                  ))}
+            {sellMode === "amount" && sellStep === "code" && sellLeft === 0 ? (
+              <StateScreen
+                tone="warn"
+                icon="pending"
+                title={t.receiveExpiredTitle}
+                text={t.receiveExpiredText}
+              >
+                <button className="main-button" onClick={generateCode}>
+                  <Icon name="retry" size={20} />
+                  {t.receiveNewCode}
+                </button>
+                <button
+                  className="secondary-button"
+                  onClick={() => setSellStep("enter")}
+                >
+                  {t.receiveChange}
+                </button>
+              </StateScreen>
+            ) : (
+              <div className="screen flow-screen">
+                <div className="mode-switch" role="group" aria-label={t.receiveTitle}>
+                  <button
+                    className={sellMode === "amount" ? "selected" : ""}
+                    onClick={() => setSellMode("amount")}
+                  >
+                    {t.receiveModeAmount}
+                  </button>
+                  <button
+                    className={sellMode === "static" ? "selected" : ""}
+                    onClick={() => setSellMode("static")}
+                  >
+                    {t.receiveModeStatic}
+                  </button>
                 </div>
-              </section>
-              <section className="qr-panel">
-                <span className="qr-label">{t.merchantQr}</span>
-                <QrCode />
-                <h2>{t.receiveQrHeading}</h2>
-              </section>
-              <p className="hold-text">
-                <span className="pulse-dot" />
-                {t.receiveWaiting}
-              </p>
-            </div>
+
+                {sellMode === "amount" && sellStep === "enter" && (
+                  <>
+                    <p className="lead">{t.receiveAmountHint}</p>
+                    <section className="amount-panel">
+                      <span>{t.amountLabel}</span>
+                      <label
+                        className={`amount-input ${sellTouched && sellAmount <= 0 ? "has-error" : ""}`}
+                      >
+                        <span>RM</span>
+                        <input
+                          aria-label={t.amountLabel}
+                          autoComplete="off"
+                          inputMode="decimal"
+                          onChange={(e) => {
+                            setSellTouched(true)
+                            setSellText(cleanAmount(e.target.value))
+                          }}
+                          pattern="[0-9]*[.]?[0-9]*"
+                          placeholder={t.amountPlaceholder}
+                          type="text"
+                          value={sellText}
+                        />
+                      </label>
+                      {sellTouched && sellAmount <= 0 && (
+                        <span className="field-error" role="alert">
+                          {t.receiveAmountRequired}
+                        </span>
+                      )}
+                      {sellAmount > OFFLINE_LIMIT && (
+                        <small>{t.receiveOverNote}</small>
+                      )}
+                    </section>
+                    <button className="main-button" onClick={generateCode}>
+                      {t.receiveGenerate}
+                      <Icon name="arrow" size={20} />
+                    </button>
+                  </>
+                )}
+
+                {sellMode === "amount" && sellStep === "code" && (
+                  <>
+                    <section className="qr-panel">
+                      <span className="qr-label">{t.merchantQr}</span>
+                      <QrCode />
+                      <strong className="qr-amount">RM{money(sellAmount)}</strong>
+                      <small>
+                        {STALL} · {t.receiveRef} {sellRef}
+                      </small>
+                      <p className={`qr-timer ${sellLeft <= 20 ? "low" : ""}`}>
+                        <Icon name="pending" size={16} />
+                        {fill(t.receiveValid, { t: mm(sellLeft) })}
+                      </p>
+                    </section>
+                    <p className="hold-text">
+                      <span className="pulse-dot" />
+                      {t.receiveWaiting}
+                    </p>
+                    <p className="soft-note">{t.receiveOneUse}</p>
+                    <button
+                      className="secondary-button"
+                      onClick={() => setSellStep("enter")}
+                    >
+                      {t.receiveChange}
+                    </button>
+                  </>
+                )}
+
+                {sellMode === "static" && (
+                  <>
+                    <p className="lead">{t.receiveStaticHint}</p>
+                    <section className="qr-panel">
+                      <span className="qr-label">{t.merchantQr}</span>
+                      <QrCode />
+                      <h2>{t.receiveQrHeading}</h2>
+                      <small>{t.receiveStaticNote}</small>
+                    </section>
+                    <p className="hold-text">
+                      <span className="pulse-dot" />
+                      {t.receiveWaiting}
+                    </p>
+                  </>
+                )}
+              </div>
+            )}
           </>
         )}
 
@@ -2125,14 +2305,12 @@ export default function App() {
           <>
             {header(t.navProfile)}
             <div className="screen flow-screen">
-              <section className="profile-card">
+              <section className="profile-head">
                 <Avatar name={role === "merchant" ? STALL : BUYER} />
-                <div>
-                  <strong>{role === "merchant" ? STALL : BUYER}</strong>
-                  <small>
-                    {role === "merchant" ? t.accountSeller : t.accountBuyer}
-                  </small>
-                </div>
+                <h1>{role === "merchant" ? STALL : BUYER}</h1>
+                <span className="role-badge">
+                  {role === "merchant" ? t.accountSeller : t.accountBuyer}
+                </span>
               </section>
               <div className="option-list">
                 <button
@@ -2156,7 +2334,7 @@ export default function App() {
                 </button>
                 <button onClick={() => setLanguageOpen(true)}>
                   <span className="method-icon">
-                    <Icon name="help" size={22} />
+                    <Icon name="globe" size={22} />
                   </span>
                   <span>
                     <strong>{t.profileLanguage}</strong>
@@ -2311,11 +2489,30 @@ export default function App() {
             onClick={() =>
               jump(() => {
                 setRole("merchant")
+                setReceivedAmount(
+                  sellMode === "amount" ? sellAmount || 15 : 12.5,
+                )
                 go("received")
               })
             }
           >
             {t.demoReceived}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setRole("merchant")
+                setSellMode("amount")
+                if (sellAmount <= 0) setSellText("15")
+                setSellCount((n) => n + 1)
+                setSellExpiresAt(Date.now() - 1000)
+                setSellLeft(0)
+                setSellStep("code")
+                go("receive")
+              })
+            }
+          >
+            {t.demoSellExpired}
           </button>
           <div className="segmented" role="group" aria-label={t.demoNext}>
             <span>{t.demoNext}</span>

@@ -36,8 +36,8 @@ const ms = {
   back: "Kembali",
   step: "Langkah {n} daripada 5",
   next: "Seterusnya",
-  show: "Tunjuk",
-  hide: "Sembunyi",
+  show: "Tunjuk kata laluan",
+  hide: "Sembunyikan kata laluan",
 
   welcomeTitle: "Bayar walaupun tiada internet",
   welcomeText:
@@ -167,8 +167,8 @@ const en: Copy = {
   back: "Back",
   step: "Step {n} of 5",
   next: "Next",
-  show: "Show",
-  hide: "Hide",
+  show: "Show password",
+  hide: "Hide password",
 
   welcomeTitle: "Pay even without internet",
   welcomeText:
@@ -412,6 +412,39 @@ function Field({
   )
 }
 
+// open eye = password is visible, closed eyelid with lashes = hidden
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      aria-hidden="true"
+      fill="none"
+      height="22"
+      stroke="currentColor"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth="1.8"
+      viewBox="0 0 24 24"
+      width="22"
+    >
+      {open ? (
+        <>
+          <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      ) : (
+        <>
+          <path d="M3 10c2.2 3.6 5.6 5.5 9 5.5s6.8-1.9 9-5.5" />
+          <path d="M12 15.5v3" />
+          <path d="m7.4 14.2-1.4 2.6" />
+          <path d="m16.6 14.2 1.4 2.6" />
+          <path d="m3.6 12.3-1.8 1.6" />
+          <path d="m20.4 12.3 1.8 1.6" />
+        </>
+      )}
+    </svg>
+  )
+}
+
 function PasswordInput({
   value,
   onChange,
@@ -425,7 +458,7 @@ function PasswordInput({
 }) {
   const [visible, setVisible] = useState(false)
   return (
-    <span className="input-row">
+    <span className="input-row has-action">
       <input
         autoComplete={autoComplete}
         maxLength={64}
@@ -434,11 +467,13 @@ function PasswordInput({
         value={value}
       />
       <button
+        aria-label={visible ? t.hide : t.show}
+        aria-pressed={visible}
         className="input-action"
         onClick={() => setVisible((v) => !v)}
         type="button"
       >
-        {visible ? t.hide : t.show}
+        <EyeIcon open={visible} />
       </button>
     </span>
   )
