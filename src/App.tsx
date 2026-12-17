@@ -96,22 +96,24 @@ const ms = {
   navMerchant: "Peniaga",
   logout: "Log keluar",
   logoutHint: "Anda perlu log masuk semula",
-  amountRequired: "Masukkan jumlah bayaran.",
+  amountRequired: "Masukkan jumlah melebihi RM0.00 untuk bayar.",
   amountPlaceholder: "0.00",
   payoutBtn: "Pindah ke baki saya",
-  payoutTitle: "Pindah ke baki saya",
+  payoutTitle: "Pindah",
   payoutIntro:
     "Pindahkan wang jualan yang sudah disahkan ke baki peribadi anda. Wang yang masih menunggu belum boleh dipindah.",
   payoutAvail: "Boleh dipindah",
   payoutWaiting: "Masih menunggu pengesahan",
-  payoutNeedNet: "Anda perlu internet untuk pindah wang.",
+  payoutNeedNet: "Anda perlu internet untuk pindah wang. Sambung internet, kemudian kembali ke skrin ini.",
   payoutConfirm: "Pindah RM{a}",
   payoutDone: "Wang sudah dipindah",
   payoutDoneText: "RM{a} sudah masuk ke baki peribadi anda.",
-  payoutNone: "Tiada wang yang boleh dipindah buat masa ini.",
+  payoutNone: "Belum ada wang yang boleh dipindah. Jualan boleh dipindah selepas pembeli sambung internet dan bayaran disahkan.",
   roleBuyer: "Pembeli",
   roleSeller: "Peniaga",
-  receiveTitle: "Terima bayaran",
+  receiveTitle: "Terima",
+  receiveBtn: "Terima bayaran",
+  receiveAmountLabel: "Jumlah untuk dikutip",
   receiveQrHeading: "Kod QR " + STALL,
   receiveWaiting: "Menunggu pembeli…",
   receiveModeAmount: "Saya masukkan jumlah",
@@ -121,8 +123,8 @@ const ms = {
   receiveStaticHint:
     "Pembeli imbas kod ini, kemudian masukkan jumlah sendiri. Semak jumlah di skrin anda sebelum beri barang.",
   receiveStaticNote: "Kod ini tiada tarikh tamat.",
-  receiveAmountRequired: "Masukkan jumlah yang perlu dibayar.",
-  receiveOverNote: "Pembeli yang tiada internet hanya boleh bayar sehingga RM50.",
+  receiveAmountRequired: "Masukkan jumlah melebihi RM0.00 untuk jana kod.",
+  receiveOverNote: "Pembeli yang tiada internet boleh bayar sehingga RM50.00 setiap kali. Jika lebih, pembeli perlu ada internet atau bayar bakinya dengan tunai.",
   receiveGenerate: "Jana kod",
   receiveRef: "Rujukan",
   receiveValid: "Kod sah selama {t}",
@@ -130,7 +132,7 @@ const ms = {
   receiveChange: "Tukar jumlah",
   receiveExpiredTitle: "Kod sudah tamat tempoh",
   receiveExpiredText:
-    "Pembeli tidak boleh guna kod ini lagi. Jana kod baharu untuk jumlah yang sama.",
+    "Pembeli tidak boleh bayar dengan kod ini lagi dan tiada wang dipotong. Jana kod baharu untuk jumlah yang sama.",
   receiveNewCode: "Jana kod baharu",
   statusOffline: "Tiada internet",
   statusOfflineHint: "Sambung ke internet untuk sahkan bayaran.",
@@ -145,7 +147,7 @@ const ms = {
   demoOff: "Mati",
   navHelp: "Bantuan",
 
-  greeting: "Selamat pagi",
+  greeting: "Hai",
   totalBalance: "Jumlah baki anda",
   withInternet: "Guna bila ada internet",
   inPocket: "Dalam poket tanpa internet",
@@ -176,7 +178,7 @@ const ms = {
     "Tambah baki bila anda ada internet. Selepas itu anda boleh bayar walaupun tiada internet.",
   connectedRequired: "Anda perlu internet untuk tambah baki.",
   connectedReady: "Ada internet. Anda boleh tambah baki.",
-  pocketUsage: "RM{b} daripada RM250 digunakan",
+  pocketUsage: "RM{b} daripada RM250.00 digunakan",
   chooseAmount: "Pilih jumlah",
   pocketAfter: "Baki selepas tambah",
   simulateOnline: "Demo: hidupkan internet",
@@ -189,7 +191,7 @@ const ms = {
     "Imbas kod peniaga, atau pilih jumlah dan tap telefon. Anda tidak perlukan internet.",
   orTap: "Atau tap telefon",
   amountLabel: "Jumlah bayaran",
-  limitNote: "Paling banyak RM50 setiap kali",
+  limitNote: "Paling banyak RM50.00 setiap kali",
   tapPhones: "Tap telefon",
   tapRecommended: "Paling mudah. Sentuhkan dua telefon.",
   scanQr: "Imbas kod peniaga",
@@ -254,37 +256,37 @@ const ms = {
   pocketUpdated: "Jumlah disahkan",
   returnHome: "Kembali ke utama",
 
-  syncFailTitle: "Internet terputus di tengah jalan",
+  syncFailTitle: "Hanya {n} daripada 3 bayaran disahkan",
   syncFailText:
-    "{n} daripada 3 bayaran sudah disahkan. {r} lagi (RM{a}) masih menunggu.",
+    "Internet terputus sebelum yang lain sempat disahkan. Masih menunggu: {r}, jumlah RM{a}. Tiada bayaran dipotong dua kali. Pergi ke tempat yang ada isyarat, kemudian tekan Cuba lagi.",
   confirmedTag: "Sudah disahkan",
   syncFailSafe0: "Bayaran yang sudah disahkan tidak akan diproses lagi",
   syncFailSafe4: "Setiap bayaran ada nombor resit. Cuba semula tidak akan memotong dua kali",
   dedupeNote: "Setiap bayaran ada satu nombor resit. Jika anda dan peniaga sama-sama menghantarnya, ia dikira sekali sahaja.",
   syncFailSafe1: "Wang anda selamat",
   syncFailSafe2: "Resit masih ada di telefon anda",
-  syncFailSafe3: "Anda masih ada 2 hari",
+  syncFailSafe3: "Anda ada 2 hari lagi untuk sambung internet",
   retry: "Cuba lagi",
-  retryHint: "Cuba di tempat yang isyaratnya lebih kuat.",
+  retryHint: "Cuba lagi di tempat yang isyaratnya lebih kuat.",
   contactHelp: "Hubungi bantuan",
 
-  expiredTitle: "Tempoh 4 hari sudah tamat",
+  expiredTitle: "Satu bayaran tidak disahkan dalam 4 hari",
   expiredText:
-    "Bayaran kepada " +
+    "Anda tidak sambung internet dalam masa 4 hari, jadi bayaran kepada " +
     BOAT +
-    " (RM20) tidak sempat disahkan. Bayaran tanpa internet dihentikan buat sementara.",
-  expiredSafe: "Wang anda tidak hilang. Pasukan bantuan akan menyemak bayaran ini.",
+    " (RM20.00) tidak dapat disahkan. Bayaran tanpa internet dihentikan sehingga bayaran ini disemak. Anda masih boleh bayar bila ada internet.",
+  expiredSafe: "Wang anda tidak hilang. Hubungi bantuan dan kami akan menyemak bayaran ini bersama anda.",
   viewPending: "Lihat bayaran menunggu",
 
-  tapFailTitle: "Telefon tidak dikesan",
+  tapFailTitle: "Telefon tidak bersambung",
   tapFailText:
-    "Dekatkan belakang kedua-dua telefon dan jangan gerak. Jika masih tidak berjaya, guna kod QR.",
-  tapFailHint: "Cuba buka sarung telefon yang tebal.",
+    "Tiada wang dipotong. Dekatkan belakang kedua-dua telefon dan jangan gerak. Jika masih tidak berjaya, bayar dengan kod QR.",
+  tapFailHint: "Pastikan NFC dihidupkan pada kedua-dua telefon dan tanggalkan sarung telefon yang tebal.",
   useQr: "Guna kod QR",
 
-  qrExpiredTitle: "Kod QR sudah tamat tempoh",
+  qrExpiredTitle: "Kod peniaga sudah tamat tempoh",
   qrExpiredText:
-    "Kod peniaga hanya sah 2 minit. Minta peniaga jana kod baharu, kemudian imbas semula.",
+    "Tiada wang dipotong. Kod peniaga hanya sah selama 2 minit. Minta peniaga jana kod baharu, kemudian imbas semula.",
 
   scanTitle: "Imbas kod peniaga",
   scanIntro: "Halakan kamera ke kod QR peniaga. Pegang telefon dengan stabil.",
@@ -297,25 +299,25 @@ const ms = {
   scanConfirmBlank: "Sahkan",
   scanFailTitle: "Kod ini tidak dapat dibaca",
   scanFailText:
-    "Ini bukan kod peniaga BorneoLink, atau gambar kabur. Dekatkan kamera dan cuba lagi.",
+    "Kamera tidak menemui kod peniaga BorneoLink. Pastikan keseluruhan kod berada dalam bingkai, pegang telefon dengan stabil dan dekatkan sedikit. Jika masih gagal, guna tap telefon.",
   scanAgain: "Imbas semula",
   useTap: "Guna tap telefon",
 
-  limitTitle: "Jumlah terlalu besar",
+  limitTitle: "Melebihi had tanpa internet",
   limitText:
-    "Bayaran tanpa internet paling banyak RM50 setiap kali. Anda ingin bayar RM{a}.",
-  limitOpt1: "Bayar RM50 dahulu",
+    "Tanpa internet, anda boleh bayar sehingga RM50.00 setiap kali. Bayaran ini RM{a}, iaitu RM{r} terlalu banyak.",
+  limitOpt1: "Bayar RM50.00 sekarang",
   limitOpt1Text: "Bayar baki RM{r} dengan tunai.",
   limitOpt2: "Bayar bila ada internet",
-  limitOpt2Text: "Guna cara bayar biasa bila anda ada internet.",
+  limitOpt2Text: "Tunggu sehingga ada internet dan guna cara bayar biasa untuk jumlah penuh.",
   changeAmount: "Tukar jumlah",
 
   lowTitle: "Baki poket tidak mencukupi",
-  lowText: "Baki anda RM{b}, tetapi bayaran ini RM{a}.",
+  lowText: "Poket offline anda ada RM{b}, tetapi bayaran ini RM{a}. Anda kurang RM{s}.",
   lowOpt1: "Tambah baki",
-  lowOpt1Text: "Perlu internet. Buat sebelum anda ke kawasan tanpa internet.",
-  lowOpt2: "Bayar RM{b} dahulu",
-  lowOpt2Text: "Bayar baki dengan tunai.",
+  lowOpt1Text: "Perlu internet, jadi buat bila anda dalam talian. Anda tidak boleh tambah baki tanpa internet.",
+  lowOpt2: "Bayar RM{b} sekarang",
+  lowOpt2Text: "Guna wang dalam poket dan bayar baki RM{s} dengan tunai.",
 
   collectedToday: "Dikutip hari ini",
   transactions: "8 urus niaga",
@@ -343,7 +345,7 @@ const ms = {
   demoScanExpired: "Kod lama",
   demoScanBad: "Rosak",
   demoScanOpen: "Imbas kod peniaga",
-  demoLimit: "Jumlah lebih RM50",
+  demoLimit: "Jumlah lebih RM50.00",
   demoLow: "Baki poket tidak cukup",
   demoFail: "Pengesahan gagal",
   demoExpired: "Tempoh 4 hari tamat",
@@ -381,22 +383,24 @@ const en: Copy = {
   navMerchant: "Seller",
   logout: "Sign out",
   logoutHint: "You will need to sign in again",
-  amountRequired: "Enter the amount to pay.",
+  amountRequired: "Enter an amount above RM0.00 to pay.",
   amountPlaceholder: "0.00",
   payoutBtn: "Move to my balance",
-  payoutTitle: "Move to my balance",
+  payoutTitle: "Payout",
   payoutIntro:
     "Move confirmed sales to your personal balance. Money that is still waiting cannot be moved yet.",
   payoutAvail: "Ready to move",
   payoutWaiting: "Still waiting to be confirmed",
-  payoutNeedNet: "You need internet to move money.",
+  payoutNeedNet: "You need internet to move money. Get online, then come back to this screen.",
   payoutConfirm: "Move RM{a}",
   payoutDone: "Money moved",
   payoutDoneText: "RM{a} is now in your personal balance.",
-  payoutNone: "There is no money to move right now.",
+  payoutNone: "There is no money to move yet. Sales are ready to move once the buyers get online and the payments are confirmed.",
   roleBuyer: "Buyer",
   roleSeller: "Seller",
-  receiveTitle: "Receive payment",
+  receiveTitle: "Receive",
+  receiveBtn: "Receive payment",
+  receiveAmountLabel: "Amount to collect",
   receiveQrHeading: "QR code for " + STALL,
   receiveWaiting: "Waiting for the buyer…",
   receiveModeAmount: "I enter the amount",
@@ -406,8 +410,8 @@ const en: Copy = {
   receiveStaticHint:
     "The buyer scans this code, then types the amount. Check the amount on your screen before handing over goods.",
   receiveStaticNote: "This code does not expire.",
-  receiveAmountRequired: "Enter the amount to collect.",
-  receiveOverNote: "A buyer without internet can only pay up to RM50.",
+  receiveAmountRequired: "Enter an amount above RM0.00 to create a code.",
+  receiveOverNote: "A buyer without internet can pay up to RM50.00 each time. For more, the buyer needs internet or pays the rest in cash.",
   receiveGenerate: "Create code",
   receiveRef: "Reference",
   receiveValid: "Code valid for {t}",
@@ -415,7 +419,7 @@ const en: Copy = {
   receiveChange: "Change amount",
   receiveExpiredTitle: "This code has expired",
   receiveExpiredText:
-    "The buyer can no longer use it. Create a new code for the same amount.",
+    "The buyer can no longer pay with it and no money was taken. Create a new code for the same amount.",
   receiveNewCode: "Create new code",
   statusOffline: "No internet",
   statusOfflineHint: "Get online to confirm your payments.",
@@ -430,7 +434,7 @@ const en: Copy = {
   demoOff: "Off",
   navHelp: "Help",
 
-  greeting: "Good morning",
+  greeting: "Hi",
   totalBalance: "Your total balance",
   withInternet: "Use when you have internet",
   inPocket: "In your no-internet pocket",
@@ -460,7 +464,7 @@ const en: Copy = {
     "Add money while you have internet. After that you can pay even with no internet.",
   connectedRequired: "You need internet to add money.",
   connectedReady: "You are online. You can add money.",
-  pocketUsage: "RM{b} of RM250 used",
+  pocketUsage: "RM{b} of RM250.00 used",
   chooseAmount: "Choose amount",
   pocketAfter: "Pocket after adding",
   simulateOnline: "Demo: turn internet on",
@@ -473,7 +477,7 @@ const en: Copy = {
     "Scan the seller's code, or choose an amount and tap phones. You do not need internet.",
   orTap: "Or tap phones",
   amountLabel: "Amount to pay",
-  limitNote: "Up to RM50 each time",
+  limitNote: "Up to RM50.00 each time",
   tapPhones: "Tap phones",
   tapRecommended: "Easiest. Touch the two phones together.",
   scanQr: "Scan the seller's code",
@@ -538,37 +542,37 @@ const en: Copy = {
   pocketUpdated: "Total confirmed",
   returnHome: "Back to home",
 
-  syncFailTitle: "Internet dropped halfway",
+  syncFailTitle: "Only {n} of 3 payments were confirmed",
   syncFailText:
-    "{n} of 3 payments are confirmed. {r} more (RM{a}) still waiting.",
+    "The internet dropped before the rest could be confirmed. Still waiting: {r}, RM{a} in total. Nothing was charged twice. Move to a place with signal, then tap Try again.",
   confirmedTag: "Confirmed",
   syncFailSafe0: "Payments already confirmed will not be processed again",
   syncFailSafe4: "Every payment has a receipt number, so trying again never charges twice",
   dedupeNote: "Each payment has one receipt number. If you and the seller both send it, it counts once.",
   syncFailSafe1: "Your money is safe",
   syncFailSafe2: "Your receipts are still on your phone",
-  syncFailSafe3: "You still have 2 days",
+  syncFailSafe3: "You have 2 days left to get online",
   retry: "Try again",
-  retryHint: "Try somewhere with a stronger signal.",
+  retryHint: "Try again where the signal is stronger.",
   contactHelp: "Contact help",
 
-  expiredTitle: "The 4 days are over",
+  expiredTitle: "A payment was not confirmed in 4 days",
   expiredText:
-    "The payment to " +
+    "You did not get online within 4 days, so the payment to " +
     BOAT +
-    " (RM20) was not confirmed in time. No-internet payments are paused for now.",
-  expiredSafe: "Your money is not lost. Our help team will check this payment.",
+    " (RM20.00) could not be confirmed. No-internet payments are paused until it is checked. You can still pay when you have internet.",
+  expiredSafe: "Your money is not lost. Contact help and we will check this payment with you.",
   viewPending: "See waiting payments",
 
-  tapFailTitle: "Phone not detected",
+  tapFailTitle: "The phones did not connect",
   tapFailText:
-    "Bring the backs of both phones close and keep still. If it still fails, use a QR code.",
-  tapFailHint: "Try taking off a thick phone case.",
+    "No money was taken. Hold the backs of both phones close together and keep still. If it still fails, pay with a QR code.",
+  tapFailHint: "Check that NFC is on in both phones and take off any thick phone case.",
   useQr: "Use QR code",
 
-  qrExpiredTitle: "This QR code has expired",
+  qrExpiredTitle: "This seller's code has expired",
   qrExpiredText:
-    "A seller's code is only valid for 2 minutes. Ask the seller to make a new one, then scan again.",
+    "No money was taken. A seller's code only works for 2 minutes. Ask the seller to create a new code, then scan it again.",
 
   scanTitle: "Scan the seller's code",
   scanIntro: "Point the camera at the seller's QR code. Hold your phone steady.",
@@ -581,25 +585,25 @@ const en: Copy = {
   scanConfirmBlank: "Confirm",
   scanFailTitle: "We can't read this code",
   scanFailText:
-    "This is not a BorneoLink seller code, or the picture is blurry. Move the camera closer and try again.",
+    "The camera did not find a BorneoLink seller code. Keep the whole code inside the frame, hold your phone steady and move a little closer. If it still fails, tap phones instead.",
   scanAgain: "Scan again",
   useTap: "Tap phones instead",
 
-  limitTitle: "Amount is too high",
+  limitTitle: "Over the no-internet limit",
   limitText:
-    "No-internet payments are up to RM50 each time. You want to pay RM{a}.",
-  limitOpt1: "Pay RM50 first",
-  limitOpt1Text: "Pay the remaining RM{r} in cash.",
+    "Without internet you can pay up to RM50.00 each time. This payment is RM{a}, which is RM{r} too much.",
+  limitOpt1: "Pay RM50.00 now",
+  limitOpt1Text: "Pay the other RM{r} in cash.",
   limitOpt2: "Pay when online",
-  limitOpt2Text: "Use the normal payment method when you have internet.",
+  limitOpt2Text: "Wait until you have internet and use the normal payment method for the full amount.",
   changeAmount: "Change amount",
 
   lowTitle: "Not enough in your pocket",
-  lowText: "You have RM{b}, but this payment is RM{a}.",
+  lowText: "Your offline pocket has RM{b}, but this payment is RM{a}. You are RM{s} short.",
   lowOpt1: "Add money",
-  lowOpt1Text: "Needs internet. Do this before you go where there is none.",
-  lowOpt2: "Pay RM{b} first",
-  lowOpt2Text: "Pay the rest in cash.",
+  lowOpt1Text: "Needs internet, so do this when you are online. You cannot add money without it.",
+  lowOpt2: "Pay RM{b} now",
+  lowOpt2Text: "Use what is in your pocket and pay the other RM{s} in cash.",
 
   collectedToday: "Collected today",
   transactions: "8 transactions",
@@ -627,7 +631,7 @@ const en: Copy = {
   demoScanExpired: "Old code",
   demoScanBad: "Unreadable",
   demoScanOpen: "Scan the seller's code",
-  demoLimit: "Amount over RM50",
+  demoLimit: "Amount over RM50.00",
   demoLow: "Pocket too low",
   demoFail: "Confirmation failed",
   demoExpired: "4 days over",
@@ -642,16 +646,23 @@ const copy = { ms, en }
 
 // digits and one dot only, at most 2 decimals
 const cleanAmount = (raw: string) => {
-  let value = raw.replace(/[^\d.]/g, "")
+  let value = raw.replace(/,/g, ".").replace(/[^\d.]/g, "")
   const [whole, ...rest] = value.split(".")
   value = rest.length ? `${whole}.${rest.join("").slice(0, 2)}` : whole
   return value.replace(/^0+(?=\d)/, "").slice(0, 7)
 }
 
-const rm = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2))
-
 const money = (n: number) =>
   n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const rm = (n: number) => money(n)
+
+// ringgit only: a comma from a Malay keypad counts as the decimal point
+const fixAmountText = (raw: string) => {
+  const n = parseFloat(raw)
+  return Number.isFinite(n) ? n.toFixed(2) : ""
+}
+
 
 const fill = (text: string, values: Record<string, string | number>) =>
   Object.entries(values).reduce(
@@ -826,13 +837,11 @@ function Header({
   title,
   onBack,
   t,
-  setLanguageOpen,
   online,
 }: {
   title?: string
   onBack?: () => void
   t: Copy
-  setLanguageOpen: () => void
   online: boolean
 }) {
   return (
@@ -859,9 +868,6 @@ function Header({
           <i />
           {online ? t.online : t.offline}
         </span>
-        <button className="language-button" onClick={setLanguageOpen}>
-          {t.code}
-        </button>
       </div>
     </header>
   )
@@ -982,7 +988,7 @@ export default function App() {
   const [pocketBalance, setPocketBalance] = useState(80)
   const [topUpDone, setTopUpDone] = useState(false)
   const [amount, setAmount] = useState(15)
-  const [amountText, setAmountText] = useState("15")
+  const [amountText, setAmountText] = useState("15.00")
   const [amountTouched, setAmountTouched] = useState(false)
   const [authed, setAuthed] = useState(false)
   const [fillTick, setFillTick] = useState(0)
@@ -1130,7 +1136,7 @@ export default function App() {
 
   const changeAmount = (value: number) => {
     setAmount(value)
-    setAmountText(String(value))
+    setAmountText(value.toFixed(2))
   }
 
   const typeAmount = (raw: string) => {
@@ -1208,7 +1214,6 @@ export default function App() {
       title={title}
       onBack={back ? () => go(back) : undefined}
       t={t}
-      setLanguageOpen={() => setLanguageOpen(true)}
       online={online}
     />
   )
@@ -1301,7 +1306,7 @@ export default function App() {
         </small>
       </div>
       <strong>
-        {role === "merchant" ? "+" : "−"} RM{item.amount}
+        {role === "merchant" ? "+" : "−"} RM{money(item.amount)}
       </strong>
       <i
         className={`pending-dot ${item.idx < confirmed ? "confirmed" : item.expired ? "expired" : item.urgent ? "urgent" : ""}`}
@@ -1403,11 +1408,11 @@ export default function App() {
                 </p>
                 <div>
                   <span>
-                    <strong>RM250</strong>
+                    <strong>RM250.00</strong>
                     {t.pocketMax}
                   </span>
                   <span>
-                    <strong>RM50</strong>
+                    <strong>RM50.00</strong>
                     {t.paymentMax}
                   </span>
                   <span>
@@ -1499,7 +1504,7 @@ export default function App() {
                         onClick={() => setTopUpAmount(value)}
                         key={value}
                       >
-                        RM{value}
+                        RM{money(value)}
                       </button>
                     ))}
                   </div>
@@ -1517,7 +1522,7 @@ export default function App() {
                     disabled={!online || pocketBalance >= POCKET_MAX}
                     onClick={topUp}
                   >
-                    {t.topUpButton} RM{topUpAmount}
+                    {t.topUpButton} RM{money(topUpAmount)}
                   </button>
                 </>
               )}
@@ -1555,6 +1560,7 @@ export default function App() {
                     aria-label={t.amountLabel}
                     autoComplete="off"
                     inputMode="decimal"
+                    onBlur={() => setAmountText(fixAmountText(amountText))}
                     onChange={(e) => {
                       setAmountTouched(true)
                       typeAmount(e.target.value)
@@ -1577,13 +1583,13 @@ export default function App() {
                       key={value}
                       onClick={() => changeAmount(value)}
                     >
-                      RM{value}
+                      RM{money(value)}
                     </button>
                   ))}
                 </div>
                 <small>
                   {t.limitNote} · {t.offlinePocket}: RM
-                  {pocketBalance.toFixed(0)}
+                  {money(pocketBalance)}
                 </small>
               </section>
               <button
@@ -1762,6 +1768,7 @@ export default function App() {
                         autoComplete="off"
                         autoFocus
                         inputMode="decimal"
+                        onBlur={() => setAmountText(fixAmountText(amountText))}
                         onChange={(e) => {
                           setAmountTouched(true)
                           typeAmount(e.target.value)
@@ -1779,7 +1786,7 @@ export default function App() {
                     )}
                     <small>
                       {t.limitNote} · {t.offlinePocket}: RM
-                      {pocketBalance.toFixed(0)}
+                      {money(pocketBalance)}
                     </small>
                   </section>
                   <p className="soft-note">{t.scanFixedCheck}</p>
@@ -1882,7 +1889,7 @@ export default function App() {
               tone="warn"
               icon="alert"
               title={t.limitTitle}
-              text={fill(t.limitText, { a: rm(amount) })}
+              text={fill(t.limitText, { a: rm(amount), r: rm(amount - OFFLINE_LIMIT) })}
             >
               <div className="option-list">
                 <button
@@ -1931,7 +1938,7 @@ export default function App() {
               tone="warn"
               icon="wallet"
               title={t.lowTitle}
-              text={fill(t.lowText, { a: rm(amount), b: pocketBalance })}
+              text={fill(t.lowText, { a: rm(amount), b: rm(pocketBalance), s: rm(amount - pocketBalance) })}
             >
               <div className="option-list">
                 <button onClick={() => go("topup")}>
@@ -1953,8 +1960,8 @@ export default function App() {
                     <Icon name="cash" size={22} />
                   </span>
                   <span>
-                    <strong>{fill(t.lowOpt2, { b: pocketBalance })}</strong>
-                    <small>{t.lowOpt2Text}</small>
+                    <strong>{fill(t.lowOpt2, { b: rm(pocketBalance) })}</strong>
+                    <small>{fill(t.lowOpt2Text, { s: rm(amount - pocketBalance) })}</small>
                   </span>
                 </button>
               </div>
@@ -2125,7 +2132,7 @@ export default function App() {
                 ].map(([name, value]) => (
                   <span key={name}>
                     <Icon name="check" size={16} />
-                    {name} <strong>RM{value}</strong>
+                    {name} <strong>RM{money(Number(value))}</strong>
                   </span>
                 ))}
               </div>
@@ -2143,8 +2150,8 @@ export default function App() {
             <StateScreen
               tone="danger"
               icon="alert"
-              title={t.syncFailTitle}
-              text={fill(t.syncFailText, { n: confirmed, r: 3 - confirmed, a: waitingTotal })}
+              title={fill(t.syncFailTitle, { n: confirmed })}
+              text={fill(t.syncFailText, { n: confirmed, r: 3 - confirmed, a: rm(waitingTotal) })}
             >
               <ul className="safe-list">
                 <li>
@@ -2224,12 +2231,12 @@ export default function App() {
               <div className="summary-grid">
                 <article>
                   <Icon name="pending" size={22} />
-                  <strong>{settled ? "RM0" : "RM47"}</strong>
+                  <strong>RM{settled ? "0.00" : "47.00"}</strong>
                   <span>{t.merchantPending}</span>
                 </article>
                 <article>
                   <Icon name="check" size={22} />
-                  <strong>{settled ? "RM126" : "RM79"}</strong>
+                  <strong>RM{settled ? "126.00" : "79.00"}</strong>
                   <span>{t.settled}</span>
                 </article>
               </div>
@@ -2240,19 +2247,19 @@ export default function App() {
                     <i className="cash-color" />
                     {t.cashSales}
                   </span>
-                  <strong>RM54</strong>
+                  <strong>RM54.00</strong>
                 </div>
                 <div>
                   <span>
                     <i className="digital-color" />
                     {t.digitalSales}
                   </span>
-                  <strong>RM72</strong>
+                  <strong>RM72.00</strong>
                 </div>
               </section>
               <button className="main-button" onClick={() => go("receive")}>
                 <Icon name="qr" size={20} />
-                {t.receiveTitle}
+                {t.receiveBtn}
               </button>
               <button
                 className="secondary-button"
@@ -2276,7 +2283,7 @@ export default function App() {
 
         {view === "payout" && (
           <>
-            {header(t.payoutTitle, "merchant")}
+            {header(t.payoutTitle)}
             <div className="screen flow-screen">
               {payoutDone ? (
                 <section className="success-panel">
@@ -2309,7 +2316,7 @@ export default function App() {
                       <strong>RM {money(payoutAvailable)}</strong>
                     </div>
                     <p>
-                      {t.payoutWaiting}: RM{settled ? "0" : "47"}
+                      {t.payoutWaiting}: RM{settled ? "0.00" : "47.00"}
                     </p>
                   </section>
                   {payoutAvailable <= 0 && (
@@ -2334,7 +2341,7 @@ export default function App() {
 
         {view === "receive" && (
           <>
-            {header(t.receiveTitle, "merchant")}
+            {header(t.receiveTitle)}
             {sellMode === "amount" && sellStep === "code" && sellLeft === 0 ? (
               <StateScreen
                 tone="warn"
@@ -2374,15 +2381,16 @@ export default function App() {
                   <>
                     <p className="lead">{t.receiveAmountHint}</p>
                     <section className="amount-panel">
-                      <span>{t.amountLabel}</span>
+                      <span>{t.receiveAmountLabel}</span>
                       <label
                         className={`amount-input ${sellTouched && sellAmount <= 0 ? "has-error" : ""}`}
                       >
                         <span>RM</span>
                         <input
-                          aria-label={t.amountLabel}
+                          aria-label={t.receiveAmountLabel}
                           autoComplete="off"
                           inputMode="decimal"
+                          onBlur={() => setSellText(fixAmountText(sellText))}
                           onChange={(e) => {
                             setSellTouched(true)
                             setSellText(cleanAmount(e.target.value))
@@ -2454,6 +2462,7 @@ export default function App() {
                 )}
               </div>
             )}
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
 
