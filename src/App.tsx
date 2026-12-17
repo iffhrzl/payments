@@ -1,245 +1,545 @@
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useState } from "react"
+import type { ReactNode } from "react"
 
 type Language = "ms" | "en"
-type Screen = "home" | "topup" | "method" | "tap" | "qr" | "paid" | "received" | "pending" | "sync" | "merchant" | "help"
-type IconName = "arrow" | "back" | "bank" | "boat" | "cash" | "check" | "chevron" | "close" | "help" | "home" | "language" | "merchant" | "nfc" | "pending" | "plus" | "qr" | "receipt" | "shield" | "signal" | "sync" | "voice" | "wallet"
+type Screen =
+  | "home"
+  | "topup"
+  | "method"
+  | "tap"
+  | "tapfail"
+  | "qr"
+  | "qrexpired"
+  | "limit"
+  | "lowbalance"
+  | "paid"
+  | "received"
+  | "pending"
+  | "sync"
+  | "syncfail"
+  | "expired"
+  | "merchant"
+  | "receive"
+  | "profile"
+  | "help"
+type Role = "buyer" | "merchant"
+type SyncMode = "ok" | "fail" | "expired"
+type IconName =
+  | "alert"
+  | "arrow"
+  | "back"
+  | "boat"
+  | "cash"
+  | "check"
+  | "chevron"
+  | "close"
+  | "help"
+  | "home"
+  | "merchant"
+  | "nfc"
+  | "pending"
+  | "plus"
+  | "qr"
+  | "receipt"
+  | "retry"
+  | "shield"
+  | "signal"
+  | "voice"
+  | "wallet"
+  | "user"
 
-const copy = {
-  ms: {
-    code: "BM",
-    language: "Bahasa Malaysia",
-    online: "Online",
-    offline: "Offline — bayaran masih boleh",
-    buyer: "Pembeli",
-    greeting: "Selamat pagi, Mak Liza",
-    totalBalance: "Jumlah baki",
-    offlinePocket: "Poket Offline",
-    readyAnywhere: "Sedia digunakan tanpa internet",
-    topUp: "Tambah nilai",
-    payOffline: "Bayar offline",
-    receive: "Terima",
-    safetyTitle: "Had keselamatan anda",
-    pocketMax: "Poket maks.",
-    paymentMax: "Bayaran maks.",
-    syncDays: "Hari untuk sync",
-    recent: "Aktiviti terkini",
-    pendingCount: "3 bayaran menunggu sync",
-    pendingAmount: "RM47.00 belum diselesaikan",
-    view: "Lihat",
-    borderRate: "≈ Rp 277,600",
-    rateDate: "Kadar dikemas kini 18 Jun 2025",
-    navHome: "Utama",
-    navPending: "Menunggu",
-    navMerchant: "Peniaga",
-    navHelp: "Bantuan",
-    chooseLanguage: "Pilih bahasa",
-    comingSoon: "Akan datang",
-    close: "Tutup",
-    back: "Kembali",
-    topUpTitle: "Tambah Poket Offline",
-    topUpIntro: "Pilih jumlah untuk disimpan bagi kegunaan tanpa signal.",
-    connectedRequired: "Internet diperlukan untuk tambah nilai",
-    connectedReady: "Sambungan selamat tersedia",
-    pocketUsage: "RM80 daripada RM250 digunakan",
-    chooseAmount: "Pilih jumlah",
-    topUpButton: "Tambah",
-    pocketAfter: "Baki selepas tambah nilai",
-    simulateOnline: "Simulasi sambung internet",
-    topUpSuccess: "Poket Offline sudah ditambah",
-    done: "Selesai",
-    chooseMethod: "Cara bayar offline",
-    chooseMethodIntro: "Kedua-dua telefon tidak perlukan signal.",
-    tapPhones: "Tap telefon",
-    tapRecommended: "NFC · Paling mudah",
-    scanQr: "Imbas QR",
-    qrFallback: "Untuk telefon tanpa NFC",
-    noPin: "Tiada PIN untuk bayaran kecil",
-    confirmOnly: "Anda hanya perlu semak dan sahkan.",
-    tapTitle: "Dekatkan telefon",
-    tapInstruction: "Sentuhkan belakang telefon anda dengan telefon peniaga.",
-    holdStill: "Pegang sekejap sehingga bergetar",
-    amountToPay: "Jumlah bayaran",
-    toMerchant: "kepada Tamu Segar",
-    voiceLabel: "Baca jumlah dengan suara",
-    voiceText: "Bayar lima belas ringgit kepada Tamu Segar",
-    confirmPay: "Sahkan bayar RM15",
-    tapDemo: "Simulasi telefon sudah disentuh",
-    qrTitle: "Bayar dengan QR",
-    qrStep1: "Peniaga tunjuk QR",
-    qrStep2: "Pembeli imbas & sahkan",
-    qrStep3: "Peniaga imbas resit",
-    merchantQr: "QR peniaga",
-    scanMerchant: "Mak Liza imbas kod ini",
-    continueScan: "Kod sudah diimbas",
-    confirmQr: "Sahkan bayaran RM15",
-    receiptQr: "QR resit bertandatangan",
-    merchantScan: "Peniaga imbas untuk simpan resit",
-    completeQr: "Peniaga sudah imbas",
-    signedReceipt: "Resit disahkan pada kedua-dua telefon",
-    paid: "Sudah dibayar",
-    paidMessage: "Akan sync apabila salah satu telefon kembali online",
-    paidLikeCash: "Bayaran anda selamat seperti menyerahkan wang tunai.",
-    receiptNumber: "Resit #BL-8241",
-    showMerchant: "Tunjuk paparan peniaga",
-    goPending: "Lihat bayaran menunggu",
-    received: "Bayaran diterima",
-    receivedMessage: "Anda menerima RM15 daripada Mak Liza",
-    pendingUntilSync: "Menunggu sehingga sync",
-    merchantReceipt: "Resit bertandatangan disimpan pada telefon ini.",
-    merchantSummary: "Ringkasan peniaga",
-    pendingTitle: "Bayaran menunggu",
-    pendingIntro: "Selamat pada telefon anda. Sync apabila ada signal.",
-    syncWithin: "Sync dalam",
-    days3: "3 hari",
-    days2: "2 hari",
-    days1: "1 hari",
-    today: "Hari ini",
-    yesterday: "Semalam",
-    signalSimulation: "Simulasi signal kembali",
-    signalHint: "Hidupkan untuk selesaikan semua bayaran.",
-    syncing: "Sedang sync resit selamat…",
-    settled: "3 bayaran selesai",
-    settledMessage: "Semua wang sudah dipindahkan dengan selamat.",
-    pocketUpdated: "Baki Poket Offline dikemas kini",
-    returnHome: "Kembali ke utama",
-    collectedToday: "Dikumpul offline hari ini",
-    transactions: "5 bayaran",
-    merchantPending: "3 menunggu sync",
-    cashSales: "Tunai",
-    digitalSales: "Poket Offline",
-    viewPending: "Lihat yang menunggu",
-    switchBuyer: "Kembali ke pembeli",
-    helpTitle: "Telefon hilang atau rosak?",
-    helpIntro: "Wang anda masih boleh dipulihkan.",
-    recovery1: "Log masuk pada telefon baharu",
-    recovery1Text: "Gunakan nombor telefon dan pengesahan identiti anda.",
-    recovery2: "Tempoh keselamatan",
-    recovery2Text:
-      "Tunggu 4 hari supaya resit offline lama boleh diselaraskan.",
-    recovery3: "Baki dipulihkan",
-    recovery3Text: "Baki yang belum digunakan masuk ke Poket Offline baharu.",
-    contactHelp: "Hubungi bantuan melalui SMS",
-    safetyNote: "Jangan kongsi kod pengesahan anda dengan sesiapa.",
-  },
-  en: {
-    code: "EN",
-    language: "English",
-    online: "Online",
-    offline: "Offline — payments still work",
-    buyer: "Buyer",
-    greeting: "Good morning, Mak Liza",
-    totalBalance: "Total balance",
-    offlinePocket: "Offline Pocket",
-    readyAnywhere: "Ready to use without internet",
-    topUp: "Top up",
-    payOffline: "Pay offline",
-    receive: "Receive",
-    safetyTitle: "Your safety limits",
-    pocketMax: "Pocket max.",
-    paymentMax: "Payment max.",
-    syncDays: "Days to sync",
-    recent: "Recent activity",
-    pendingCount: "3 payments waiting to sync",
-    pendingAmount: "RM47.00 not yet settled",
-    view: "View",
-    borderRate: "≈ Rp 277,600",
-    rateDate: "Rate last updated 18 Jun 2025",
-    navHome: "Home",
-    navPending: "Pending",
-    navMerchant: "Merchant",
-    navHelp: "Help",
-    chooseLanguage: "Choose language",
-    comingSoon: "Coming soon",
-    close: "Close",
-    back: "Back",
-    topUpTitle: "Top up Offline Pocket",
-    topUpIntro: "Choose an amount to keep for use without signal.",
-    connectedRequired: "Internet is required to top up",
-    connectedReady: "Secure connection available",
-    pocketUsage: "RM80 of RM250 used",
-    chooseAmount: "Choose amount",
-    topUpButton: "Add",
-    pocketAfter: "Balance after top up",
-    simulateOnline: "Simulate internet connection",
-    topUpSuccess: "Offline Pocket topped up",
-    done: "Done",
-    chooseMethod: "How to pay offline",
-    chooseMethodIntro: "Neither phone needs a signal.",
-    tapPhones: "Tap phones",
-    tapRecommended: "NFC · Easiest",
-    scanQr: "Scan QR",
-    qrFallback: "For phones without NFC",
-    noPin: "No PIN for small payments",
-    confirmOnly: "Simply review and confirm.",
-    tapTitle: "Bring phones together",
-    tapInstruction: "Touch the back of your phone to the merchant's phone.",
-    holdStill: "Hold still until the phones vibrate",
-    amountToPay: "Payment amount",
-    toMerchant: "to Tamu Segar",
-    voiceLabel: "Read amount aloud",
-    voiceText: "Pay fifteen ringgit to Tamu Segar",
-    confirmPay: "Confirm RM15 payment",
-    tapDemo: "Simulate phones touching",
-    qrTitle: "Pay with QR",
-    qrStep1: "Merchant shows QR",
-    qrStep2: "Buyer scans & confirms",
-    qrStep3: "Merchant scans receipt",
-    merchantQr: "Merchant QR",
-    scanMerchant: "Mak Liza scans this code",
-    continueScan: "Code scanned",
-    confirmQr: "Confirm RM15 payment",
-    receiptQr: "Signed receipt QR",
-    merchantScan: "Merchant scans to store the receipt",
-    completeQr: "Merchant has scanned",
-    signedReceipt: "Receipt signed on both phones",
-    paid: "Paid",
-    paidMessage: "Will sync when either phone is back online",
-    paidLikeCash: "Your payment is secure, just like handing over cash.",
-    receiptNumber: "Receipt #BL-8241",
-    showMerchant: "Show merchant view",
-    goPending: "View pending payments",
-    received: "Payment received",
-    receivedMessage: "You received RM15 from Mak Liza",
-    pendingUntilSync: "Pending until sync",
-    merchantReceipt: "A signed receipt is stored on this phone.",
-    merchantSummary: "Merchant summary",
-    pendingTitle: "Pending payments",
-    pendingIntro: "Safe on your phone. Sync when you have signal.",
-    syncWithin: "Sync within",
-    days3: "3 days",
-    days2: "2 days",
-    days1: "1 day",
-    today: "Today",
-    yesterday: "Yesterday",
-    signalSimulation: "Simulate signal returns",
-    signalHint: "Turn on to settle all payments.",
-    syncing: "Syncing secure receipts…",
-    settled: "3 payments settled",
-    settledMessage: "All money has been transferred safely.",
-    pocketUpdated: "Offline Pocket balance updated",
-    returnHome: "Return home",
-    collectedToday: "Collected offline today",
-    transactions: "5 payments",
-    merchantPending: "3 waiting to sync",
-    cashSales: "Cash",
-    digitalSales: "Offline Pocket",
-    viewPending: "View pending payments",
-    switchBuyer: "Return to buyer",
-    helpTitle: "Lost or broken phone?",
-    helpIntro: "Your money can still be recovered.",
-    recovery1: "Sign in on a new phone",
-    recovery1Text: "Use your phone number and identity verification.",
-    recovery2: "Safety waiting period",
-    recovery2Text: "Wait 4 days so old offline receipts can sync.",
-    recovery3: "Balance is restored",
-    recovery3Text: "Unused funds move into your new Offline Pocket.",
-    contactHelp: "Contact support by SMS",
-    safetyNote: "Never share your verification code with anyone.",
-  },
-} as const
+/* Names live here so they are easy to swap.
+   Awang / Dayang are common Sarawak Malay titles for men / women. */
+const BUYER = "Dayang Salmah"
+const NEIGHBOUR = "Awang Rahim"
+const STALL = "Tamu Segar"
+const BOAT = "Bot Ekspres Kapit"
+const SELLER_SIDE = [BUYER, "Dayang Fatimah", "Awang Jali"]
 
-function Icon({ name, size = 26 }: { name: IconName size?: number }) {
+const TOTAL_BALANCE = 1248.6
+const OFFLINE_LIMIT = 50
+const POCKET_MAX = 250
+
+const ms = {
+  code: "BM",
+  language: "Bahasa Melayu",
+  chooseLanguage: "Pilih bahasa",
+  comingSoon: "Akan datang",
+  back: "Kembali",
+  online: "Ada internet",
+  offline: "Tiada internet",
+
+  navHome: "Utama",
+  navPending: "Aktiviti",
+  navProfile: "Profil",
+  accountBuyer: "Akaun pembeli",
+  accountSeller: "Akaun peniaga",
+  toSeller: "Tukar ke akaun peniaga",
+  toSellerHint: "Terima bayaran untuk " + STALL,
+  toBuyer: "Tukar ke akaun pembeli",
+  toBuyerHint: "Bayar dan lihat baki anda",
+  profileLanguage: "Bahasa",
+  profileHelp: "Bantuan",
+  profileHelpHint: "Telefon hilang atau masalah bayaran",
+  navMerchant: "Peniaga",
+  roleBuyer: "Pembeli",
+  roleSeller: "Peniaga",
+  receiveTitle: "Terima bayaran",
+  receiveIntro: "Pilih jumlah. Pembeli boleh sentuh telefon anda atau imbas kod ini.",
+  receiveQrHeading: "Kod QR " + STALL,
+  receiveWaiting: "Menunggu pembeli…",
+  statusOffline: "Tiada internet",
+  statusOfflineHint: "Sambung ke internet untuk sahkan bayaran.",
+  statusOnline: "Ada internet",
+  statusOnlineHint: "Anda boleh sahkan bayaran sekarang.",
+  confirmNow: "Sahkan sekarang",
+  pendingIntroSeller: "Wang ini akan masuk selepas bayaran disahkan. Pembeli perlu sambung ke internet dalam 4 hari.",
+  demoReceived: "Peniaga: bayaran diterima",
+  demoInternet: "Internet",
+  demoOn: "Hidup",
+  demoOff: "Mati",
+  navHelp: "Bantuan",
+
+  greeting: "Selamat pagi",
+  totalBalance: "Jumlah baki anda",
+  withInternet: "Guna bila ada internet",
+  inPocket: "Dalam poket tanpa internet",
+  pocketNote: "RM{p} diasingkan untuk bayaran tanpa internet. Wang ini masih milik anda.",
+  offlinePocket: "Poket tanpa internet",
+  readyAnywhere: "Sedia guna",
+  topUp: "Tambah",
+  pay: "Bayar",
+  receive: "Terima",
+  safetyTitle: "Had untuk keselamatan anda",
+  pocketMax: "baki poket paling banyak",
+  paymentMax: "setiap bayaran paling banyak",
+  syncDays: "hari untuk sambung internet",
+  recent: "Bayaran terkini",
+  view: "Lihat",
+  pendingCount: "{n} bayaran menunggu internet",
+  pendingAmount: "RM{a} akan disahkan bila anda ada internet",
+  allSettled: "Semua bayaran sudah disahkan",
+  allSettledText: "Tiada bayaran yang menunggu.",
+  borderRate: "≈ Rp 277,600",
+  rateDate: "Kadar dikemas kini 18 Jun 2025",
+  pausedBanner:
+    "Bayaran tanpa internet dihentikan buat sementara. Hubungi bantuan.",
+  pausedShort: "Dihentikan",
+
+  topUpTitle: "Tambah baki poket",
+  topUpIntro:
+    "Tambah baki bila anda ada internet. Selepas itu anda boleh bayar walaupun tiada internet.",
+  connectedRequired: "Anda perlu internet untuk tambah baki.",
+  connectedReady: "Ada internet. Anda boleh tambah baki.",
+  pocketUsage: "RM{b} daripada RM250 digunakan",
+  chooseAmount: "Pilih jumlah",
+  pocketAfter: "Baki selepas tambah",
+  simulateOnline: "Demo: hidupkan internet",
+  topUpButton: "Tambah",
+  topUpSuccess: "Baki sudah ditambah",
+  done: "Selesai",
+
+  chooseMethod: "Bayar",
+  chooseMethodIntro: "Pilih jumlah dan cara bayar. Anda tidak perlukan internet.",
+  amountLabel: "Jumlah bayaran",
+  limitNote: "Paling banyak RM50 setiap kali",
+  tapPhones: "Tap telefon",
+  tapRecommended: "Paling mudah. Sentuhkan dua telefon.",
+  scanQr: "Imbas kod QR",
+  qrFallback: "Guna jika telefon peniaga tidak boleh tap.",
+  noPin: "Tiada PIN diperlukan",
+  confirmOnly: "Anda hanya sahkan jumlah bayaran.",
+
+  tapTitle: "Tap telefon",
+  tapInstruction: "Letakkan belakang telefon anda pada telefon peniaga.",
+  holdStill: "Jangan alihkan telefon",
+  amountToPay: "Jumlah bayaran",
+  toMerchant: "kepada " + STALL,
+  voiceLabel: "Dengar jumlah",
+  voiceText: "Bayar {a} ringgit kepada " + STALL,
+  confirmPay: "Sahkan bayaran RM{a}",
+  tapDemo: "Demo: telefon tidak dikesan",
+  attempt: "Percubaan {n}",
+
+  qrTitle: "Bayar dengan kod QR",
+  qrStep1: "Imbas",
+  qrStep2: "Sahkan",
+  qrStep3: "Resit",
+  qrScanHeading: "Imbas kod QR di kedai " + STALL,
+  qrConfirmHeading: "Sahkan bayaran",
+  qrReceiptHeading: "Tunjuk resit ini kepada peniaga",
+  merchantQr: "Kod peniaga",
+  receiptQr: "Kod resit anda",
+  continueScan: "Saya sudah imbas",
+  confirmQr: "Sahkan RM{a}",
+  completeQr: "Peniaga sudah imbas",
+  signedReceipt: "Resit ini bertanda tangan digital dan tidak boleh diubah.",
+  qrValid: "Kod sah selama {t}",
+  qrDemo: "Demo: kod tamat tempoh",
+
+  paid: "Bayaran berjaya",
+  paidMessage: "Akan disahkan bila ada internet",
+  paidLikeCash: "Resit disimpan di telefon anda dan telefon peniaga.",
+  receiptNumber: "Resit #BL-8241",
+  showMerchant: "Lihat skrin peniaga",
+  goPending: "Lihat bayaran menunggu",
+
+  received: "Bayaran diterima",
+  receivedMessage: "Anda terima RM{a} daripada {name}",
+  pendingUntilSync: "Wang masuk selepas bayaran disahkan",
+  merchantReceipt: "Resit sudah disimpan",
+  merchantSummary: "Jualan hari ini",
+
+  pendingTitle: "Bayaran menunggu",
+  pendingIntro:
+    "Bayaran ini belum disahkan. Sambung ke internet dalam 4 hari.",
+  syncWithin: "Sambung dalam",
+  days3: "3 hari",
+  days2: "2 hari",
+  daysExpired: "Tamat tempoh",
+  today: "Hari ini",
+  yesterday: "Semalam",
+  signalSimulation: "Demo: hidupkan internet",
+  signalHint: "Hidupkan untuk sahkan bayaran",
+  syncing: "Sedang mengesahkan…",
+  emptyPending: "Tiada bayaran yang menunggu",
+
+  settled: "Semua bayaran sudah disahkan",
+  settledMessage:
+    "Wang peniaga sudah masuk dan baki poket anda sudah dikemas kini.",
+  pocketUpdated: "Jumlah disahkan",
+  returnHome: "Kembali ke utama",
+
+  syncFailTitle: "Internet terputus di tengah jalan",
+  syncFailText:
+    "{n} daripada 3 bayaran sudah disahkan. {r} lagi (RM{a}) masih menunggu.",
+  confirmedTag: "Sudah disahkan",
+  syncFailSafe0: "Bayaran yang sudah disahkan tidak akan diproses lagi",
+  syncFailSafe4: "Setiap bayaran ada nombor resit. Cuba semula tidak akan memotong dua kali",
+  dedupeNote: "Setiap bayaran ada satu nombor resit. Jika anda dan peniaga sama-sama menghantarnya, ia dikira sekali sahaja.",
+  syncFailSafe1: "Wang anda selamat",
+  syncFailSafe2: "Resit masih ada di telefon anda",
+  syncFailSafe3: "Anda masih ada 2 hari",
+  retry: "Cuba lagi",
+  retryHint: "Cuba di tempat yang isyaratnya lebih kuat.",
+  contactHelp: "Hubungi bantuan",
+
+  expiredTitle: "Tempoh 4 hari sudah tamat",
+  expiredText:
+    "Bayaran kepada " +
+    BOAT +
+    " (RM20) tidak sempat disahkan. Bayaran tanpa internet dihentikan buat sementara.",
+  expiredSafe: "Wang anda tidak hilang. Pasukan bantuan akan menyemak bayaran ini.",
+  viewPending: "Lihat bayaran menunggu",
+
+  tapFailTitle: "Telefon tidak dikesan",
+  tapFailText:
+    "Dekatkan belakang kedua-dua telefon dan jangan gerak. Jika masih tidak berjaya, guna kod QR.",
+  tapFailHint: "Cuba buka sarung telefon yang tebal.",
+  useQr: "Guna kod QR",
+
+  qrExpiredTitle: "Kod QR sudah tamat tempoh",
+  qrExpiredText:
+    "Kod hanya sah 90 saat. Minta peniaga tunjukkan kod baharu, kemudian cuba lagi.",
+  useTap: "Guna tap telefon",
+
+  limitTitle: "Jumlah terlalu besar",
+  limitText:
+    "Bayaran tanpa internet paling banyak RM50 setiap kali. Anda ingin bayar RM{a}.",
+  limitOpt1: "Bayar RM50 dahulu",
+  limitOpt1Text: "Bayar baki RM{r} dengan tunai.",
+  limitOpt2: "Bayar bila ada internet",
+  limitOpt2Text: "Guna cara bayar biasa bila anda ada internet.",
+  changeAmount: "Tukar jumlah",
+
+  lowTitle: "Baki poket tidak mencukupi",
+  lowText: "Baki anda RM{b}, tetapi bayaran ini RM{a}.",
+  lowOpt1: "Tambah baki",
+  lowOpt1Text: "Perlu internet. Buat sebelum anda ke kawasan tanpa internet.",
+  lowOpt2: "Bayar RM{b} dahulu",
+  lowOpt2Text: "Bayar baki dengan tunai.",
+
+  collectedToday: "Dikutip hari ini",
+  transactions: "8 urus niaga",
+  merchantPending: "Menunggu internet",
+  cashSales: "Tunai",
+  digitalSales: "Digital",
+  switchBuyer: "Tukar ke paparan pembeli",
+
+  helpTitle: "Telefon hilang?",
+  helpIntro: "Jangan risau. Baki poket anda boleh dikunci.",
+  recovery1: "Hubungi bantuan",
+  recovery1Text: "Beritahu kami nama dan nombor telefon anda.",
+  recovery2: "Poket dikunci",
+  recovery2Text: "Tiada sesiapa boleh guna baki anda.",
+  recovery3: "Dapatkan semula baki",
+  recovery3Text: "Selepas anda sahkan diri, baki dipindahkan ke telefon baharu.",
+  safetyNote: "Resit bayaran yang sudah dibuat tidak akan hilang.",
+
+  demoTitle: "Uji keadaan",
+  demoTap: "Telefon tidak dikesan",
+  demoQr: "Kod QR tamat tempoh",
+  demoLimit: "Jumlah lebih RM50",
+  demoLow: "Baki poket tidak cukup",
+  demoFail: "Pengesahan gagal",
+  demoExpired: "Tempoh 4 hari tamat",
+  demoNext: "Hasil sambungan seterusnya",
+  demoOk: "Berjaya",
+  demoBad: "Gagal",
+  demoExp: "Tamat",
+  demoReset: "Mula semula",
+}
+
+type Copy = typeof ms
+
+const en: Copy = {
+  code: "EN",
+  language: "English",
+  chooseLanguage: "Choose language",
+  comingSoon: "Coming soon",
+  back: "Back",
+  online: "Online",
+  offline: "No internet",
+
+  navHome: "Home",
+  navPending: "Activity",
+  navProfile: "Profile",
+  accountBuyer: "Buyer account",
+  accountSeller: "Seller account",
+  toSeller: "Switch to seller account",
+  toSellerHint: "Receive payments for " + STALL,
+  toBuyer: "Switch to buyer account",
+  toBuyerHint: "Pay and see your balance",
+  profileLanguage: "Language",
+  profileHelp: "Help",
+  profileHelpHint: "Lost phone or payment problems",
+  navMerchant: "Seller",
+  roleBuyer: "Buyer",
+  roleSeller: "Seller",
+  receiveTitle: "Receive payment",
+  receiveIntro: "Choose an amount. The buyer can tap your phone or scan this code.",
+  receiveQrHeading: "QR code for " + STALL,
+  receiveWaiting: "Waiting for the buyer…",
+  statusOffline: "No internet",
+  statusOfflineHint: "Get online to confirm your payments.",
+  statusOnline: "Online",
+  statusOnlineHint: "You can confirm payments now.",
+  confirmNow: "Confirm now",
+  pendingIntroSeller: "This money arrives once the payment is confirmed. The buyer must get online within 4 days.",
+  demoReceived: "Seller: payment received",
+  demoInternet: "Internet",
+  demoOn: "On",
+  demoOff: "Off",
+  navHelp: "Help",
+
+  greeting: "Good morning",
+  totalBalance: "Your total balance",
+  withInternet: "Use when you have internet",
+  inPocket: "In your no-internet pocket",
+  pocketNote: "RM{p} is set aside for no-internet payments. It is still your money.",
+  offlinePocket: "No-internet pocket",
+  readyAnywhere: "Ready to use",
+  topUp: "Add money",
+  pay: "Pay",
+  receive: "Receive",
+  safetyTitle: "Limits to keep you safe",
+  pocketMax: "most in your pocket",
+  paymentMax: "most per payment",
+  syncDays: "days to get online",
+  recent: "Recent payments",
+  view: "View",
+  pendingCount: "{n} payments waiting for internet",
+  pendingAmount: "RM{a} will be confirmed when you get online",
+  allSettled: "All payments confirmed",
+  allSettledText: "No payments are waiting.",
+  borderRate: "≈ Rp 277,600",
+  rateDate: "Rate updated 18 Jun 2025",
+  pausedBanner: "No-internet payments are paused for now. Contact help.",
+  pausedShort: "Paused",
+
+  topUpTitle: "Add to your pocket",
+  topUpIntro:
+    "Add money while you have internet. After that you can pay even with no internet.",
+  connectedRequired: "You need internet to add money.",
+  connectedReady: "You are online. You can add money.",
+  pocketUsage: "RM{b} of RM250 used",
+  chooseAmount: "Choose amount",
+  pocketAfter: "Pocket after adding",
+  simulateOnline: "Demo: turn internet on",
+  topUpButton: "Add",
+  topUpSuccess: "Money added",
+  done: "Done",
+
+  chooseMethod: "Pay",
+  chooseMethodIntro: "Choose an amount and how to pay. You do not need internet.",
+  amountLabel: "Amount to pay",
+  limitNote: "Up to RM50 each time",
+  tapPhones: "Tap phones",
+  tapRecommended: "Easiest. Touch the two phones together.",
+  scanQr: "Scan QR code",
+  qrFallback: "Use this if the seller's phone cannot tap.",
+  noPin: "No PIN needed",
+  confirmOnly: "You only confirm the amount.",
+
+  tapTitle: "Tap phones",
+  tapInstruction: "Hold the back of your phone against the seller's phone.",
+  holdStill: "Keep the phones still",
+  amountToPay: "Amount to pay",
+  toMerchant: "to " + STALL,
+  voiceLabel: "Hear the amount",
+  voiceText: "Pay {a} ringgit to " + STALL,
+  confirmPay: "Confirm RM{a} payment",
+  tapDemo: "Demo: phone not detected",
+  attempt: "Try {n}",
+
+  qrTitle: "Pay with QR code",
+  qrStep1: "Scan",
+  qrStep2: "Confirm",
+  qrStep3: "Receipt",
+  qrScanHeading: "Scan the QR code at " + STALL,
+  qrConfirmHeading: "Confirm your payment",
+  qrReceiptHeading: "Show this receipt to the seller",
+  merchantQr: "Seller's code",
+  receiptQr: "Your receipt code",
+  continueScan: "I have scanned it",
+  confirmQr: "Confirm RM{a}",
+  completeQr: "Seller has scanned it",
+  signedReceipt: "This receipt is digitally signed and cannot be changed.",
+  qrValid: "Code valid for {t}",
+  qrDemo: "Demo: code expired",
+
+  paid: "Payment successful",
+  paidMessage: "Will be confirmed when you get online",
+  paidLikeCash: "The receipt is saved on your phone and the seller's phone.",
+  receiptNumber: "Receipt #BL-8241",
+  showMerchant: "See seller's screen",
+  goPending: "See waiting payments",
+
+  received: "Payment received",
+  receivedMessage: "You received RM{a} from {name}",
+  pendingUntilSync: "The money arrives once the payment is confirmed",
+  merchantReceipt: "Receipt saved",
+  merchantSummary: "Today's sales",
+
+  pendingTitle: "Waiting payments",
+  pendingIntro:
+    "These payments are not confirmed yet. Get online within 4 days.",
+  syncWithin: "Get online in",
+  days3: "3 days",
+  days2: "2 days",
+  daysExpired: "Expired",
+  today: "Today",
+  yesterday: "Yesterday",
+  signalSimulation: "Demo: turn internet on",
+  signalHint: "Turn on to confirm payments",
+  syncing: "Confirming…",
+  emptyPending: "No payments are waiting",
+
+  settled: "All payments confirmed",
+  settledMessage:
+    "The sellers have their money and your pocket balance is up to date.",
+  pocketUpdated: "Total confirmed",
+  returnHome: "Back to home",
+
+  syncFailTitle: "Internet dropped halfway",
+  syncFailText:
+    "{n} of 3 payments are confirmed. {r} more (RM{a}) still waiting.",
+  confirmedTag: "Confirmed",
+  syncFailSafe0: "Payments already confirmed will not be processed again",
+  syncFailSafe4: "Every payment has a receipt number, so trying again never charges twice",
+  dedupeNote: "Each payment has one receipt number. If you and the seller both send it, it counts once.",
+  syncFailSafe1: "Your money is safe",
+  syncFailSafe2: "Your receipts are still on your phone",
+  syncFailSafe3: "You still have 2 days",
+  retry: "Try again",
+  retryHint: "Try somewhere with a stronger signal.",
+  contactHelp: "Contact help",
+
+  expiredTitle: "The 4 days are over",
+  expiredText:
+    "The payment to " +
+    BOAT +
+    " (RM20) was not confirmed in time. No-internet payments are paused for now.",
+  expiredSafe: "Your money is not lost. Our help team will check this payment.",
+  viewPending: "See waiting payments",
+
+  tapFailTitle: "Phone not detected",
+  tapFailText:
+    "Bring the backs of both phones close and keep still. If it still fails, use a QR code.",
+  tapFailHint: "Try taking off a thick phone case.",
+  useQr: "Use QR code",
+
+  qrExpiredTitle: "This QR code has expired",
+  qrExpiredText:
+    "A code is only valid for 90 seconds. Ask the seller to show a new one, then try again.",
+  useTap: "Tap phones instead",
+
+  limitTitle: "Amount is too high",
+  limitText:
+    "No-internet payments are up to RM50 each time. You want to pay RM{a}.",
+  limitOpt1: "Pay RM50 first",
+  limitOpt1Text: "Pay the remaining RM{r} in cash.",
+  limitOpt2: "Pay when online",
+  limitOpt2Text: "Use the normal payment method when you have internet.",
+  changeAmount: "Change amount",
+
+  lowTitle: "Not enough in your pocket",
+  lowText: "You have RM{b}, but this payment is RM{a}.",
+  lowOpt1: "Add money",
+  lowOpt1Text: "Needs internet. Do this before you go where there is none.",
+  lowOpt2: "Pay RM{b} first",
+  lowOpt2Text: "Pay the rest in cash.",
+
+  collectedToday: "Collected today",
+  transactions: "8 transactions",
+  merchantPending: "Waiting for internet",
+  cashSales: "Cash",
+  digitalSales: "Digital",
+  switchBuyer: "Switch to buyer view",
+
+  helpTitle: "Lost your phone?",
+  helpIntro: "Do not worry. Your pocket balance can be locked.",
+  recovery1: "Contact help",
+  recovery1Text: "Tell us your name and phone number.",
+  recovery2: "Pocket is locked",
+  recovery2Text: "No one else can use your balance.",
+  recovery3: "Get your balance back",
+  recovery3Text: "Once we confirm it is you, the balance moves to your new phone.",
+  safetyNote: "Receipts for payments you already made are not lost.",
+
+  demoTitle: "Test states",
+  demoTap: "Phone not detected",
+  demoQr: "QR code expired",
+  demoLimit: "Amount over RM50",
+  demoLow: "Pocket too low",
+  demoFail: "Confirmation failed",
+  demoExpired: "4 days over",
+  demoNext: "Next connection result",
+  demoOk: "Works",
+  demoBad: "Fails",
+  demoExp: "Expired",
+  demoReset: "Start over",
+}
+
+const copy = { ms, en }
+
+const money = (n: number) =>
+  n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  Object.entries(values).reduce(
+    (result, [key, value]) => result.split(`{${key}}`).join(String(value)),
+    text,
+  )
+
+function Icon({ name, size = 22 }: { name: IconName; size?: number }) {
   const icons: Record<IconName, ReactNode> = {
+    alert: (
+      <>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7.5v5.5M12 16.5h.01" />
+      </>
+    ),
     arrow: (
       <>
         <path d="M5 12h14" />
@@ -250,12 +550,6 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
       <>
         <path d="M19 12H5" />
         <path d="m10 17-5-5 5-5" />
-      </>
-    ),
-    bank: (
-      <>
-        <path d="m3 9 9-5 9 5" />
-        <path d="M5 10h14M7 10v7m5-7v7m5-7v7M4 20h16" />
       </>
     ),
     boat: (
@@ -291,12 +585,6 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
         <path d="M5 10v10h14V10M9 20v-6h6v6" />
       </>
     ),
-    language: (
-      <>
-        <circle cx="12" cy="12" r="9" />
-        <path d="M3 12h18M12 3a15 15 0 0 1 0 18M12 3a15 15 0 0 0 0 18" />
-      </>
-    ),
     merchant: (
       <>
         <path d="M4 10v10h16V10M3 4h18l-2 6H5Z" />
@@ -315,20 +603,20 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
         <path d="M12 7v5l3 2" />
       </>
     ),
-    plus: (
-      <>
-        <path d="M12 5v14M5 12h14" />
-      </>
-    ),
+    plus: <path d="M12 5v14M5 12h14" />,
     qr: (
-      <>
-        <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M20 14v3h-3v3M14 18v2" />
-      </>
+      <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2M20 14v3h-3v3M14 18v2" />
     ),
     receipt: (
       <>
         <path d="M6 3h12v18l-3-2-3 2-3-2-3 2Z" />
         <path d="M9 8h6M9 12h6M9 16h3" />
+      </>
+    ),
+    retry: (
+      <>
+        <path d="M3 12a9 9 0 1 0 3-6.7" />
+        <path d="M3 4v5h5" />
       </>
     ),
     shield: (
@@ -339,23 +627,21 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
     ),
     signal: (
       <>
-        <path
-          d="M5 17h.01M2 13a5 5 0 0 1 6 0M-1 9a9 9 0 0 1 12 0"
-          transform="translate(5)"
-        />
-      </>
-    ),
-    sync: (
-      <>
-        <path d="M20 7h-5V2" />
-        <path d="M20 7a8 8 0 0 0-14-2M4 17h5v5" />
-        <path d="M4 17a8 8 0 0 0 14 2" />
+        <path d="M12 19h.01" />
+        <path d="M8.5 15.5a5 5 0 0 1 7 0" />
+        <path d="M5 12a10 10 0 0 1 14 0" />
       </>
     ),
     voice: (
       <>
         <path d="M11 5 7 9H4v6h3l4 4Z" />
         <path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12" />
+      </>
+    ),
+    user: (
+      <>
+        <circle cx="12" cy="8" r="4" />
+        <path d="M4 21c0-4 4-6 8-6s8 2 8 6" />
       </>
     ),
     wallet: (
@@ -379,220 +665,13 @@ function Icon({ name, size = 26 }: { name: IconName size?: number }) {
   )
 }
 
-function HornbillMascot({
-  size = 96,
-  mood = "happy",
-}: {
-  size?: number
-  mood?: "happy" | "help"
-}) {
-  return (
-    <svg
-      aria-label="BorneoLink hornbill mascot"
-      className="hornbill"
-      height={size}
-      viewBox="0 0 150 150"
-      width={size}
-    >
-      <ellipse cx="76" cy="137" rx="47" ry="8" fill="#173f38" opacity=".12" />
-      <path
-        d="M47 74c-9 19-7 45 7 57 14 11 40 9 50-6 9-14 4-38-8-50-14-13-41-15-49-1Z"
-        fill="#2f7462"
-        stroke="#173f38"
-        strokeWidth="5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M54 91c5 24 19 38 39 38 8-12 7-30-2-40-10-11-28-10-37 2Z"
-        fill="#f5e4b2"
-        stroke="#173f38"
-        strokeWidth="4"
-      />
-      <path
-        d="M79 106c-15-13-30-9-33 2 6 13 18 21 32 22 8-7 8-17 1-24Z"
-        fill="#ad613d"
-        stroke="#173f38"
-        strokeWidth="4"
-      />
-      <path
-        d="m53 119-21 14 29 1"
-        fill="none"
-        stroke="#173f38"
-        strokeWidth="5"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M73 66c-1-19 9-37 27-39 20-2 34 14 28 31-5 16-24 26-40 22-8-2-14-7-15-14Z"
-        fill="#f7f3e9"
-        stroke="#173f38"
-        strokeWidth="5"
-      />
-      <path
-        d="M93 33c5-15 24-20 34-10 4 4 5 10 2 15-11-4-23-5-36-5Z"
-        fill="#e9845f"
-        stroke="#173f38"
-        strokeWidth="5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M111 46c14-5 28-3 35 4-7 16-25 24-47 18l12-22Z"
-        fill="#e5b74b"
-        stroke="#173f38"
-        strokeWidth="5"
-        strokeLinejoin="round"
-      />
-      <path
-        d="M112 56c11-2 20-1 27 1"
-        fill="none"
-        stroke="#fff3c9"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-      <circle cx="103" cy="46" r="6" fill="#173f38" />
-      <circle cx="101" cy="44" r="2" fill="white" />
-      {mood === "help" ? (
-        <>
-          <path
-            d="M55 61c-7-12-19-10-22-2-2 7 3 12 10 13"
-            fill="#7fb7d1"
-            stroke="#173f38"
-            strokeWidth="4"
-            strokeLinecap="round"
-          />
-          <text
-            x="39"
-            y="67"
-            fill="#173f38"
-            fontFamily="Manrope, sans-serif"
-            fontSize="15"
-            fontWeight="800"
-          >
-            ?
-          </text>
-        </>
-      ) : (
-        <path
-          d="M91 55c3 3 7 3 10 0"
-          fill="none"
-          stroke="#173f38"
-          strokeWidth="3"
-          strokeLinecap="round"
-        />
-      )}
-      <path
-        d="M57 84c8-6 16-7 23-4"
-        fill="none"
-        stroke="white"
-        strokeWidth="5"
-        strokeLinecap="round"
-        opacity=".55"
-      />
-      <path
-        d="M37 136h66"
-        fill="none"
-        stroke="#6f4d3d"
-        strokeWidth="7"
-        strokeLinecap="round"
-      />
-      <path
-        d="M65 132v-7m18 7v-7"
-        stroke="#173f38"
-        strokeWidth="4"
-        strokeLinecap="round"
-      />
-    </svg>
-  )
-}
-
-function CuteAvatar({
-  kind,
-  size = 48,
-}: {
-  kind: "liza" | "rahim" | "merchant"
-  size?: number
-}) {
-  const palette = {
-    liza: { bg: "#f5d8c7", cloth: "#ad613d", shirt: "#e5b74b" },
-    rahim: { bg: "#d8e8e4", cloth: "#2f7462", shirt: "#7fb7d1" },
-    merchant: { bg: "#f4e3ad", cloth: "#6f4d3d", shirt: "#e9845f" },
-  }[kind]
-  return (
-    <svg
-      aria-hidden="true"
-      className="cute-avatar"
-      height={size}
-      viewBox="0 0 64 64"
-      width={size}
-    >
-      <circle
-        cx="32"
-        cy="32"
-        r="29"
-        fill={palette.bg}
-        stroke="#173f38"
-        strokeWidth="3"
-      />
-      {kind === "merchant" && (
-        <path
-          d="M16 22h32l-5-9H21Z"
-          fill="#e5b74b"
-          stroke="#173f38"
-          strokeWidth="3"
-          strokeLinejoin="round"
-        />
-      )}
-      {kind === "liza" && (
-        <path
-          d="M14 38c0-19 7-29 19-29 13 0 19 12 18 31-11-8-26-8-37-2Z"
-          fill={palette.cloth}
-          stroke="#173f38"
-          strokeWidth="3"
-        />
-      )}
-      <circle
-        cx="32"
-        cy="30"
-        r="14"
-        fill="#c98763"
-        stroke="#173f38"
-        strokeWidth="3"
-      />
-      {kind !== "liza" && (
-        <path
-          d="M19 27c1-12 8-17 16-15 7 1 11 7 11 13-9-4-18-3-27 2Z"
-          fill={palette.cloth}
-          stroke="#173f38"
-          strokeWidth="3"
-        />
-      )}
-      <circle cx="27" cy="30" r="2" fill="#173f38" />
-      <circle cx="38" cy="30" r="2" fill="#173f38" />
-      <circle cx="26.5" cy="29.5" r=".7" fill="white" />
-      <circle cx="37.5" cy="29.5" r=".7" fill="white" />
-      <path
-        d="M28 37c3 2 6 2 9 0"
-        fill="none"
-        stroke="#173f38"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      <path
-        d="M13 61c2-13 10-19 19-19s18 7 20 19"
-        fill={palette.shirt}
-        stroke="#173f38"
-        strokeWidth="3"
-      />
-      <path
-        d="M18 18c3-5 8-8 13-8"
-        fill="none"
-        stroke="white"
-        strokeWidth="3"
-        strokeLinecap="round"
-        opacity=".55"
-      />
-    </svg>
-  )
+function Avatar({ name }: { name: string }) {
+  const initials = name
+    .split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+  return <span className="avatar">{initials}</span>
 }
 
 function QrCode() {
@@ -601,7 +680,7 @@ function QrCode() {
       "",
     )
   return (
-    <div className="qr-code" aria-label="QR code">
+    <div className="qr-code" role="img" aria-label="QR code">
       {cells.slice(0, 225).map((cell, index) => (
         <i className={cell === "1" ? "filled" : ""} key={index} />
       ))}
@@ -612,36 +691,35 @@ function QrCode() {
 function Header({
   title,
   onBack,
-  language,
+  t,
   setLanguageOpen,
   online,
 }: {
   title?: string
   onBack?: () => void
-  language: Language
+  t: Copy
   setLanguageOpen: () => void
   online: boolean
 }) {
-  const t = copy[language]
   return (
     <header className="app-header">
       {onBack ? (
         <button className="round-button" onClick={onBack} aria-label={t.back}>
-          <Icon name="back" size={23} />
+          <Icon name="back" size={20} />
         </button>
-      ) : !title ? (
+      ) : null}
+      {title ? (
+        <strong className="header-title">{title}</strong>
+      ) : !onBack ? (
         <div className="brand">
-          <span className="brand-mark">
-            <i />
-            <i />
-            <i />
-          </span>
+          <span className="brand-mark" aria-hidden="true" />
           <span>
             Borneo<strong>Link</strong>
           </span>
         </div>
-      ) : null}
-      {title && <strong className="header-title">{title}</strong>}
+      ) : (
+        <span />
+      )}
       <div className="header-actions">
         <span className={`status-chip ${online ? "online" : ""}`}>
           <i />
@@ -659,159 +737,409 @@ function BottomNav({
   screen,
   go,
   t,
+  badge,
+  role,
 }: {
   screen: Screen
   go: (screen: Screen) => void
-  t: typeof copy.ms | typeof copy.en
+  t: Copy
+  badge: number
+  role: Role
 }) {
-  const items: [Screen, IconName, string][] = [
-    ["home", "home", t.navHome],
-    ["pending", "pending", t.navPending],
-    ["merchant", "merchant", t.navMerchant],
-    ["help", "help", t.navHelp],
+  const seller = role === "merchant"
+  const home: Screen = seller ? "merchant" : "home"
+  const pay: Screen = seller ? "receive" : "method"
+  const payScreens: Screen[] = [
+    "method",
+    "tap",
+    "tapfail",
+    "qr",
+    "qrexpired",
+    "limit",
+    "lowbalance",
+    "receive",
+    "paid",
   ]
   return (
     <nav className="bottom-nav">
-      {items.map(([target, icon, label]) => (
-        <button
-          className={screen === target ? "active" : ""}
-          key={target}
-          onClick={() => go(target)}
-        >
-          <Icon name={icon} size={24} />
-          <span>{label}</span>
-          {target === "pending" && <i className="nav-badge">3</i>}
-        </button>
-      ))}
+      <button
+        className={screen === home ? "active" : ""}
+        onClick={() => go(home)}
+      >
+        <Icon name="home" size={22} />
+        <span>{t.navHome}</span>
+      </button>
+      <button
+        className={screen === "pending" ? "active" : ""}
+        onClick={() => go("pending")}
+      >
+        <Icon name="receipt" size={22} />
+        <span>{t.navPending}</span>
+        {badge > 0 && <i className="nav-badge">{badge}</i>}
+      </button>
+      <button
+        className={`pay-tab ${payScreens.includes(screen) ? "active" : ""}`}
+        onClick={() => go(pay)}
+      >
+        <span className="pay-circle">
+          <Icon name={seller ? "qr" : "nfc"} size={24} />
+        </span>
+        <span>{seller ? t.receive : t.pay}</span>
+      </button>
+      <button
+        className={screen === "profile" || screen === "help" ? "active" : ""}
+        onClick={() => go("profile")}
+      >
+        <Icon name="user" size={22} />
+        <span>{t.navProfile}</span>
+      </button>
     </nav>
   )
 }
 
-export default function App() {
-  const [language, setLanguage] = useState<Language>(() =>
-    (localStorage.getItem("borneolink-language") ??
-      localStorage.getItem("sungaipay-language")) === "en"
-      ? "en"
-      : "ms",
+function StateScreen({
+  tone,
+  icon,
+  title,
+  text,
+  children,
+}: {
+  tone: "danger" | "warn"
+  icon: IconName
+  title: string
+  text: string
+  children: ReactNode
+}) {
+  return (
+    <div className="screen flow-screen state-screen">
+      <span className={`state-icon ${tone}`}>
+        <Icon name={icon} size={30} />
+      </span>
+      <h1>{title}</h1>
+      <p className="lead">{text}</p>
+      {children}
+    </div>
   )
+}
+
+export default function App() {
+  const [language, setLanguage] = useState<Language>(() => {
+    try {
+      return localStorage.getItem("borneolink-language") === "en" ? "en" : "ms"
+    } catch {
+      return "ms"
+    }
+  })
   const [screen, setScreen] = useState<Screen>("home")
   const [online, setOnline] = useState(false)
   const [languageOpen, setLanguageOpen] = useState(false)
+  const [demoOpen, setDemoOpen] = useState(false)
   const [topUpAmount, setTopUpAmount] = useState(50)
   const [pocketBalance, setPocketBalance] = useState(80)
   const [topUpDone, setTopUpDone] = useState(false)
+  const [amount, setAmount] = useState(15)
   const [qrStep, setQrStep] = useState(0)
+  const [qrLeft, setQrLeft] = useState(90)
+  const [tapTries, setTapTries] = useState(1)
   const [syncing, setSyncing] = useState(false)
+  const [syncMode, setSyncMode] = useState<SyncMode>("ok")
+  const [syncTries, setSyncTries] = useState(1)
+  const [settled, setSettled] = useState(false)
+  const [paused, setPaused] = useState(false)
+  const [confirmed, setConfirmed] = useState(0)
+  const [role, setRole] = useState<Role>("buyer")
+  const [sellAmount, setSellAmount] = useState(15)
   const t = copy[language]
 
   useEffect(() => {
     document.documentElement.lang = language
-    localStorage.setItem("borneolink-language", language)
+    try {
+      localStorage.setItem("borneolink-language", language)
+    } catch {
+      /* storage can be blocked, ignore */
+    }
   }, [language])
 
   const go = (next: Screen) => {
     setScreen(next)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+    window.scrollTo({ top: 0 })
   }
+
+  // QR codes are only valid for 90 seconds
+  useEffect(() => {
+    if (screen !== "qr" || qrStep === 2) return
+    const timer = window.setInterval(() => {
+      setQrLeft((left) => {
+        if (left <= 1) {
+          window.clearInterval(timer)
+          window.setTimeout(() => go("qrexpired"), 0)
+          return 0
+        }
+        return left - 1
+      })
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [screen, qrStep])
 
   const topUp = () => {
     if (!online) return
-    setPocketBalance((amount) => Math.min(250, amount + topUpAmount))
+    setPocketBalance((balance) => Math.min(POCKET_MAX, balance + topUpAmount))
     setTopUpDone(true)
   }
 
-  const runSync = () => {
+  const runSync = (mode: SyncMode = syncMode) => {
     setOnline(true)
     setSyncing(true)
     window.setTimeout(() => {
       setSyncing(false)
-      go("sync")
+      if (mode === "fail") {
+        // connection drops after two payments went through
+        setConfirmed((n) => Math.max(n, 2))
+        setOnline(false)
+        go("syncfail")
+      } else if (mode === "expired") {
+        setPaused(true)
+        go("expired")
+      } else {
+        setConfirmed(3)
+        setSettled(true)
+        setPaused(false)
+        go("sync")
+      }
     }, 900)
+  }
+
+  const retrySync = () => {
+    setSyncTries((n) => n + 1)
+    setSyncMode("ok")
+    runSync("ok")
+  }
+
+  // check the rules before a payment starts
+  const startPayment = (next: "tap" | "qr") => {
+    if (paused) return go("expired")
+    if (amount > OFFLINE_LIMIT) return go("limit")
+    if (amount > pocketBalance) return go("lowbalance")
+    if (next === "qr") {
+      setQrStep(0)
+      setQrLeft(90)
+    } else {
+      setTapTries(1)
+    }
+    go(next)
   }
 
   const speakPayment = () => {
     if (!("speechSynthesis" in window)) return
     window.speechSynthesis.cancel()
-    const message = new SpeechSynthesisUtterance(t.voiceText)
+    const message = new SpeechSynthesisUtterance(
+      fill(t.voiceText, { a: amount }),
+    )
     message.lang = language === "ms" ? "ms-MY" : "en-MY"
     window.speechSynthesis.speak(message)
   }
 
-  const standardHeader = (title?: string, back: Screen = "home") => (
+  const resetDemo = () => {
+    setOnline(false)
+    setPocketBalance(80)
+    setAmount(15)
+    setSettled(false)
+    setConfirmed(0)
+    setRole("buyer")
+    setPaused(false)
+    setSyncMode("ok")
+    setSyncTries(1)
+    setTapTries(1)
+    setTopUpDone(false)
+    setDemoOpen(false)
+    go("home")
+  }
+
+  const jump = (action: () => void) => {
+    action()
+    setDemoOpen(false)
+  }
+
+  const header = (title?: string, back?: Screen) => (
     <Header
       title={title}
-      onBack={() => go(back)}
-      language={language}
+      onBack={back ? () => go(back) : undefined}
+      t={t}
       setLanguageOpen={() => setLanguageOpen(true)}
       online={online}
     />
   )
+
+  const allItems = [
+    { amount: 15 },
+    { amount: 12 },
+    { amount: 20 },
+  ]
+  const waiting = allItems.filter((_, i) => i >= confirmed)
+  const waitingTotal = waiting.reduce((sum, item) => sum + item.amount, 0)
+  const homeScreen: Screen = role === "merchant" ? "merchant" : "home"
+  const badge = settled ? 0 : waiting.length
+  const mm = (seconds: number) =>
+    `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`
+
+  const pendingItems: {
+    name: string
+    time: string
+    amount: number
+    days: string
+    kind: "stall" | "person" | "boat"
+    urgent?: boolean
+    expired?: boolean
+    idx: number
+    receipt: string
+  }[] = [
+    {
+      name: STALL,
+      time: "10:42",
+      amount: 15,
+      days: t.days3,
+      kind: "stall",
+      idx: 0,
+      receipt: "#BL-8241",
+    },
+    {
+      name: NEIGHBOUR,
+      time: "08:15",
+      amount: 12,
+      days: t.days3,
+      kind: "person",
+      idx: 1,
+      receipt: "#BL-8238",
+    },
+  ]
+  const yesterdayItems: typeof pendingItems = [
+    {
+      name: BOAT,
+      time: "16:30",
+      amount: 20,
+      days: syncMode === "expired" ? t.daysExpired : t.days2,
+      kind: "boat",
+      urgent: true,
+      expired: syncMode === "expired",
+      idx: 2,
+      receipt: "#BL-8227",
+    },
+  ]
+
+  const renderItem = (source: (typeof pendingItems)[number]) => {
+    const item =
+      role === "merchant"
+        ? { ...source, name: SELLER_SIDE[source.idx], kind: "person" as const }
+        : source
+    return (
+    <article key={item.name}>
+      {item.kind === "boat" ? (
+        <span className="avatar muted">
+          <Icon name="boat" size={20} />
+        </span>
+      ) : (
+        <Avatar name={item.name} />
+      )}
+      <div>
+        <strong>{item.name}</strong>
+        <small>
+          {item.time} · {item.receipt} ·{" "}
+          {item.idx < confirmed ? (
+            <b className="ok-text">{t.confirmedTag}</b>
+          ) : item.expired ? (
+            <b className="expired-text">{item.days}</b>
+          ) : (
+            <>
+              {t.syncWithin} <b>{item.days}</b>
+            </>
+          )}
+        </small>
+      </div>
+      <strong>
+        {role === "merchant" ? "+" : "−"} RM{item.amount}
+      </strong>
+      <i
+        className={`pending-dot ${item.idx < confirmed ? "confirmed" : item.expired ? "expired" : item.urgent ? "urgent" : ""}`}
+      />
+    </article>
+    )
+  }
+
+  const amountChips = [15, 30, 50, 60]
 
   return (
     <div className="app-shell">
       <main className="app">
         {screen === "home" && (
           <>
-            <Header
-              language={language}
-              setLanguageOpen={() => setLanguageOpen(true)}
-              online={online}
-            />
-            <div className="motif-band">
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-              <i />
-            </div>
+            {header()}
             <div className="screen home-screen">
               <div className="hello-row">
-                <div>
-                  <span>Kapit · Sarawak</span>
-                  <p className="hello">{t.greeting}</p>
-                </div>
-                <HornbillMascot size={88} />
+                <span className="kicker">Kapit · Sarawak</span>
+                <p className="hello">
+                  {t.greeting}, {BUYER}
+                </p>
               </div>
               <section className="main-balance">
-                <div>
-                  <span>{t.totalBalance}</span>
-                  <strong>RM 1,248.60</strong>
+                <div className="main-balance__top">
+                  <div>
+                    <span>{t.totalBalance}</span>
+                    <strong>RM {money(TOTAL_BALANCE)}</strong>
+                  </div>
+                  <Icon name="wallet" size={26} />
                 </div>
-                <Icon name="wallet" size={32} />
+                <div className="split-bar" aria-hidden="true">
+                  <i
+                    style={{ width: `${(pocketBalance / TOTAL_BALANCE) * 100}%` }}
+                  />
+                </div>
+                <div className="split-rows">
+                  <span>
+                    <i className="dot-main" />
+                    {t.withInternet}
+                    <strong>RM {money(TOTAL_BALANCE - pocketBalance)}</strong>
+                  </span>
+                  <span>
+                    <i className="dot-pocket" />
+                    {t.inPocket}
+                    <strong>RM {pocketBalance.toFixed(2)}</strong>
+                  </span>
+                </div>
               </section>
+              {paused && (
+                <div className="banner danger">
+                  <Icon name="alert" size={20} />
+                  <span>{t.pausedBanner}</span>
+                </div>
+              )}
               <section className="pocket-card">
                 <div className="pocket-card__top">
-                  <span className="pocket-icon">
-                    <Icon name="shield" size={26} />
-                  </span>
                   <div>
                     <span>{t.offlinePocket}</span>
                     <strong>RM {pocketBalance.toFixed(2)}</strong>
                   </div>
                   <span className="ready-pill">
                     <i />
-                    {t.readyAnywhere}
+                    {paused ? t.pausedShort : t.readyAnywhere}
                   </span>
                 </div>
+                <p className="pocket-note">
+                  {fill(t.pocketNote, { p: pocketBalance })}
+                </p>
                 <div className="pocket-actions">
                   <button onClick={() => go("topup")}>
-                    <Icon name="plus" size={22} />
+                    <Icon name="plus" size={20} />
                     {t.topUp}
                   </button>
                   <button className="primary" onClick={() => go("method")}>
-                    <Icon name="nfc" size={23} />
-                    {t.payOffline}
-                  </button>
-                  <button onClick={() => go("merchant")}>
-                    <Icon name="qr" size={22} />
-                    {t.receive}
+                    <Icon name="nfc" size={20} />
+                    {t.pay}
                   </button>
                 </div>
               </section>
               <section className="safety-strip">
                 <p>
-                  <Icon name="shield" size={20} />
+                  <Icon name="shield" size={18} />
                   {t.safetyTitle}
                 </p>
                 <div>
@@ -834,32 +1162,40 @@ export default function App() {
                 <button onClick={() => go("pending")}>{t.view}</button>
               </div>
               <button className="pending-preview" onClick={() => go("pending")}>
-                <span className="pending-icon">
-                  <Icon name="pending" size={24} />
+                <span className={`pending-icon ${settled ? "ok" : ""}`}>
+                  <Icon name={settled ? "check" : "pending"} size={20} />
                 </span>
                 <span>
-                  <strong>{t.pendingCount}</strong>
-                  <small>{t.pendingAmount}</small>
+                  <strong>
+                    {settled
+                      ? t.allSettled
+                      : fill(t.pendingCount, { n: waiting.length })}
+                  </strong>
+                  <small>
+                    {settled
+                      ? t.allSettledText
+                      : fill(t.pendingAmount, { a: waitingTotal })}
+                  </small>
                 </span>
-                <Icon name="chevron" size={20} />
+                <Icon name="chevron" size={18} />
               </button>
               <div className="conversion-line">
                 <span>{t.borderRate}</span>
                 <small>{t.rateDate}</small>
               </div>
             </div>
-            <BottomNav screen={screen} go={go} t={t} />
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
 
         {screen === "topup" && (
           <>
-            {standardHeader(t.topUpTitle)}
+            {header(t.topUpTitle, "home")}
             <div className="screen flow-screen">
               {topUpDone ? (
-                <section className="success-panel compact">
+                <section className="success-panel">
                   <span className="success-icon">
-                    <Icon name="check" size={38} />
+                    <Icon name="check" size={34} />
                   </span>
                   <h1>{t.topUpSuccess}</h1>
                   <strong className="success-amount">
@@ -878,10 +1214,8 @@ export default function App() {
               ) : (
                 <>
                   <p className="lead">{t.topUpIntro}</p>
-                  <div
-                    className={`connection-notice ${online ? "connected" : ""}`}
-                  >
-                    <Icon name={online ? "shield" : "signal"} size={23} />
+                  <div className={`banner ${online ? "ok" : "warn"}`}>
+                    <Icon name={online ? "shield" : "signal"} size={20} />
                     <span>
                       {online ? t.connectedReady : t.connectedRequired}
                     </span>
@@ -892,43 +1226,36 @@ export default function App() {
                       <strong>RM {pocketBalance.toFixed(2)}</strong>
                     </div>
                     <div className="progress">
-                      <i style={{ width: `${(pocketBalance / 250) * 100}%` }} />
+                      <i
+                        style={{ width: `${(pocketBalance / POCKET_MAX) * 100}%` }}
+                      />
                     </div>
-                    <p>{t.pocketUsage.replace("80", String(pocketBalance))}</p>
+                    <p>{fill(t.pocketUsage, { b: pocketBalance })}</p>
                   </section>
                   <h2 className="field-title">{t.chooseAmount}</h2>
                   <div className="amount-grid">
-                    {[20, 50, 100].map((amount) => (
+                    {[20, 50, 100].map((value) => (
                       <button
-                        className={topUpAmount === amount ? "selected" : ""}
-                        onClick={() => setTopUpAmount(amount)}
-                        key={amount}
+                        className={topUpAmount === value ? "selected" : ""}
+                        onClick={() => setTopUpAmount(value)}
+                        key={value}
                       >
-                        RM{amount}
+                        RM{value}
                       </button>
                     ))}
                   </div>
                   <div className="after-row">
                     <span>{t.pocketAfter}</span>
                     <strong>
-                      RM {Math.min(250, pocketBalance + topUpAmount).toFixed(2)}
+                      RM{" "}
+                      {Math.min(POCKET_MAX, pocketBalance + topUpAmount).toFixed(
+                        2,
+                      )}
                     </strong>
                   </div>
-                  {!online && (
-                    <button
-                      className="signal-toggle"
-                      onClick={() => setOnline(true)}
-                    >
-                      <span>
-                        <Icon name="signal" size={22} />
-                        {t.simulateOnline}
-                      </span>
-                      <i />
-                    </button>
-                  )}
                   <button
                     className="main-button"
-                    disabled={!online || pocketBalance >= 250}
+                    disabled={!online || pocketBalance >= POCKET_MAX}
                     onClick={topUp}
                   >
                     {t.topUpButton} RM{topUpAmount}
@@ -941,52 +1268,60 @@ export default function App() {
 
         {screen === "method" && (
           <>
-            {standardHeader(t.chooseMethod)}
+            {header(t.chooseMethod, "home")}
             <div className="screen flow-screen">
               <p className="lead">{t.chooseMethodIntro}</p>
-              <div className="offline-reassurance">
-                <Icon name="shield" size={24} />
-                <span>{t.offline}</span>
-              </div>
+              <section className="amount-panel">
+                <span>{t.amountLabel}</span>
+                <strong>RM{amount}</strong>
+                <div className="chips">
+                  {amountChips.map((value) => (
+                    <button
+                      className={amount === value ? "selected" : ""}
+                      key={value}
+                      onClick={() => setAmount(value)}
+                    >
+                      RM{value}
+                    </button>
+                  ))}
+                </div>
+                <small>
+                  {t.limitNote} · {t.offlinePocket}: RM
+                  {pocketBalance.toFixed(0)}
+                </small>
+              </section>
               <button
-                className="method-card featured"
-                onClick={() => go("tap")}
+                className="method-card"
+                onClick={() => startPayment("tap")}
               >
                 <span className="method-icon">
-                  <Icon name="nfc" size={38} />
+                  <Icon name="nfc" size={26} />
                 </span>
                 <span>
                   <strong>{t.tapPhones}</strong>
                   <small>{t.tapRecommended}</small>
                 </span>
-                <Icon name="chevron" size={24} />
+                <Icon name="chevron" size={20} />
               </button>
               <button
                 className="method-card"
-                onClick={() => {
-                  setQrStep(0)
-                  go("qr")
-                }}
+                onClick={() => startPayment("qr")}
               >
                 <span className="method-icon">
-                  <Icon name="qr" size={36} />
+                  <Icon name="qr" size={26} />
                 </span>
                 <span>
                   <strong>{t.scanQr}</strong>
                   <small>{t.qrFallback}</small>
                 </span>
-                <Icon name="chevron" size={24} />
+                <Icon name="chevron" size={20} />
               </button>
-              <div className="no-pin-note">
-                <Icon name="shield" size={23} />
+              <div className="note">
+                <Icon name="shield" size={20} />
                 <p>
                   <strong>{t.noPin}</strong>
                   <span>{t.confirmOnly}</span>
                 </p>
-              </div>
-              <div className="limit-reminder">
-                <span>{t.paymentMax}</span>
-                <strong>RM50</strong>
               </div>
             </div>
           </>
@@ -994,125 +1329,281 @@ export default function App() {
 
         {screen === "tap" && (
           <>
-            {standardHeader(t.tapTitle, "method")}
+            {header(t.tapTitle, "method")}
             <div className="screen flow-screen centered">
               <p className="lead">{t.tapInstruction}</p>
-              <div className="tap-animation">
-                <div className="phone phone-buyer">
-                  <CuteAvatar kind="liza" size={60} />
-                  <i />
+              <div className="tap-visual" aria-hidden="true">
+                <div className="phone">
+                  <Avatar name={BUYER} />
                 </div>
                 <div className="nfc-waves">
                   <i />
                   <i />
                   <i />
                 </div>
-                <div className="phone phone-merchant">
-                  <CuteAvatar kind="merchant" size={60} />
-                  <i />
+                <div className="phone">
+                  <Avatar name={STALL} />
                 </div>
               </div>
               <p className="hold-text">
                 <span className="pulse-dot" />
                 {t.holdStill}
+                {tapTries > 1 && <> · {fill(t.attempt, { n: tapTries })}</>}
               </p>
               <section className="payment-review">
                 <span>{t.amountToPay}</span>
-                <strong>RM15.00</strong>
+                <strong>RM{amount}.00</strong>
                 <small>{t.toMerchant}</small>
-                <button
-                  className="voice-button"
-                  aria-label={t.voiceLabel}
-                  onClick={speakPayment}
-                >
-                  <Icon name="voice" size={24} />
+                <button className="voice-button" onClick={speakPayment}>
+                  <Icon name="voice" size={20} />
                   {t.voiceLabel}
                 </button>
               </section>
               <button className="main-button" onClick={() => go("paid")}>
-                {t.confirmPay}
-                <Icon name="check" size={22} />
-              </button>
-              <button className="demo-link" onClick={() => go("paid")}>
-                {t.tapDemo}
+                {fill(t.confirmPay, { a: amount })}
+                <Icon name="check" size={20} />
               </button>
             </div>
           </>
         )}
 
+        {screen === "tapfail" && (
+          <>
+            {header(undefined, "method")}
+            <StateScreen
+              tone="danger"
+              icon="alert"
+              title={t.tapFailTitle}
+              text={t.tapFailText}
+            >
+              <p className="hint">{t.tapFailHint}</p>
+              <button
+                className="main-button"
+                onClick={() => {
+                  setTapTries((n) => n + 1)
+                  go("tap")
+                }}
+              >
+                <Icon name="retry" size={20} />
+                {t.retry}
+              </button>
+              <button
+                className="secondary-button"
+                onClick={() => startPayment("qr")}
+              >
+                {t.useQr}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
         {screen === "qr" && (
           <>
-            {standardHeader(t.qrTitle, "method")}
+            {header(t.qrTitle, "method")}
             <div className="screen flow-screen centered">
               <div className="stepper">
                 {[t.qrStep1, t.qrStep2, t.qrStep3].map((label, index) => (
-                  <div className={index <= qrStep ? "active" : ""} key={label}>
+                  <div
+                    className={
+                      index < qrStep ? "done" : index === qrStep ? "active" : ""
+                    }
+                    key={label}
+                  >
                     <i>
-                      {index < qrStep ? (
-                        <Icon name="check" size={15} />
-                      ) : (
-                        index + 1
-                      )}
+                      {index < qrStep ? <Icon name="check" size={13} /> : index + 1}
                     </i>
                     <span>{label}</span>
                   </div>
                 ))}
               </div>
               <section className="qr-panel">
-                <span className="qr-label">
-                  {qrStep === 2 ? t.receiptQr : t.merchantQr}
-                </span>
-                <QrCode />
-                <h2>{qrStep === 2 ? t.merchantScan : t.scanMerchant}</h2>
-                {qrStep === 2 && (
-                  <p className="signed-note">
-                    <Icon name="shield" size={20} />
-                    {t.signedReceipt}
+                {qrStep === 1 ? (
+                  <>
+                    <h2>{t.qrConfirmHeading}</h2>
+                    <strong className="qr-amount">RM{amount}.00</strong>
+                    <small>{t.toMerchant}</small>
+                    <button className="voice-button" onClick={speakPayment}>
+                      <Icon name="voice" size={20} />
+                      {t.voiceLabel}
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <span className="qr-label">
+                      {qrStep === 2 ? t.receiptQr : t.merchantQr}
+                    </span>
+                    <QrCode />
+                    <h2>
+                      {qrStep === 2 ? t.qrReceiptHeading : t.qrScanHeading}
+                    </h2>
+                    {qrStep === 2 && (
+                      <p className="signed-note">
+                        <Icon name="shield" size={18} />
+                        {t.signedReceipt}
+                      </p>
+                    )}
+                  </>
+                )}
+                {qrStep < 2 && (
+                  <p className={`qr-timer ${qrLeft <= 20 ? "low" : ""}`}>
+                    <Icon name="pending" size={16} />
+                    {fill(t.qrValid, { t: mm(qrLeft) })}
                   </p>
                 )}
               </section>
               {qrStep === 0 && (
                 <button className="main-button" onClick={() => setQrStep(1)}>
                   {t.continueScan}
-                  <Icon name="arrow" size={22} />
+                  <Icon name="arrow" size={20} />
                 </button>
               )}
               {qrStep === 1 && (
                 <button className="main-button" onClick={() => setQrStep(2)}>
-                  {t.confirmQr}
-                  <Icon name="check" size={22} />
+                  {fill(t.confirmQr, { a: amount })}
+                  <Icon name="check" size={20} />
                 </button>
               )}
               {qrStep === 2 && (
                 <button className="main-button" onClick={() => go("paid")}>
                   {t.completeQr}
-                  <Icon name="check" size={22} />
+                  <Icon name="check" size={20} />
                 </button>
               )}
             </div>
           </>
         )}
 
+        {screen === "qrexpired" && (
+          <>
+            {header(undefined, "method")}
+            <StateScreen
+              tone="warn"
+              icon="pending"
+              title={t.qrExpiredTitle}
+              text={t.qrExpiredText}
+            >
+              <button
+                className="main-button"
+                onClick={() => startPayment("qr")}
+              >
+                <Icon name="retry" size={20} />
+                {t.retry}
+              </button>
+              <button
+                className="secondary-button"
+                onClick={() => startPayment("tap")}
+              >
+                {t.useTap}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
+        {screen === "limit" && (
+          <>
+            {header(undefined, "method")}
+            <StateScreen
+              tone="warn"
+              icon="alert"
+              title={t.limitTitle}
+              text={fill(t.limitText, { a: amount })}
+            >
+              <div className="option-list">
+                <button
+                  onClick={() => {
+                    setAmount(OFFLINE_LIMIT)
+                    go("method")
+                  }}
+                >
+                  <span className="method-icon">
+                    <Icon name="cash" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.limitOpt1}</strong>
+                    <small>
+                      {fill(t.limitOpt1Text, { r: amount - OFFLINE_LIMIT })}
+                    </small>
+                  </span>
+                </button>
+                <button onClick={() => go("home")}>
+                  <span className="method-icon">
+                    <Icon name="signal" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.limitOpt2}</strong>
+                    <small>{t.limitOpt2Text}</small>
+                  </span>
+                </button>
+              </div>
+              <button
+                className="secondary-button"
+                onClick={() => {
+                  setAmount(15)
+                  go("method")
+                }}
+              >
+                {t.changeAmount}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
+        {screen === "lowbalance" && (
+          <>
+            {header(undefined, "method")}
+            <StateScreen
+              tone="warn"
+              icon="wallet"
+              title={t.lowTitle}
+              text={fill(t.lowText, { a: amount, b: pocketBalance })}
+            >
+              <div className="option-list">
+                <button onClick={() => go("topup")}>
+                  <span className="method-icon">
+                    <Icon name="plus" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.lowOpt1}</strong>
+                    <small>{t.lowOpt1Text}</small>
+                  </span>
+                </button>
+                <button
+                  onClick={() => {
+                    setAmount(Math.max(pocketBalance, 1))
+                    go("method")
+                  }}
+                >
+                  <span className="method-icon">
+                    <Icon name="cash" size={22} />
+                  </span>
+                  <span>
+                    <strong>{fill(t.lowOpt2, { b: pocketBalance })}</strong>
+                    <small>{t.lowOpt2Text}</small>
+                  </span>
+                </button>
+              </div>
+              <button
+                className="secondary-button"
+                onClick={() => go("method")}
+              >
+                {t.changeAmount}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
         {screen === "paid" && (
           <>
-            {standardHeader(undefined, "home")}
+            {header(undefined, "home")}
             <div className="screen success-screen">
-              <div className="receipt-motif">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-              </div>
               <span className="success-icon large">
-                <Icon name="check" size={48} />
+                <Icon name="check" size={40} />
               </span>
-              <p className="success-kicker">{t.signedReceipt}</p>
               <h1>{t.paid}</h1>
-              <strong className="hero-amount">RM15.00</strong>
-              <p className="merchant-name">Tamu Segar</p>
-              <div className="pending-status">
-                <Icon name="pending" size={24} />
+              <strong className="hero-amount">RM{amount}.00</strong>
+              <p className="merchant-name">{STALL}</p>
+              <div className="banner warn left">
+                <Icon name="pending" size={20} />
                 <span>
                   <strong>{t.paidMessage}</strong>
                   <small>{t.paidLikeCash}</small>
@@ -1121,16 +1612,15 @@ export default function App() {
               <div className="receipt-line">
                 <span>{t.receiptNumber}</span>
                 <button
-                  className="voice-button icon-only"
+                  className="icon-button"
                   aria-label={t.voiceLabel}
                   onClick={speakPayment}
                 >
-                  <Icon name="voice" size={25} />
+                  <Icon name="voice" size={20} />
                 </button>
               </div>
-              <button className="main-button" onClick={() => go("received")}>
-                {t.showMerchant}
-                <Icon name="arrow" size={22} />
+              <button className="main-button" onClick={() => go("home")}>
+                {t.done}
               </button>
               <button
                 className="secondary-button"
@@ -1144,32 +1634,25 @@ export default function App() {
 
         {screen === "received" && (
           <>
-            {standardHeader(undefined, "paid")}
-            <div className="screen success-screen merchant-success">
-              <span className="role-pill">
-                <Icon name="merchant" size={20} />
-                {t.navMerchant}
-              </span>
+            {header(undefined, "merchant")}
+            <div className="screen success-screen">
               <span className="success-icon large">
-                <Icon name="check" size={48} />
+                <Icon name="check" size={40} />
               </span>
               <h1>{t.received}</h1>
-              <strong className="hero-amount">RM15.00</strong>
-              <p className="merchant-name">Mak Liza</p>
-              <div className="pending-status gold">
-                <Icon name="pending" size={24} />
+              <strong className="hero-amount">RM{amount}.00</strong>
+              <p className="merchant-name">
+                {fill(t.receivedMessage, { a: amount, name: BUYER })}
+              </p>
+              <div className="banner warn left">
+                <Icon name="pending" size={20} />
                 <span>
-                  <strong>{t.receivedMessage}</strong>
-                  <small>{t.pendingUntilSync}</small>
+                  <strong>{t.pendingUntilSync}</strong>
+                  <small>{t.merchantReceipt}</small>
                 </span>
               </div>
-              <p className="signed-receipt-line">
-                <Icon name="receipt" size={23} />
-                {t.merchantReceipt}
-              </p>
               <button className="main-button" onClick={() => go("merchant")}>
-                {t.merchantSummary}
-                <Icon name="arrow" size={22} />
+                {t.done}
               </button>
               <button
                 className="secondary-button"
@@ -1183,140 +1666,176 @@ export default function App() {
 
         {screen === "pending" && (
           <>
-            <Header
-              title={t.pendingTitle}
-              onBack={() => go("home")}
-              language={language}
-              setLanguageOpen={() => setLanguageOpen(true)}
-              online={online}
-            />
+            {header(t.navPending)}
             <div className="screen flow-screen">
-              <p className="lead">{t.pendingIntro}</p>
+              <p className="lead">
+                {role === "merchant" ? t.pendingIntroSeller : t.pendingIntro}
+              </p>
+              {paused && (
+                <div className="banner danger">
+                  <Icon name="alert" size={20} />
+                  <span>{t.pausedBanner}</span>
+                </div>
+              )}
               <section className="sync-control">
                 <span className="sync-control__icon">
-                  <Icon name={online ? "signal" : "sync"} size={25} />
+                  <Icon name={online ? "signal" : "pending"} size={20} />
                 </span>
                 <span>
-                  <strong>{t.signalSimulation}</strong>
-                  <small>{syncing ? t.syncing : t.signalHint}</small>
+                  <strong>{online ? t.statusOnline : t.statusOffline}</strong>
+                  <small>
+                    {syncing
+                      ? t.syncing
+                      : online
+                        ? t.statusOnlineHint
+                        : t.statusOfflineHint}
+                  </small>
                 </span>
                 <button
-                  className={`switch ${online ? "on" : ""}`}
-                  onClick={runSync}
-                  disabled={syncing}
+                  className="small-button"
+                  onClick={() => runSync()}
+                  disabled={!online || syncing || settled}
                 >
-                  <i />
+                  {t.confirmNow}
                 </button>
               </section>
-              <p className="date-heading">{t.today}</p>
-              <div className="payment-list">
-                <article>
-                  <span className="illustrated-avatar">
-                    <CuteAvatar kind="merchant" size={48} />
-                  </span>
-                  <div>
-                    <strong>Tamu Segar</strong>
-                    <small>
-                      10:42 · {t.syncWithin} <b>{t.days3}</b>
-                    </small>
+              {settled ? (
+                <div className="empty-state">
+                  <Icon name="check" size={28} />
+                  <p>{t.emptyPending}</p>
+                </div>
+              ) : (
+                <>
+                  <p className="date-heading">{t.today}</p>
+                  <div className="payment-list">
+                    {pendingItems.map(renderItem)}
                   </div>
-                  <strong>− RM15</strong>
-                  <i className="pending-dot" />
-                </article>
-                <article>
-                  <span className="illustrated-avatar">
-                    <CuteAvatar kind="rahim" size={48} />
-                  </span>
-                  <div>
-                    <strong>Abang Rahim</strong>
-                    <small>
-                      08:15 · {t.syncWithin} <b>{t.days3}</b>
-                    </small>
+                  <p className="date-heading">{t.yesterday}</p>
+                  <div className="payment-list">
+                    {yesterdayItems.map(renderItem)}
                   </div>
-                  <strong>− RM12</strong>
-                  <i className="pending-dot" />
-                </article>
-              </div>
-              <p className="date-heading">{t.yesterday}</p>
-              <div className="payment-list">
-                <article>
-                  <span className="avatar-gold">
-                    <Icon name="boat" size={23} />
-                  </span>
-                  <div>
-                    <strong>Bot Ekspres Kapit</strong>
-                    <small>
-                      16:30 · {t.syncWithin} <b>{t.days2}</b>
-                    </small>
-                  </div>
-                  <strong>− RM20</strong>
-                  <i className="pending-dot urgent" />
-                </article>
-              </div>
+                </>
+              )}
               <div className="receipt-safe">
-                <Icon name="shield" size={24} />
+                <Icon name="shield" size={20} />
                 <span>{t.signedReceipt}</span>
               </div>
             </div>
-            <BottomNav screen={screen} go={go} t={t} />
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
 
         {screen === "sync" && (
           <>
-            <Header
-              language={language}
-              setLanguageOpen={() => setLanguageOpen(true)}
-              online={true}
-            />
-            <div className="screen success-screen sync-success">
-              <div className="signal-celebration">
-                <i />
-                <i />
-                <i />
-                <span className="mascot-celebration">
-                  <HornbillMascot size={118} />
-                </span>
-              </div>
+            {header(undefined, "home")}
+            <div className="screen success-screen">
+              <span className="success-icon large">
+                <Icon name="check" size={40} />
+              </span>
               <h1>{t.settled}</h1>
-              <p>{t.settledMessage}</p>
+              <p className="lead">{t.settledMessage}</p>
               <div className="settled-total">
-                <span>RM47.00</span>
+                <strong>RM47.00</strong>
                 <small>{t.pocketUpdated}</small>
               </div>
               <div className="settled-items">
-                <span>
-                  <Icon name="check" size={20} />
-                  Tamu Segar <strong>RM15</strong>
-                </span>
-                <span>
-                  <Icon name="check" size={20} />
-                  Abang Rahim <strong>RM12</strong>
-                </span>
-                <span>
-                  <Icon name="check" size={20} />
-                  Bot Ekspres Kapit <strong>RM20</strong>
-                </span>
+                {[
+                  [STALL, 15],
+                  [NEIGHBOUR, 12],
+                  [BOAT, 20],
+                ].map(([name, value]) => (
+                  <span key={name}>
+                    <Icon name="check" size={16} />
+                    {name} <strong>RM{value}</strong>
+                  </span>
+                ))}
               </div>
-              <button className="main-button" onClick={() => go("home")}>
+              <p className="hint">{t.dedupeNote}</p>
+              <button className="main-button" onClick={() => go(homeScreen)}>
                 {t.returnHome}
               </button>
             </div>
           </>
         )}
 
+        {screen === "syncfail" && (
+          <>
+            {header(undefined, "pending")}
+            <StateScreen
+              tone="danger"
+              icon="alert"
+              title={t.syncFailTitle}
+              text={fill(t.syncFailText, { n: confirmed, r: 3 - confirmed, a: waitingTotal })}
+            >
+              <ul className="safe-list">
+                <li>
+                  <Icon name="check" size={16} />
+                  {t.syncFailSafe0}
+                </li>
+                <li>
+                  <Icon name="check" size={16} />
+                  {t.syncFailSafe4}
+                </li>
+                <li>
+                  <Icon name="check" size={16} />
+                  {t.syncFailSafe1}
+                </li>
+                <li>
+                  <Icon name="check" size={16} />
+                  {t.syncFailSafe3}
+                </li>
+              </ul>
+              <p className="hint">
+                {fill(t.attempt, { n: syncTries })} · {t.retryHint}
+              </p>
+              <button
+                className="main-button"
+                onClick={retrySync}
+                disabled={syncing}
+              >
+                <Icon name="retry" size={20} />
+                {syncing ? t.syncing : t.retry}
+              </button>
+              <button className="secondary-button" onClick={() => go("help")}>
+                {t.contactHelp}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
+        {screen === "expired" && (
+          <>
+            {header(undefined, "pending")}
+            <StateScreen
+              tone="danger"
+              icon="pending"
+              title={t.expiredTitle}
+              text={t.expiredText}
+            >
+              <div className="banner ok left">
+                <Icon name="shield" size={20} />
+                <span>{t.expiredSafe}</span>
+              </div>
+              <button className="main-button" onClick={() => go("help")}>
+                {t.contactHelp}
+              </button>
+              <button
+                className="secondary-button"
+                onClick={() => go("pending")}
+              >
+                {t.viewPending}
+              </button>
+            </StateScreen>
+          </>
+        )}
+
         {screen === "merchant" && (
           <>
-            <Header
-              title={t.merchantSummary}
-              language={language}
-              setLanguageOpen={() => setLanguageOpen(true)}
-              online={online}
-            />
-            <div className="screen flow-screen merchant-screen">
+            {header(t.merchantSummary)}
+            <div className="screen flow-screen">
               <span className="role-pill">
-                <Icon name="merchant" size={20} />
-                {t.navMerchant}
+                <Icon name="merchant" size={16} />
+                {STALL}
               </span>
               <section className="merchant-total">
                 <span>{t.collectedToday}</span>
@@ -1325,13 +1844,13 @@ export default function App() {
               </section>
               <div className="summary-grid">
                 <article>
-                  <Icon name="pending" size={27} />
-                  <strong>RM47</strong>
+                  <Icon name="pending" size={22} />
+                  <strong>{settled ? "RM0" : "RM47"}</strong>
                   <span>{t.merchantPending}</span>
                 </article>
                 <article>
-                  <Icon name="check" size={27} />
-                  <strong>RM79</strong>
+                  <Icon name="check" size={22} />
+                  <strong>{settled ? "RM126" : "RM79"}</strong>
                   <span>{t.settled}</span>
                 </article>
               </div>
@@ -1352,30 +1871,58 @@ export default function App() {
                   <strong>RM72</strong>
                 </div>
               </section>
-              <button className="main-button" onClick={() => go("pending")}>
-                {t.viewPending}
-                <Icon name="chevron" size={22} />
+              <button className="main-button" onClick={() => go("receive")}>
+                <Icon name="qr" size={20} />
+                {t.receiveTitle}
               </button>
-              <button className="secondary-button" onClick={() => go("home")}>
-                {t.switchBuyer}
+              <button
+                className="secondary-button"
+                onClick={() => go("pending")}
+              >
+                {t.viewPending}
               </button>
             </div>
-            <BottomNav screen={screen} go={go} t={t} />
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
+          </>
+        )}
+
+        {screen === "receive" && (
+          <>
+            {header(t.receiveTitle, "merchant")}
+            <div className="screen flow-screen centered">
+              <p className="lead">{t.receiveIntro}</p>
+              <section className="amount-panel">
+                <span>{t.amountLabel}</span>
+                <strong>RM{sellAmount}</strong>
+                <div className="chips">
+                  {amountChips.map((value) => (
+                    <button
+                      className={sellAmount === value ? "selected" : ""}
+                      key={value}
+                      onClick={() => setSellAmount(value)}
+                    >
+                      RM{value}
+                    </button>
+                  ))}
+                </div>
+              </section>
+              <section className="qr-panel">
+                <span className="qr-label">{t.merchantQr}</span>
+                <QrCode />
+                <h2>{t.receiveQrHeading}</h2>
+              </section>
+              <p className="hold-text">
+                <span className="pulse-dot" />
+                {t.receiveWaiting}
+              </p>
+            </div>
           </>
         )}
 
         {screen === "help" && (
           <>
-            <Header
-              title={t.navHelp}
-              language={language}
-              setLanguageOpen={() => setLanguageOpen(true)}
-              online={online}
-            />
-            <div className="screen flow-screen help-screen">
-              <span className="help-illustration">
-                <HornbillMascot size={116} mood="help" />
-              </span>
+            {header(t.navHelp, "profile")}
+            <div className="screen flow-screen">
               <h1>{t.helpTitle}</h1>
               <p className="lead">{t.helpIntro}</p>
               <div className="recovery-steps">
@@ -1393,19 +1940,190 @@ export default function App() {
                   </article>
                 ))}
               </div>
-              <div className="safety-warning">
-                <Icon name="shield" size={23} />
-                {t.safetyNote}
+              <div className="note">
+                <Icon name="shield" size={20} />
+                <p>
+                  <span>{t.safetyNote}</span>
+                </p>
               </div>
               <button className="main-button">
-                <Icon name="signal" size={22} />
+                <Icon name="signal" size={20} />
                 {t.contactHelp}
               </button>
             </div>
-            <BottomNav screen={screen} go={go} t={t} />
+          </>
+        )}
+
+        {screen === "profile" && (
+          <>
+            {header(t.navProfile)}
+            <div className="screen flow-screen">
+              <section className="profile-card">
+                <Avatar name={role === "merchant" ? STALL : BUYER} />
+                <div>
+                  <strong>{role === "merchant" ? STALL : BUYER}</strong>
+                  <small>
+                    {role === "merchant" ? t.accountSeller : t.accountBuyer}
+                  </small>
+                </div>
+              </section>
+              <div className="option-list">
+                <button
+                  onClick={() => {
+                    const next: Role = role === "merchant" ? "buyer" : "merchant"
+                    setRole(next)
+                    go(next === "merchant" ? "merchant" : "home")
+                  }}
+                >
+                  <span className="method-icon">
+                    <Icon name={role === "merchant" ? "wallet" : "merchant"} size={22} />
+                  </span>
+                  <span>
+                    <strong>
+                      {role === "merchant" ? t.toBuyer : t.toSeller}
+                    </strong>
+                    <small>
+                      {role === "merchant" ? t.toBuyerHint : t.toSellerHint}
+                    </small>
+                  </span>
+                </button>
+                <button onClick={() => setLanguageOpen(true)}>
+                  <span className="method-icon">
+                    <Icon name="help" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.profileLanguage}</strong>
+                    <small>{t.language}</small>
+                  </span>
+                </button>
+                <button onClick={() => go("help")}>
+                  <span className="method-icon">
+                    <Icon name="help" size={22} />
+                  </span>
+                  <span>
+                    <strong>{t.profileHelp}</strong>
+                    <small>{t.profileHelpHint}</small>
+                  </span>
+                </button>
+              </div>
+            </div>
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
       </main>
+
+      <button className="demo-fab" onClick={() => setDemoOpen((open) => !open)}>
+        {t.demoTitle}
+      </button>
+      {demoOpen && (
+        <aside className="demo-panel">
+          <strong>{t.demoTitle}</strong>
+          <button
+            onClick={() =>
+              jump(() => {
+                setTapTries(1)
+                go("tapfail")
+              })
+            }
+          >
+            {t.demoTap}
+          </button>
+          <button onClick={() => jump(() => go("qrexpired"))}>
+            {t.demoQr}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setAmount(60)
+                go("limit")
+              })
+            }
+          >
+            {t.demoLimit}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setPocketBalance(10)
+                setAmount(15)
+                go("lowbalance")
+              })
+            }
+          >
+            {t.demoLow}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setSyncMode("fail")
+                setSyncTries(1)
+                setConfirmed(2)
+                setOnline(false)
+                go("syncfail")
+              })
+            }
+          >
+            {t.demoFail}
+          </button>
+          <button
+            onClick={() =>
+              jump(() => {
+                setSyncMode("expired")
+                setPaused(true)
+                go("expired")
+              })
+            }
+          >
+            {t.demoExpired}
+          </button>
+          <div className="segmented two" role="group" aria-label={t.demoInternet}>
+            <span>{t.demoInternet}</span>
+            <button
+              className={online ? "selected" : ""}
+              onClick={() => setOnline(true)}
+            >
+              {t.demoOn}
+            </button>
+            <button
+              className={!online ? "selected" : ""}
+              onClick={() => setOnline(false)}
+            >
+              {t.demoOff}
+            </button>
+          </div>
+          <button
+            onClick={() =>
+              jump(() => {
+                setRole("merchant")
+                go("received")
+              })
+            }
+          >
+            {t.demoReceived}
+          </button>
+          <div className="segmented" role="group" aria-label={t.demoNext}>
+            <span>{t.demoNext}</span>
+            {(
+              [
+                ["ok", t.demoOk],
+                ["fail", t.demoBad],
+                ["expired", t.demoExp],
+              ] as [SyncMode, string][]
+            ).map(([mode, label]) => (
+              <button
+                className={syncMode === mode ? "selected" : ""}
+                key={mode}
+                onClick={() => setSyncMode(mode)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <button className="reset" onClick={resetDemo}>
+            {t.demoReset}
+          </button>
+        </aside>
+      )}
 
       {languageOpen && (
         <div className="modal-layer" onMouseDown={() => setLanguageOpen(false)}>
@@ -1413,14 +2131,14 @@ export default function App() {
             className="language-sheet"
             onMouseDown={(event) => event.stopPropagation()}
           >
-            <div className="sheet-handle" />
             <div className="sheet-heading">
               <h2>{t.chooseLanguage}</h2>
               <button
                 className="round-button"
+                aria-label={t.back}
                 onClick={() => setLanguageOpen(false)}
               >
-                <Icon name="close" size={22} />
+                <Icon name="close" size={20} />
               </button>
             </div>
             {(["ms", "en"] as const).map((option) => (
@@ -1436,13 +2154,8 @@ export default function App() {
               >
                 <span>
                   <strong>{copy[option].language}</strong>
-                  <small>{option === "ms" ? "Malay" : "Bahasa Inggeris"}</small>
                 </span>
-                {language === option && (
-                  <i>
-                    <Icon name="check" size={18} />
-                  </i>
-                )}
+                {language === option && <Icon name="check" size={18} />}
               </button>
             ))}
             {["Iban", "Kadazandusun"].map((name) => (
