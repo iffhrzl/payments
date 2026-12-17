@@ -82,6 +82,8 @@ const ms = {
 
   navHome: "Utama",
   navPending: "Aktiviti",
+  navTopUp: "Tambah",
+  navPayout: "Pindah",
   navProfile: "Profil",
   accountSeller: "Akaun peniaga",
   toSeller: "Tukar ke akaun peniaga",
@@ -365,6 +367,8 @@ const en: Copy = {
 
   navHome: "Home",
   navPending: "Activity",
+  navTopUp: "Top up",
+  navPayout: "Payout",
   navProfile: "Profile",
   accountSeller: "Seller account",
   toSeller: "Switch to seller account",
@@ -892,6 +896,7 @@ function BottomNav({
     "receive",
     "paid",
   ]
+  const moneyTab: Screen = seller ? "payout" : "topup"
   return (
     <nav className="bottom-nav">
       <button
@@ -902,12 +907,11 @@ function BottomNav({
         <span>{t.navHome}</span>
       </button>
       <button
-        className={screen === "pending" ? "active" : ""}
-        onClick={() => go("pending")}
+        className={screen === moneyTab ? "active" : ""}
+        onClick={() => go(moneyTab)}
       >
-        <Icon name="receipt" size={22} />
-        <span>{t.navPending}</span>
-        {badge > 0 && <i className="nav-badge">{badge}</i>}
+        <Icon name={seller ? "cash" : "wallet"} size={22} />
+        <span>{seller ? t.navPayout : t.navTopUp}</span>
       </button>
       <button
         className={`pay-tab ${payScreens.includes(screen) ? "active" : ""}`}
@@ -917,6 +921,14 @@ function BottomNav({
           <Icon name={seller ? "qr" : "nfc"} size={24} />
         </span>
         <span>{seller ? t.receive : t.pay}</span>
+      </button>
+      <button
+        className={screen === "pending" ? "active" : ""}
+        onClick={() => go("pending")}
+      >
+        <Icon name="receipt" size={22} />
+        <span>{t.navPending}</span>
+        {badge > 0 && <i className="nav-badge">{badge}</i>}
       </button>
       <button
         className={screen === "profile" || screen === "help" ? "active" : ""}
@@ -1510,6 +1522,7 @@ export default function App() {
                 </>
               )}
             </div>
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
 
@@ -2315,6 +2328,7 @@ export default function App() {
                 </>
               )}
             </div>
+            <BottomNav screen={screen} go={go} t={t} badge={badge} role={role} />
           </>
         )}
 
