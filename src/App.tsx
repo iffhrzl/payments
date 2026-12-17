@@ -77,7 +77,6 @@ const ms = {
   navHome: "Utama",
   navPending: "Aktiviti",
   navProfile: "Profil",
-  accountBuyer: "Akaun pembeli",
   accountSeller: "Akaun peniaga",
   toSeller: "Tukar ke akaun peniaga",
   toSellerHint: "Terima bayaran untuk " + STALL,
@@ -342,7 +341,6 @@ const en: Copy = {
   navHome: "Home",
   navPending: "Activity",
   navProfile: "Profile",
-  accountBuyer: "Buyer account",
   accountSeller: "Seller account",
   toSeller: "Switch to seller account",
   toSellerHint: "Receive payments for " + STALL,
@@ -2308,9 +2306,9 @@ export default function App() {
               <section className="profile-head">
                 <Avatar name={role === "merchant" ? STALL : BUYER} />
                 <h1>{role === "merchant" ? STALL : BUYER}</h1>
-                <span className="role-badge">
-                  {role === "merchant" ? t.accountSeller : t.accountBuyer}
-                </span>
+                {role === "merchant" && (
+                  <span className="role-badge">{t.accountSeller}</span>
+                )}
               </section>
               <div className="option-list">
                 <button
