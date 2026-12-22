@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
-import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, readState, rm, shiftDate, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
-import type { Step } from "../ui"
+import { Alert, Button, Card, CheckList, Chip, CodeBoxes, DateFilter, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import type { DateRange, Step } from "../ui"
+import { inRange } from "../ui"
 import { Icon } from "../icons"
 import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
 import { FakeQr, newRef } from "./buyer"
@@ -321,6 +322,7 @@ export function Received() {
   const at = (date: string) => { const x = splitDate(date, app.lang); return `${x.day}, ${x.time}` }
   const who = sale.buyer.length <= 2 ? t("buyerMasked", { n: sale.buyer }) : sale.buyer
   const done = sale.status === "confirmed"
+  const [tab, setTab] = useState(0)
   const synced = shiftDate(sale.date, 52)
   const steps: Step[] = online
     ? [
@@ -340,15 +342,15 @@ export function Received() {
       title={t("paymentDetails")}
       actions={<Button type="secondary" icon="share">{t("shareReceipt")}</Button>}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
         <span className="t-c12 c-secondary">{t("youReceived")}</span>
         <span className="t-amount-lg c-primary">RM{rm(sale.amount)}</span>
         <span className="t-b14 c-secondary">{t("fromName", { name: who })}</span>
       </div>
-      <Card style={{ gap: 16 }}>
-        <span className="t-b14sb c-primary">{t("progress")}</span>
+      <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
         <Timeline steps={steps} />
-      </Card>
+      ) : (
       <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px", border: "1px solid var(--border-subtle)" }}>
         <Details
           tight
@@ -361,6 +363,7 @@ export function Received() {
           ]}
         />
       </div>
+      )}
     </Screen>
   )
 }
@@ -445,7 +448,8 @@ export function SellerActivity() {
   const [filter, setFilter] = useState(0)
   const s = useSales()
   const list = tab === 0 ? s.waiting : app.sales.list.filter((x) => x.status === "confirmed")
-  const shown = filter === 0 || filter === 1 ? list : []
+  const [range, setRange] = useState<DateRange>({ kind: "thisMonth" })
+  const shown = filter === 0 || filter === 1 ? list.filter((x) => inRange(range, parseDate(x.date))) : []
   const loading = useFirstLoad("sellerActivity", app.demo.online)
   if (loading)
     return (
@@ -460,7 +464,7 @@ export function SellerActivity() {
       <div className="h-scroll" style={{ gap: 8 }}>
         {[t("filterAll"), t("filterSales"), t("filterPayouts"), t("filterRefunds")].map((f, i) => <Chip key={i} grow={false} selected={filter === i} onClick={() => setFilter(i)}>{f}</Chip>)}
       </div>
-      <span className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>{t("thisMonth")}<Icon name="chevronDown" size={16} /></span>
+      <DateFilter value={range} onChange={setRange} />
       {shown.length ? (
         (["today", "yesterday", "older"] as const).map((day) => {
           const items = shown.filter((x) => x.day === day)

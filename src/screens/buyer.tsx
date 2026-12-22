@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, readState, rm, shiftDate, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
-import type { Step } from "../ui"
+import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, DateFilter, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import type { DateRange, Step } from "../ui"
+import { inRange } from "../ui"
 import { Icon } from "../icons"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
@@ -258,7 +259,9 @@ export function TopUp() {
   const [tab, setTab] = useState(Number(app.params.tab ?? 0))
   const room = Math.max(0, POCKET_MAX - app.pocket)
   const [pocketAmt, setPocketAmt] = useState(room >= 50 ? "50.00" : room.toFixed(2))
-  const [onlineAmt, setOnlineAmt] = useState(50)
+  const [onlineStr, setOnlineStr] = useState("50.00")
+  const onlineAmt = parseAmount(onlineStr)
+  const onlineErr = onlineStr && onlineAmt < 10 ? t("onlineMin") : onlineAmt > 1000 ? t("onlineMax") : ""
   const [via, setVia] = useState<"fpx" | "agent">("fpx")
   const off = !demo.online
   const a = parseAmount(pocketAmt)
@@ -326,10 +329,11 @@ export function TopUp() {
         <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("chooseAmount")}</span>
         {[[20, 50, 100], [150, 200, 250]].map((row, i) => (
           <div key={i} style={{ display: "flex", gap: 8 }}>
-            {row.map((v) => <Chip key={v} disabled={off} selected={!off && onlineAmt === v} onClick={() => setOnlineAmt(v)}>RM{v}</Chip>)}
+            {row.map((v) => <Chip key={v} disabled={off} selected={!off && onlineAmt === v} onClick={() => setOnlineStr(v.toFixed(2))}>RM{v}</Chip>)}
           </div>
         ))}
       </div>
+      <TextField label={t("orType")} prefix="RM" value={onlineStr} onChange={(v) => setOnlineStr(cleanAmount(v))} inputMode="numeric" disabled={off} error={onlineErr || undefined} helper={onlineErr ? undefined : t("onlineAmountHint")} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("payWith")}</span>
         <PaymentOption icon="fpx" whiteIcon title={t("onlineBanking")} description={t("onlineBankingText")} selected={!off && via === "fpx"} disabled={off} onClick={() => setVia("fpx")} />
@@ -358,13 +362,7 @@ export function TopUp() {
           <span className="t-b14 c-secondary">{t("total")}</span>
           <span className="t-amount c-primary">RM{rm(onlineAmt)}</span>
         </div>
-        <Button
-          disabled={off}
-          onClick={() => {
-            app.setBalance(app.balance + onlineAmt)
-            app.go("topupDoneOnline", { amount: onlineAmt, via, date: nowStamp().date })
-          }}
-        >
+        <Button disabled={off || !onlineAmt || !!onlineErr} onClick={() => app.go(via === "fpx" ? "topupBank" : "topupAgent", { amount: onlineAmt })}>
           {t("continue")}
         </Button>
       </>
@@ -820,21 +818,21 @@ export function Activity() {
   const { t, demo } = app
   const [tab, setTab] = useState(Number(app.params.tab ?? 0))
   const [filter, setFilter] = useState(0)
-  const [month, setMonth] = useState(0)
+  const [range, setRange] = useState<DateRange>({ kind: "thisMonth" })
   const waiting = app.txs.filter((x) => x.status !== "confirmed").map((x) => viewTx(app, x))
   const failed = waiting.some((x) => x.status === "failed")
   const kinds = [null, "payment", "topup", "refund"]
-  const history = month === 1 ? [] : app.txs.filter((x) => x.status === "confirmed" && (!kinds[filter] || x.kind === kinds[filter]))
+  const history = app.txs.filter((x) => x.status === "confirmed" && (!kinds[filter] || x.kind === kinds[filter]) && inRange(range, parseDate(x.date)))
   const loading = useFirstLoad("activity", demo.online)
   if (loading)
     return (
-      <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "24px 16px", gap: 16 }}>
+      <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "16px 16px 24px", gap: 16 }}>
         <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
         <ListSkeleton rows={4} />
       </Screen>
     )
   return (
-    <Screen title={t("activity")} nav="activity" contentStyle={{ padding: tab === 0 ? "24px 16px" : "12px 16px", gap: tab === 0 ? 16 : 12 }}>
+    <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "16px 16px 24px", gap: 16 }}>
       <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
         <>
@@ -851,10 +849,7 @@ export function Activity() {
           <div className="h-scroll" style={{ gap: 8 }}>
             {[t("filterAll"), t("filterPayments"), t("filterTopUps"), t("filterRefunds")].map((f, i) => <Chip key={i} grow={false} selected={filter === i} onClick={() => setFilter(i)}>{f}</Chip>)}
           </div>
-          <button type="button" onClick={() => setMonth(1 - month)} className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>
-            {month === 0 ? t("thisMonth") : t("lastMonth")}
-            <Icon name="chevronDown" size={16} color="var(--icon-secondary)" />
-          </button>
+          <DateFilter value={range} onChange={setRange} />
           {history.length === 0 && <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingHere")}</p>}
           {history.length > 0 && <DayGroups txs={history} history />}
         </>
@@ -899,6 +894,7 @@ export function PaymentDetails() {
   const { t } = app
   const tx = app.params.tx as Tx
   const isTopUp = tx.kind === "topup"
+  const [tab, setTab] = useState(0)
   const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
   const done = tx.status === "confirmed"
   const syncedAt = shiftDate(tx.date, 38)
@@ -932,15 +928,15 @@ export function PaymentDetails() {
         </>
       }
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
         <span className="t-c12 c-secondary">{isTopUp ? t("addedTo") : t("youPaid")}</span>
         <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
         <span className="t-b14 c-secondary">{isTopUp ? t("noInternetPocket") : t("toName", { name: tx.name })}</span>
       </div>
-      <Card style={{ gap: 16 }}>
-        <span className="t-b14sb c-primary">{t("progress")}</span>
+      <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
         <Timeline steps={steps} />
-      </Card>
+      ) : (
       <Receipt
         amount={tx.amount}
         rows={[
@@ -948,8 +944,10 @@ export function PaymentDetails() {
           [t("paidFrom"), isTopUp ? t("onlineBalance") : source(app, tx)],
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? t("noInternetPocket") : tx.name],
           [t("method"), methodLabel(app, tx.method)],
+          [t("dateTime"), at(tx.date)],
         ]}
       />
+      )}
     </Screen>
   )
 }
@@ -1046,6 +1044,100 @@ export function Syncing() {
           <TxRow key={x.id} name={x.name} meta={`${localWhen(app, x.when)} · ${methodLabel(app, x.method)}`} amount={`– RM${rm(x.amount)}`} status={i < step ? "confirmed" : "waiting"} statusLabel={i < step ? t("paid") : t("waitingToSync")} />
         ))}
       </List>
+    </Screen>
+  )
+}
+
+/* ---------- top up online: bank and agent ---------- */
+
+const BANKS = [["Maybank", "Maybank2u"], ["CIMB", "CIMB Clicks"], ["Public Bank", "PBe"], ["RHB", "RHB Now"], ["Hong Leong Bank", "HLB Connect"], ["Bank Islam", "GO by Bank Islam"], ["BSN", "myBSN"], ["AmBank", "AmOnline"]] as const
+
+export function TopupBank() {
+  const app = useApp()
+  const { t } = app
+  const amount = Number(app.params.amount ?? 50)
+  const [pick, setPick] = useState(0)
+  return (
+    <Screen back title={t("onlineBanking")} actions={<Button onClick={() => app.replace("topupRedirect", { amount, bank: BANKS[pick][1] })}>{t("payAmountBank", { a: rm(amount), bank: BANKS[pick][0] })}</Button>}>
+      <Heading title={t("chooseBank")} text={t("chooseBankText", { a: rm(amount) })} />
+      <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+        {BANKS.map(([b], i) => (
+          <button key={b} type="button" onClick={() => setPick(i)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: 0, borderBottom: i < BANKS.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
+            <span className="t-c12sb c-brand" style={{ width: 32, height: 32, borderRadius: 8, background: "var(--bg-brand-subtle)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{b.slice(0, 2).toUpperCase()}</span>
+            <span className="t-b14 c-primary" style={{ flex: 1 }}>{b}</span>
+            <span style={{ width: 20, height: 20, borderRadius: 10, border: pick === i ? "6px solid var(--action-primary)" : "2px solid var(--border-default)", flex: "none" }} />
+          </button>
+        ))}
+      </div>
+    </Screen>
+  )
+}
+
+export function TopupRedirect() {
+  const app = useApp()
+  const { t } = app
+  const amount = Number(app.params.amount ?? 50)
+  const bank = String(app.params.bank ?? "Maybank2u")
+  useEffect(() => {
+    const id = setTimeout(() => {
+      app.setBalance(Math.round((app.balance + amount) * 100) / 100)
+      app.replace("topupDoneOnline", { amount, via: "fpx", date: nowStamp().date })
+    }, 2600)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <Screen title={t("onlineBanking")}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, paddingTop: 80, textAlign: "center" }}>
+        <span className="spin" style={{ width: 48, height: 48, borderRadius: 24, border: "4px solid var(--bg-brand-subtle)", borderTopColor: "var(--action-primary)" }} />
+        <span className="t-h4 c-primary">{t("openingBank", { bank })}</span>
+        <span className="t-b14 c-secondary">{t("openingBankText")}</span>
+        <span className="t-amount c-primary">RM{rm(amount)}</span>
+      </div>
+      <Alert type="info" title={t("dontClose")}>{t("dontCloseText")}</Alert>
+    </Screen>
+  )
+}
+
+export function TopupAgent() {
+  const app = useApp()
+  const { t } = app
+  const amount = Number(app.params.amount ?? 50)
+  const [left, label] = useCountdown(30 * 60)
+  useEffect(() => {
+    const id = setTimeout(() => {
+      app.setBalance(Math.round((app.balance + amount) * 100) / 100)
+      app.replace("topupDoneOnline", { amount, via: "agent", date: nowStamp().date })
+    }, 9000)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <Screen back title={t("cashAgent")} actions={<><Button type="secondary">{t("findAgent")}</Button><Button type="tertiary" onClick={() => app.back()}>{t("cancelCode")}</Button></>}>
+      <Heading title={t("agentTitle")} text={t("agentText")} />
+      <Card style={{ alignItems: "center", gap: 8 }}>
+        <FakeQr size={160} seed={11} />
+        <span className="t-c12 c-secondary">{t("agentCode")}</span>
+        <span className="t-display c-primary" style={{ letterSpacing: 6, fontSize: 32, fontWeight: 700 }}>841 027</span>
+        <Tag status="waiting">{t("validFor", { t: left > 0 ? label : "0:00" })}</Tag>
+        <span className="t-c12 c-tertiary">{t("waitingAgent")}</span>
+      </Card>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <span className="t-b14 c-secondary">{t("cashToPay")}</span>
+        <span className="t-amount c-primary">RM{rm(amount)}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-c12sb c-secondary">{t("nearbyAgents")}</span>
+        <List>
+          {[[t("agent1"), t("agent1Meta")], [t("agent2"), t("agent2Meta")]].map(([a, b]) => (
+            <div key={a} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+              <IconTile icon="payout" iconSize={20} />
+              <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                <span className="t-b14sb c-primary">{a}</span>
+                <span className="t-c12 c-secondary">{b}</span>
+              </span>
+            </div>
+          ))}
+        </List>
+      </div>
     </Screen>
   )
 }

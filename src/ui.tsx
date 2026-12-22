@@ -4,7 +4,7 @@ import type { IconName } from "./icons"
 import { useEffect, useState } from "react"
 import { createPortal } from "react-dom"
 import type { Note } from "./store"
-import { loadedOnce } from "./store"
+import { TODAY, loadedOnce, useApp } from "./store"
 
 /* Components matching the BorneoLink design system in Figma. */
 
@@ -619,5 +619,115 @@ export function HomeSkeleton({ seller }: { seller?: boolean }) {
       <Skeleton w={140} h={18} style={{ marginTop: 8 }} />
       <ListSkeleton rows={2} heading={false} />
     </div>
+  )
+}
+
+/** Bottom sheet over the whole phone, with a title and any content */
+export function Sheet({ title, children, onClose }: { title: ReactNode; children: ReactNode; onClose: () => void }) {
+  const host = document.querySelector(".phone")
+  const el = (
+    <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgb(24 24 27 / 0.4)", display: "flex", alignItems: "flex-end" }}>
+      <div onClick={(e) => e.stopPropagation()} className="sheet" style={{ width: "100%", maxHeight: "90%", overflow: "auto", padding: "20px 16px 24px", borderRadius: "16px 16px 0 0", background: "var(--bg-surface)", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <h2 className="t-h4 c-primary" style={{ margin: 0 }}>{title}</h2>
+          <button type="button" aria-label="Close" onClick={onClose} style={{ display: "flex", background: "none", border: 0, padding: 4 }}><Icon name="close" size={20} color="var(--icon-secondary)" /></button>
+        </div>
+        {children}
+      </div>
+    </div>
+  )
+  return host ? createPortal(el, host) : el
+}
+
+export type DateRange = { kind: "thisMonth" | "lastWeek" | "last2" | "lastMonth" | "custom"; from?: Date; to?: Date }
+const DAY = 86400000
+export function rangeOf(r: DateRange): [Date, Date] {
+  const y = TODAY.getFullYear(), m = TODAY.getMonth()
+  if (r.kind === "lastWeek") return [new Date(TODAY.getTime() - 6 * DAY), TODAY]
+  if (r.kind === "last2") return [new Date(TODAY.getTime() - 13 * DAY), TODAY]
+  if (r.kind === "lastMonth") return [new Date(y, m - 1, 1), new Date(y, m, 0)]
+  if (r.kind === "custom" && r.from && r.to) return [r.from, r.to]
+  return [new Date(y, m, 1), new Date(y, m + 1, 0)]
+}
+export function inRange(r: DateRange, d: Date) {
+  const [a, b] = rangeOf(r)
+  return d.getTime() >= a.getTime() && d.getTime() <= b.getTime()
+}
+
+const MONTHS_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+const MONTHS_MS = ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"]
+
+function Calendar({ from, to, onPick }: { from?: Date; to?: Date; onPick: (d: Date) => void }) {
+  const app = useApp()
+  const [view, setView] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1))
+  const months = app.lang === "en" ? MONTHS_EN : MONTHS_MS
+  const first = (view.getDay() + 6) % 7
+  const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()
+  const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => new Date(view.getFullYear(), view.getMonth(), i + 1))]
+  const same = (a?: Date, b?: Date) => !!a && !!b && a.getTime() === b.getTime()
+  const atLast = view.getFullYear() === TODAY.getFullYear() && view.getMonth() === TODAY.getMonth()
+  const wk = app.lang === "en" ? ["M","T","W","T","F","S","S"] : ["I","S","R","K","J","S","A"]
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <button type="button" aria-label="Previous month" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} style={{ display: "flex", background: "none", border: 0, padding: 8 }}><Icon name="back" size={20} /></button>
+        <span className="t-b14sb c-primary">{months[view.getMonth()]} {view.getFullYear()}</span>
+        <button type="button" aria-label="Next month" disabled={atLast} onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))} style={{ display: "flex", background: "none", border: 0, padding: 8, opacity: atLast ? 0.3 : 1, transform: "scaleX(-1)" }}><Icon name="back" size={20} /></button>
+      </div>
+      <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 4 }}>
+        {wk.map((w, i) => <span key={i} className="t-c12 c-tertiary" style={{ textAlign: "center", padding: "4px 0" }}>{w}</span>)}
+        {cells.map((d, i) => {
+          if (!d) return <span key={i} />
+          const future = d.getTime() > TODAY.getTime()
+          const end = same(d, from) || same(d, to)
+          const mid = from && to && d > from && d < to
+          return (
+            <button key={i} type="button" disabled={future} onClick={() => onPick(d)} className={end ? "t-b14sb" : "t-b14"} style={{ height: 40, border: 0, borderRadius: end ? 20 : 0, background: end ? "var(--action-primary)" : mid ? "var(--bg-brand-subtle)" : "transparent", color: end ? "var(--text-on-brand)" : future ? "var(--text-disabled)" : "var(--text-primary)" }}>
+              {d.getDate()}
+            </button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
+/** "This month ⌄" button that opens the date range sheet, with a calendar for a custom range */
+export function DateFilter({ value, onChange }: { value: DateRange; onChange: (r: DateRange) => void }) {
+  const app = useApp()
+  const { t } = app
+  const [open, setOpen] = useState<"list" | "cal" | null>(null)
+  const [from, setFrom] = useState<Date | undefined>(value.from)
+  const [to, setTo] = useState<Date | undefined>(value.to)
+  const fmt = (d: Date) => `${d.getDate()} ${(app.lang === "en" ? MONTHS_EN : MONTHS_MS)[d.getMonth()].slice(0, 3)}`
+  const label = value.kind === "custom" && value.from && value.to ? `${fmt(value.from)} – ${fmt(value.to)}` : t(({ thisMonth: "thisMonth", lastWeek: "lastWeek", last2: "last2Weeks", lastMonth: "lastMonth", custom: "customRange" } as const)[value.kind])
+  const opts: [DateRange["kind"], string][] = [["lastWeek", t("lastWeek")], ["last2", t("last2Weeks")], ["thisMonth", t("thisMonth")], ["lastMonth", t("lastMonth")], ["custom", t("customRange")]]
+  const pick = (d: Date) => { if (!from || to) { setFrom(d); setTo(undefined) } else if (d < from) { setTo(from); setFrom(d) } else setTo(d) }
+  return (
+    <>
+      <button type="button" onClick={() => setOpen("list")} className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>
+        {label}
+        <Icon name="chevronDown" size={16} color="var(--icon-secondary)" />
+      </button>
+      {open === "list" && (
+        <Sheet title={t("dateRange")} onClose={() => setOpen(null)}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {opts.map(([k, l], i) => (
+              <button key={k} type="button" onClick={() => (k === "custom" ? setOpen("cal") : (onChange({ kind: k }), setOpen(null)))} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: 0, borderBottom: i < opts.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
+                <span className="t-b14 c-primary" style={{ flex: 1 }}>{l}</span>
+                {k === "custom" ? <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} /> : value.kind === k ? <Icon name="check" size={20} color="var(--icon-brand)" /> : null}
+              </button>
+            ))}
+          </div>
+        </Sheet>
+      )}
+      {open === "cal" && (
+        <Sheet title={t("chooseDates")} onClose={() => setOpen(null)}>
+          <span className="t-c12 c-secondary">{t("chooseDatesText")}</span>
+          <Calendar from={from} to={to} onPick={pick} />
+          <Button disabled={!from || !to} onClick={() => { onChange({ kind: "custom", from, to }); setOpen(null) }}>{t("apply")}{from && to ? ` · ${fmt(from)} – ${fmt(to)}` : ""}</Button>
+        </Sheet>
+      )}
+    </>
   )
 }
