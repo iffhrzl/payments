@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react"
-import { deletion, useApp } from "../store"
+import { deletion, shiftDate, splitDate, supportRequests, useApp } from "../store"
+import type { SupportRequest } from "../store"
+import type { StringKey } from "../strings"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Dialog, Link, Mark, PaymentOption, ProgressBar, Spacer, Steps, Tag, TextField } from "../ui"
+import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Dialog, Link, Mark, PaymentOption, ProgressBar, Spacer, Steps, Tag, TextField, Timeline } from "../ui"
+import type { Step } from "../ui"
 import { Icon } from "../icons"
 import type { IconName } from "../icons"
 
@@ -96,7 +99,11 @@ function BrandTop() {
   const app = useApp()
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+      <div style={{ display: "flex", justifyContent: "flex-end", gap: 20 }}>
+        <button type="button" onClick={() => app.go("support")} className="t-c12sb c-brand" style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: 0, padding: "8px 0" }}>
+          <Icon name="help" size={16} />
+          {app.t("help")}
+        </button>
         <button type="button" onClick={() => app.setLang(app.lang === "en" ? "ms" : "en")} className="t-c12sb c-brand" style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: 0, padding: "8px 0" }}>
           <Icon name="globe" size={16} />
           {app.t("langName")}
@@ -151,10 +158,6 @@ export function Login() {
             <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
               <span className="t-b14 c-secondary">{t("newHere")}</span>
               <Link onClick={() => app.go("signupPhone")}>{t("createAccount")}</Link>
-            </div>
-            <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
-              <span className="t-b14 c-secondary">{t("needHelp")}</span>
-              <Link onClick={() => app.go("support")}>{t("contactSupport")}</Link>
             </div>
             <Terms />
           </div>
@@ -535,17 +538,48 @@ const TOPICS = [
   ["topicOther", "topicOtherText", "help"],
 ] as const
 
+function RequestRow({ r, last }: { r: SupportRequest; last?: boolean }) {
+  const app = useApp()
+  const { t } = app
+  const d = splitDate(r.date, app.lang)
+  return (
+    <button type="button" onClick={() => app.go("supportRequest", { ref: r.ref })} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", background: "none", border: 0, borderBottom: last ? 0 : "1px solid var(--border-subtle)", textAlign: "left", width: "100%" }}>
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
+        <span className="t-b14sb c-primary">{t(r.topic as StringKey)}</span>
+        <span className="t-c12 c-secondary">{r.ref} · {d.day}</span>
+      </span>
+      <Tag status={r.status === "resolved" ? "confirmed" : "waiting"}>{r.status === "resolved" ? t("stResolved") : t("inProgress")}</Tag>
+      <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} />
+    </button>
+  )
+}
+
 export function Support() {
   const app = useApp()
   const { t } = app
+  const inApp = app.params.from === "profile"
   return (
     <Screen back title={t("contactSupport")}>
+      {inApp && supportRequests.length > 0 && (
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="t-c12sb c-secondary">{t("yourRequests")}</span>
+          <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+            {supportRequests.map((r, i) => <RequestRow key={r.ref} r={r} last={i === supportRequests.length - 1} />)}
+          </div>
+        </div>
+      )}
       <Heading title={t("supportTitle")} text={t("supportText")} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         {TOPICS.filter(([k]) => !(app.params.from === "profile" && k === "topicLogin")).map(([k, d, icon]) => (
           <PaymentOption key={k} icon={icon} title={t(k)} description={t(d)} onClick={() => app.go("supportForm", { topic: k, from: app.params.from })} />
         ))}
       </div>
+      {!inApp && (
+        <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
+          <span className="t-b14 c-secondary">{t("checkRequest")}</span>
+          <Link onClick={() => app.go("supportCheck")}>{t("checkStatusLink")}</Link>
+        </div>
+      )}
     </Screen>
   )
 }
@@ -560,7 +594,7 @@ export function SupportForm() {
   const [what, setWhat] = useState("")
   const ok = (inApp || id.replace(/\W/g, "").length >= 6) && phone.replace(/\D/g, "").length >= 9
   return (
-    <Screen back title={t("contactSupport")} actions={<Button disabled={!ok} onClick={() => app.replace("supportSent", { topic, from: app.params.from })}>{t("sendRequest")}</Button>}>
+    <Screen back title={t("contactSupport")} actions={<Button disabled={!ok} onClick={() => app.replace("supportSent", { topic, from: app.params.from, phone })}>{t("sendRequest")}</Button>}>
       <TextField label={t("topic")} value={t(topic)} readOnly />
       {!inApp && <TextField label={t("idNumber")} value={id} onChange={setId} placeholder="950612-13-5520" />}
       <TextField label={t("reachYou")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" placeholder="12-345 6789" helper={t("reachYouHint")} />
@@ -572,10 +606,17 @@ export function SupportForm() {
   )
 }
 
+let nextRef = 2041
 export function SupportSent() {
   const app = useApp()
   const { t } = app
   const lost = app.params.topic === "topicLost"
+  const inApp = app.params.from === "profile"
+  const [ref] = useState(() => {
+    const r = `BL-SUP-${nextRef++}`
+    supportRequests.unshift({ ref: r, topic: String(app.params.topic ?? "topicOther"), date: "23 Dec 2026, 12:32 AM", status: "checking", phone: String(app.params.phone ?? "12-345 6789") })
+    return r
+  })
   return (
     <Centered
       actions={
@@ -589,8 +630,55 @@ export function SupportSent() {
         <Mark />
         <Heading center size="h3" title={t("requestSent")} text={t("requestSentText")} />
       </div>
-      <Details rows={[[t("topic"), t((app.params.topic as (typeof TOPICS)[number][0]) ?? "topicOther")], [t("reference"), "BL-SUP-2041"]]} />
+      <Details rows={[[t("topic"), t((app.params.topic as (typeof TOPICS)[number][0]) ?? "topicOther")], [t("reference"), ref]]} />
+      <p className="t-c12 c-secondary" style={{ margin: 0, textAlign: "center" }}>{inApp ? t("trackInApp") : t("trackLoggedOut")}</p>
       <Alert type="info" title={t("whileWait")}>{lost ? t("whileWaitLost") : t("whileWaitOther")}</Alert>
     </Centered>
+  )
+}
+
+export function SupportCheck() {
+  const app = useApp()
+  const { t } = app
+  const [ref, setRef] = useState("")
+  const [phone, setPhone] = useState("")
+  const [err, setErr] = useState("")
+  const check = () => {
+    const r = supportRequests.find((x) => x.ref.toUpperCase() === ref.trim().toUpperCase())
+    if (!r) return setErr(t("refNotFound"))
+    app.go("supportRequest", { ref: r.ref })
+  }
+  return (
+    <Screen back title={t("checkTitle")} actions={<Button disabled={!ref || phone.replace(/\D/g, "").length < 9} onClick={check}>{t("checkStatus")}</Button>}>
+      <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("checkText")}</p>
+      <TextField label={t("reference")} value={ref} onChange={(v) => { setRef(v.toUpperCase()); setErr("") }} placeholder="BL-SUP-2041" error={err || undefined} autoFocus />
+      <TextField label={t("reachYou")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" placeholder="12-345 6789" />
+    </Screen>
+  )
+}
+
+export function SupportRequestScreen() {
+  const app = useApp()
+  const { t } = app
+  const r = supportRequests.find((x) => x.ref === app.params.ref) ?? supportRequests[0]
+  const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
+  const done = r.status === "resolved"
+  const steps: Step[] = [
+    { title: t("stReceived"), time: at(r.date), state: "done" },
+    done ? { title: t("stChecking"), time: at(shiftDate(r.date, 60 * 20)), state: "done" } : { title: t("stChecking"), note: t("stCheckingNote", { phone: r.phone.replace("-", " ") }), state: "current" },
+    done ? { title: t("stResolved"), time: at(shiftDate(r.date, 60 * 26)), note: r.topic === "topicPayment" ? t("resolvedNote") : undefined, state: "done" } : { title: t("stResolved"), state: "todo" },
+  ]
+  return (
+    <Screen back title={t("requestDetails")} actions={<Button type="secondary" icon="help">{t("callSupport")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-c12 c-secondary">{r.ref}</span>
+        <span className="t-h4 c-primary">{t(r.topic as StringKey)}</span>
+        <div><Tag status={done ? "confirmed" : "waiting"}>{done ? t("stResolved") : t("inProgress")}</Tag></div>
+      </div>
+      <Card style={{ gap: 16 }}>
+        <span className="t-b14sb c-primary">{t("progress")}</span>
+        <Timeline steps={steps} />
+      </Card>
+    </Screen>
   )
 }
