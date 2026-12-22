@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { OFFLINE_LIMIT, cleanAmount, parseAmount, rm, useApp } from "../store"
+import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, Steps, Tabs, Tag, TextField, TxRow } from "../ui"
@@ -256,7 +256,7 @@ export function Receive() {
     >
       <Segmented options={[{ label: t("iEnter") }, { label: t("buyerEnters") }]} active={mode} onChange={setMode} />
       {mode === 0 && (
-        <TextField label={t("amountToCollect")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} inputMode="decimal" autoFocus helper={t("buyerLimitHint")} error={a > OFFLINE_LIMIT && app.demo.buyerPays === "pocket" ? t("buyerLimitHint") : undefined} />
+        <TextField label={t("amountToCollect")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" autoFocus helper={t("buyerLimitHint")} error={a > OFFLINE_LIMIT && app.demo.buyerPays === "pocket" ? t("buyerLimitHint") : undefined} />
       )}
       <Alert type="info">{mode === 0 ? t("receiveInfo") : t("receiveInfoStatic")}</Alert>
     </Screen>

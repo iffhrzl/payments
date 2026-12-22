@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, parseAmount, rm, useApp } from "../store"
+import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, Tabs, Tag, TextField, TxRow } from "../ui"
@@ -233,7 +233,7 @@ export function TopUp() {
   const { t, demo } = app
   const [tab, setTab] = useState(Number(app.params.tab ?? 0))
   const room = Math.max(0, POCKET_MAX - app.pocket)
-  const [pocketAmt, setPocketAmt] = useState(room >= 50 ? "50.00" : rm(room))
+  const [pocketAmt, setPocketAmt] = useState(room >= 50 ? "50.00" : room.toFixed(2))
   const [onlineAmt, setOnlineAmt] = useState(50)
   const [via, setVia] = useState<"fpx" | "agent">("fpx")
   const off = !demo.online
@@ -269,7 +269,7 @@ export function TopUp() {
         <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("chooseAmount")}</span>
         <div style={{ display: "flex", gap: 8 }}>
           {[20, 50, 100].map((v) => (
-            <Chip key={v} disabled={off} faded={!off && v > room} selected={!off && a === v} onClick={() => setPocketAmt(rm(v))}>RM{rm(v)}</Chip>
+            <Chip key={v} disabled={off} faded={!off && v > room} selected={!off && a === v} onClick={() => setPocketAmt(v.toFixed(2))}>RM{rm(v)}</Chip>
           ))}
         </div>
       </div>
@@ -279,6 +279,7 @@ export function TopUp() {
         value={off ? "" : pocketAmt}
         placeholder="0.00"
         onChange={(v) => setPocketAmt(cleanAmount(v))}
+        onBlur={() => setPocketAmt(padAmount(pocketAmt))}
         inputMode="decimal"
         disabled={off}
         error={!off && pocketErr ? pocketErr : undefined}
@@ -486,9 +487,9 @@ export function PayAmount() {
       </div>
       {paused && <Alert type="warning" title={t("pocketPausedWarn")}>{t("pocketPausedWarnText")}</Alert>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} inputMode="decimal" error={err || undefined} autoFocus />
+        <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} autoFocus />
         <div style={{ display: "flex", gap: 8 }}>
-          {[15, 30, 50].map((v) => <Chip key={v} selected={a === v && !err} faded={v > cap} onClick={() => setValue(rm(v))}>RM{rm(v)}</Chip>)}
+          {[15, 30, 50].map((v) => <Chip key={v} selected={a === v && !err} faded={v > cap} onClick={() => setValue(v.toFixed(2))}>RM{rm(v)}</Chip>)}
         </div>
         {!err && <span className="t-c12 c-secondary">{cap < OFFLINE_LIMIT ? t("canPayUpTo", { a: rm(cap) }) : t("canPayUpToLimit")}</span>}
       </div>
@@ -674,7 +675,7 @@ export function PayConfirm() {
       <div style={{ padding: 16, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
         <span className="t-b14sb c-primary">Kedai Runcit Ah Seng</span>
       </div>
-      <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} inputMode="decimal" error={err || undefined} />
+      <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="t-c12sb c-secondary">{t("payFrom")}</span>
         <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("available", { a: rm(app.balance) })} selected={from === "online"} onClick={() => setFrom("online")} />

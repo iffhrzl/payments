@@ -99,12 +99,13 @@ export function rm(n: number) {
   return n.toLocaleString("en-MY", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 }
 export function parseAmount(s: string) {
-  const n = Number.parseFloat(s.replace(/,/g, ""))
+  const n = Number.parseFloat(s)
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
 }
 /** Keep only digits and one dot with up to 2 decimals */
 export function cleanAmount(s: string) {
-  const c = s.replace(/[^\d.]/g, "")
+  // Malay keypads often type a comma for the decimal point
+  const c = s.replace(/,/g, ".").replace(/[^\d.]/g, "")
   const [a, ...rest] = c.split(".")
   return rest.length ? `${a.slice(0, 5)}.${rest.join("").slice(0, 2)}` : a.slice(0, 5)
 }
@@ -118,3 +119,8 @@ export const INITIAL_TXS: Tx[] = [
   { id: "h3", kind: "payment", name: "Sayur Mak Ina", amount: 12, when: "16:05", day: "yesterday", method: "scan", from: "pocket", status: "confirmed", ref: "#BL-8233", date: "21 Dec 2026, 4:05 PM" },
   { id: "h4", kind: "payment", name: "Gerai Ikan Pak Ali", amount: 8, when: "15:20", day: "18 Dec", method: "tap", from: "pocket", status: "confirmed", ref: "#BL-8201", date: "18 Dec 2026, 3:20 PM" },
 ]
+
+/** Pad a typed amount to 2 decimals when the box loses focus, e.g. ".5" -> "0.50" */
+export function padAmount(s: string) {
+  return s.trim() === "" ? "" : parseAmount(s).toFixed(2)
+}

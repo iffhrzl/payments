@@ -102,10 +102,10 @@ export function Alert({ type = "info", title, children, onClick }: { type?: Aler
 
 export type FieldState = "default" | "focused" | "filled" | "error" | "disabled" | "readonly"
 export function TextField({
-  label, value, onChange, placeholder, prefix, helper, error, disabled, readOnly, trailing, inputMode, type = "text", onTrailing, autoFocus, maxLength,
+  label, value, onChange, placeholder, prefix, helper, error, disabled, readOnly, trailing, inputMode, type = "text", onTrailing, autoFocus, maxLength, onBlur,
 }: {
   label: ReactNode; value: string; onChange?: (v: string) => void; placeholder?: string; prefix?: string; helper?: ReactNode; error?: ReactNode
-  disabled?: boolean; readOnly?: boolean; trailing?: IconName; inputMode?: "decimal" | "numeric" | "tel" | "text"; type?: string; onTrailing?: () => void; autoFocus?: boolean; maxLength?: number
+  disabled?: boolean; readOnly?: boolean; trailing?: IconName; inputMode?: "decimal" | "numeric" | "tel" | "text"; type?: string; onTrailing?: () => void; autoFocus?: boolean; maxLength?: number; onBlur?: () => void
 }) {
   const bd = error ? "1.5px solid var(--border-danger)" : disabled ? "1px solid var(--border-subtle)" : readOnly ? "1px solid transparent" : "1px solid var(--border-default)"
   const bg = disabled ? "var(--bg-disabled)" : readOnly ? "var(--bg-subtle)" : "var(--bg-surface)"
@@ -131,6 +131,7 @@ export function TextField({
           type={type}
           autoFocus={autoFocus}
           maxLength={maxLength}
+          onBlur={onBlur}
           style={{ flex: 1, minWidth: 0, border: 0, outline: 0, background: "transparent", color: fg }}
         />
         {trailing && (
