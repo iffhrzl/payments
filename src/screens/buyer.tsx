@@ -17,8 +17,14 @@ const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 export function source(app: AppState, tx: Tx) {
   return tx.from === "pocket" ? app.t("noInternetPocket") : app.t("onlineBalance")
 }
-export function methodLabel(app: AppState, m: Tx["method"]) {
-  return m === "tap" ? app.t("tapPhones") : m === "scan" ? app.t("scanCode") : m === "duitnow" ? app.t("duitnowQr") : app.t("onlineBanking")
+export function methodLabel(app: AppState, m: Tx["method"], bank?: string) {
+  const t = app.t
+  if (m === "tap") return t("tapPhones")
+  if (m === "scan") return t("scanCode")
+  if (m === "duitnow") return t("duitnowQr")
+  if (m === "balance") return t("fromOnlineBalance")
+  if (m === "agent") return t("cashAgent")
+  return bank ? `${t("onlineBanking")} – ${bank}` : t("onlineBanking")
 }
 /** The demo "paused" state shows one payment that has waited 5 days */
 export function viewTx(app: AppState, tx: Tx): Tx {
@@ -45,7 +51,7 @@ function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean }) {
   return (
     <TxRow
       name={v.name}
-      meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method)}`}
+      meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`}
       amount={`${sign(v)}${rm(v.amount)}`}
       status={v.status}
       statusLabel={statusLabel(app, v)}
@@ -350,7 +356,7 @@ export function TopUp() {
           app.setPocket(Math.round((app.pocket + a) * 100) / 100)
           app.setBalance(Math.round((app.balance - a) * 100) / 100)
           const s = nowStamp()
-          app.setTxs((txs) => [{ id: `t${Date.now()}`, kind: "topup", name: t("topUpPocket"), amount: a, when: s.when.replace("Today, ", ""), day: "today", method: "online", from: "online", status: "confirmed", ref: "BL-TU-8302", date: s.date }, ...txs])
+          app.setTxs((txs) => [{ id: `t${Date.now()}`, kind: "topup", name: t("topUpPocket"), amount: a, when: s.when.replace("Today, ", ""), day: "today", method: "balance", from: "online", to: "pocket", status: "confirmed", ref: "BL-TU-8302", date: s.date }, ...txs])
           app.go("topupDonePocket", { amount: a, date: s.date })
         }}
       >
@@ -886,7 +892,7 @@ function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
             {g.items.map((x) => {
               const d = splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang)
               return (
-                <TxRow key={x.id} name={x.name} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
+                <TxRow key={x.id} name={x.name} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
               )
             })}
           </List>
@@ -901,14 +907,16 @@ export function PaymentDetails() {
   const { t } = app
   const tx = app.params.tx as Tx
   const isTopUp = tx.kind === "topup"
+  const toOnline = isTopUp && tx.to === "online"
+  const how = methodLabel(app, tx.method, tx.bank)
   const [tab, setTab] = useState(0)
   const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
   const done = tx.status === "confirmed"
   const syncedAt = shiftDate(tx.date, 38)
   const steps: Step[] = isTopUp
     ? [
-        { title: t("tlRequested"), time: at(tx.date), note: t("tlRequestedNote"), state: "done" },
-        { title: t("tlAddedPocket"), time: at(tx.date), state: "done" },
+        { title: t("tlRequested"), time: at(tx.date), note: toOnline ? how : t("tlRequestedNote"), state: "done" },
+        { title: toOnline ? t("tlAddedOnline") : t("tlAddedPocket"), time: at(tx.date), state: "done" },
       ]
     : tx.from === "online"
       ? [
@@ -938,7 +946,7 @@ export function PaymentDetails() {
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
         <span className="t-c12 c-secondary">{isTopUp ? t("addedTo") : t("youPaid")}</span>
         <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
-        <span className="t-b14 c-secondary">{isTopUp ? t("noInternetPocket") : t("toName", { name: tx.name })}</span>
+        <span className="t-b14 c-secondary">{isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : t("toName", { name: tx.name })}</span>
       </div>
       <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
@@ -948,9 +956,9 @@ export function PaymentDetails() {
         amount={tx.amount}
         rows={[
           [t("receiptNo"), tx.ref],
-          [t("paidFrom"), isTopUp ? t("onlineBalance") : source(app, tx)],
-          [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? t("noInternetPocket") : tx.name],
-          [t("method"), methodLabel(app, tx.method)],
+          [t("paidFrom"), toOnline ? (tx.method === "agent" ? t("cashAgent") : tx.bank || t("onlineBanking")) : isTopUp ? t("onlineBalance") : source(app, tx)],
+          [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
+          [t("method"), how],
           [t("dateTime"), at(tx.date)],
         ]}
       />
@@ -1107,7 +1115,9 @@ export function TopupRedirect() {
   useEffect(() => {
     const id = setTimeout(() => {
       app.setBalance(Math.round((app.balance + amount) * 100) / 100)
-      app.replace("topupDoneOnline", { amount, via: "fpx", bank: app.params.bankName, date: nowStamp().date })
+      const s = nowStamp()
+      app.setTxs((txs) => [{ id: `o${Date.now()}`, kind: "topup", name: t("topUpOnlineName"), amount, when: s.when.replace("Today, ", ""), day: "today", method: "fpx", bank: String(app.params.bankName ?? ""), from: "online", to: "online", status: "confirmed", ref: "BL-TU-8303", date: s.date }, ...txs])
+      app.replace("topupDoneOnline", { amount, via: "fpx", bank: app.params.bankName, date: s.date })
     }, 2600)
     return () => clearTimeout(id)
   }, [])
@@ -1132,7 +1142,9 @@ export function TopupAgent() {
   useEffect(() => {
     const id = setTimeout(() => {
       app.setBalance(Math.round((app.balance + amount) * 100) / 100)
-      app.replace("topupDoneOnline", { amount, via: "agent", date: nowStamp().date })
+      const s = nowStamp()
+      app.setTxs((txs) => [{ id: `o${Date.now()}`, kind: "topup", name: t("topUpOnlineName"), amount, when: s.when.replace("Today, ", ""), day: "today", method: "agent", from: "online", to: "online", status: "confirmed", ref: "BL-TU-8304", date: s.date }, ...txs])
+      app.replace("topupDoneOnline", { amount, via: "agent", date: s.date })
     }, 9000)
     return () => clearTimeout(id)
   }, [])

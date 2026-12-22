@@ -19,7 +19,7 @@ export type Route =
   | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
-export type Method = "tap" | "scan" | "duitnow" | "online"
+export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
 export type Tx = {
   id: string
   kind: "payment" | "topup" | "refund" | "sale" | "payout"
@@ -35,6 +35,10 @@ export type Tx = {
   ref: string
   date: string
   waitingDays?: number
+  /** Bank used for an online banking top-up, e.g. "CIMB" */
+  bank?: string
+  /** Where a top-up went */
+  to?: "pocket" | "online"
 }
 
 export type Demo = {
@@ -120,8 +124,9 @@ export const INITIAL_TXS: Tx[] = [
   { id: "w2", kind: "payment", name: "Abang Rahim", amount: 12, when: "Yesterday, 4:05 PM", day: "yesterday", method: "scan", from: "pocket", status: "waiting", ref: "#BL-8236", date: "21 Dec 2026, 4:05 PM" },
   { id: "w3", kind: "payment", name: "Bot Ekspres Kapit", amount: 20, when: "Yesterday, 7:40 AM", day: "yesterday", method: "tap", from: "pocket", status: "waiting", ref: "#BL-8229", date: "21 Dec 2026, 7:40 AM" },
   { id: "h1", kind: "payment", name: "Kedai Kopi Lim", amount: 6.5, when: "10:12", day: "today", method: "tap", from: "pocket", status: "confirmed", ref: "#BL-8240", date: "22 Dec 2026, 10:12 AM" },
-  { id: "h2", kind: "topup", name: "Top up pocket", amount: 50, when: "09:30", day: "today", method: "online", from: "online", status: "confirmed", ref: "BL-TU-8302", date: "22 Dec 2026, 9:30 AM" },
+  { id: "h2", kind: "topup", name: "Top up pocket", amount: 50, when: "09:30", day: "today", method: "balance", from: "online", to: "pocket", status: "confirmed", ref: "BL-TU-8302", date: "22 Dec 2026, 9:30 AM" },
   { id: "h3", kind: "payment", name: "Sayur Mak Ina", amount: 12, when: "16:05", day: "yesterday", method: "scan", from: "pocket", status: "confirmed", ref: "#BL-8233", date: "21 Dec 2026, 4:05 PM" },
+  { id: "h5", kind: "topup", name: "Top up online balance", amount: 100, when: "09:05", day: "18 Dec", method: "fpx", bank: "CIMB", from: "online", to: "online", status: "confirmed", ref: "BL-TU-8288", date: "18 Dec 2026, 9:05 AM" },
   { id: "h4", kind: "payment", name: "Gerai Ikan Pak Ali", amount: 8, when: "15:20", day: "18 Dec", method: "tap", from: "pocket", status: "confirmed", ref: "#BL-8201", date: "18 Dec 2026, 3:20 PM" },
 ]
 
