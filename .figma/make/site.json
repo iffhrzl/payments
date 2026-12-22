@@ -1,4 +1,5 @@
 {
+  "title": "BorneoLink \u00b7 Pay with or without signal",
   "description": "A rural East Malaysia payment companion that keeps transactions moving offline, unifies state wallets and bills, and helps communities access nearby cash services.",
   "robots": {
     "index": false
@@ -6,5 +7,8 @@
   "accessibility": {
     "addBypassLinks": false,
     "ignoreReducedMotion": false
+  },
+  "icons": {
+    "icon": "/img/logo.png"
   }
 }
