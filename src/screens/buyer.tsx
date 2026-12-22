@@ -396,7 +396,7 @@ export function TopUpDone({ online }: { online?: boolean }) {
             [t("dateTime"), String(app.params.date ?? "21 Dec 2026, 10:42 AM")],
             [t("amount"), `RM${rm(amount)}`],
             ...(online
-              ? ([[t("paidWith"), app.params.via === "agent" ? t("cashAgent") : t("onlineBanking")], [t("addedTo"), t("onlineBalance")], [t("balanceNow"), <span className="t-amount c-brand">RM{rm(app.balance)}</span>]] as [ReactNode, ReactNode][])
+              ? ([[t("paidWith"), app.params.via === "agent" ? t("cashAgent") : app.params.bank ? `${t("onlineBanking")} – ${app.params.bank}` : t("onlineBanking")], [t("addedTo"), t("onlineBalance")], [t("balanceNow"), <span className="t-amount c-brand">RM{rm(app.balance)}</span>]] as [ReactNode, ReactNode][])
               : ([[t("from"), t("onlineBalance")], [t("addedTo"), t("noInternetPocket")], [t("pocketNow"), <span className="t-amount c-brand">RM{rm(app.pocket)}</span>]] as [ReactNode, ReactNode][])),
           ]}
         />
@@ -509,7 +509,7 @@ export function PayAmount() {
       </div>
       {paused && <Alert type="warning" title={t("pocketPausedWarn")}>{t("pocketPausedWarnText")}</Alert>}
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} autoFocus />
+        <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="numeric" error={err || undefined} autoFocus />
         <div style={{ display: "flex", gap: 8 }}>
           {[15, 30, 50].map((v) => <Chip key={v} selected={a === v && !err} faded={v > cap} onClick={() => setValue(v.toFixed(2))}>RM{rm(v)}</Chip>)}
         </div>
@@ -694,10 +694,17 @@ export function PayConfirm() {
         </>
       }
     >
-      <div style={{ padding: 16, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-        <span className="t-b14sb c-primary">Kedai Runcit Ah Seng</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("transferTo")}</span>
+        <div aria-disabled="true" style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 8, background: "var(--bg-disabled)", border: "1px solid var(--border-subtle)" }}>
+          <span className="t-b14sb c-on-brand" style={{ width: 40, height: 40, borderRadius: 8, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>KR</span>
+          <span style={{ display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
+            <span className="t-b14sb c-primary">Kedai Runcit Ah Seng</span>
+            <span className="t-c12 c-secondary">{t("scannedDuitNow")}</span>
+          </span>
+        </div>
       </div>
-      <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} />
+      <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="numeric" error={err || undefined} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="t-c12sb c-secondary">{t("payFrom")}</span>
         <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("available", { a: rm(app.balance) })} selected={from === "online"} onClick={() => setFrom("online")} />
@@ -1050,7 +1057,26 @@ export function Syncing() {
 
 /* ---------- top up online: bank and agent ---------- */
 
-const BANKS = [["Maybank", "Maybank2u"], ["CIMB", "CIMB Clicks"], ["Public Bank", "PBe"], ["RHB", "RHB Now"], ["Hong Leong Bank", "HLB Connect"], ["Bank Islam", "GO by Bank Islam"], ["BSN", "myBSN"], ["AmBank", "AmOnline"]] as const
+/** Bank tiles use each bank's colours. Drop a real logo at public/img/banks/<id>.png and it shows instead. */
+const BANKS = [
+  { id: "maybank", name: "Maybank", app: "Maybank2u", bg: "#FFC72C", fg: "#000000", mark: "M" },
+  { id: "cimb", name: "CIMB", app: "CIMB Clicks", bg: "#EC1C24", fg: "#FFFFFF", mark: "C" },
+  { id: "publicbank", name: "Public Bank", app: "PBe", bg: "#D71920", fg: "#FFFFFF", mark: "PB" },
+  { id: "rhb", name: "RHB", app: "RHB Now", bg: "#0067B1", fg: "#FFFFFF", mark: "RHB" },
+  { id: "hongleong", name: "Hong Leong Bank", app: "HLB Connect", bg: "#00205B", fg: "#FFFFFF", mark: "HL" },
+  { id: "bankislam", name: "Bank Islam", app: "GO by Bank Islam", bg: "#8B1E41", fg: "#FFFFFF", mark: "BI" },
+  { id: "bsn", name: "BSN", app: "myBSN", bg: "#0072BC", fg: "#FFFFFF", mark: "BSN" },
+  { id: "ambank", name: "AmBank", app: "AmOnline", bg: "#E21836", fg: "#FFDD00", mark: "Am" },
+] as const
+
+function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
+  const [img, setImg] = useState(true)
+  return img ? (
+    <img src={`${import.meta.env.BASE_URL}img/banks/${b.id}.png`} alt="" onError={() => setImg(false)} style={{ width: 32, height: 32, borderRadius: 8, objectFit: "contain", flex: "none" }} />
+  ) : (
+    <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 8, background: b.bg, color: b.fg, fontSize: b.mark.length > 2 ? 9 : 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flex: "none", letterSpacing: -0.2 }}>{b.mark}</span>
+  )
+}
 
 export function TopupBank() {
   const app = useApp()
@@ -1058,13 +1084,13 @@ export function TopupBank() {
   const amount = Number(app.params.amount ?? 50)
   const [pick, setPick] = useState(0)
   return (
-    <Screen back title={t("onlineBanking")} actions={<Button onClick={() => app.replace("topupRedirect", { amount, bank: BANKS[pick][1] })}>{t("payAmountBank", { a: rm(amount), bank: BANKS[pick][0] })}</Button>}>
+    <Screen back title={t("onlineBanking")} actions={<Button onClick={() => app.replace("topupRedirect", { amount, bank: BANKS[pick].app, bankName: BANKS[pick].name })}>{t("payAmountBank", { a: rm(amount), bank: BANKS[pick].name })}</Button>}>
       <Heading title={t("chooseBank")} text={t("chooseBankText", { a: rm(amount) })} />
       <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-        {BANKS.map(([b], i) => (
-          <button key={b} type="button" onClick={() => setPick(i)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: 0, borderBottom: i < BANKS.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
-            <span className="t-c12sb c-brand" style={{ width: 32, height: 32, borderRadius: 8, background: "var(--bg-brand-subtle)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{b.slice(0, 2).toUpperCase()}</span>
-            <span className="t-b14 c-primary" style={{ flex: 1 }}>{b}</span>
+        {BANKS.map((b, i) => (
+          <button key={b.id} type="button" onClick={() => setPick(i)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: 0, borderBottom: i < BANKS.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
+            <BankLogo b={b} />
+            <span className="t-b14 c-primary" style={{ flex: 1 }}>{b.name}</span>
             <span style={{ width: 20, height: 20, borderRadius: 10, border: pick === i ? "6px solid var(--action-primary)" : "2px solid var(--border-default)", flex: "none" }} />
           </button>
         ))}
@@ -1081,7 +1107,7 @@ export function TopupRedirect() {
   useEffect(() => {
     const id = setTimeout(() => {
       app.setBalance(Math.round((app.balance + amount) * 100) / 100)
-      app.replace("topupDoneOnline", { amount, via: "fpx", date: nowStamp().date })
+      app.replace("topupDoneOnline", { amount, via: "fpx", bank: app.params.bankName, date: nowStamp().date })
     }, 2600)
     return () => clearTimeout(id)
   }, [])
