@@ -647,6 +647,7 @@ const S = {
   agent2: ["Pos Malaysia Kapit", "Pos Malaysia Kapit"],
   agent2Meta: ["1.2 km away · Open until 5 PM", "1.2 km dari sini · Buka sehingga 5 ptg"],
   waitingAgent: ["Waiting for the agent to scan…", "Menunggu ejen mengimbas…"],
+  findAgent: ["Find another agent", "Cari ejen lain"],
   cancelCode: ["Cancel this code", "Batalkan kod ini"],
   // date filter
   dateRange: ["Show payments from", "Tunjuk bayaran dari"],

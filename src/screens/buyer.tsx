@@ -1108,11 +1108,12 @@ export function TopupAgent() {
     return () => clearTimeout(id)
   }, [])
   return (
-    <Screen back title={t("cashAgent")} actions={<Button type="tertiary" onClick={() => app.back()}>{t("cancelCode")}</Button>}>
+    <Screen back title={t("cashAgent")} actions={<><Button type="secondary">{t("findAgent")}</Button><Button type="tertiary" onClick={() => app.back()}>{t("cancelCode")}</Button></>}>
       <Heading title={t("agentTitle")} text={t("agentText")} />
       <Card style={{ alignItems: "center", gap: 8 }}>
+        <FakeQr size={160} seed={11} />
         <span className="t-c12 c-secondary">{t("agentCode")}</span>
-        <span className="t-display c-primary" style={{ letterSpacing: 6, fontSize: 36, fontWeight: 700 }}>482 913</span>
+        <span className="t-display c-primary" style={{ letterSpacing: 6, fontSize: 32, fontWeight: 700 }}>841 027</span>
         <Tag status="waiting">{t("validFor", { t: left > 0 ? label : "0:00" })}</Tag>
         <span className="t-c12 c-tertiary">{t("waitingAgent")}</span>
       </Card>
