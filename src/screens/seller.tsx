@@ -322,6 +322,7 @@ export function Received() {
   const at = (date: string) => { const x = splitDate(date, app.lang); return `${x.day}, ${x.time}` }
   const who = sale.buyer.length <= 2 ? t("buyerMasked", { n: sale.buyer }) : sale.buyer
   const done = sale.status === "confirmed"
+  const [tab, setTab] = useState(0)
   const synced = shiftDate(sale.date, 52)
   const steps: Step[] = online
     ? [
@@ -341,15 +342,15 @@ export function Received() {
       title={t("paymentDetails")}
       actions={<Button type="secondary" icon="share">{t("shareReceipt")}</Button>}
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
         <span className="t-c12 c-secondary">{t("youReceived")}</span>
         <span className="t-amount-lg c-primary">RM{rm(sale.amount)}</span>
         <span className="t-b14 c-secondary">{t("fromName", { name: who })}</span>
       </div>
-      <Card style={{ gap: 16 }}>
-        <span className="t-b14sb c-primary">{t("progress")}</span>
+      <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
         <Timeline steps={steps} />
-      </Card>
+      ) : (
       <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px", border: "1px solid var(--border-subtle)" }}>
         <Details
           tight
@@ -362,6 +363,7 @@ export function Received() {
           ]}
         />
       </div>
+      )}
     </Screen>
   )
 }

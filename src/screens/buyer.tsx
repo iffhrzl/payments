@@ -826,13 +826,13 @@ export function Activity() {
   const loading = useFirstLoad("activity", demo.online)
   if (loading)
     return (
-      <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "24px 16px", gap: 16 }}>
+      <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "16px 16px 24px", gap: 16 }}>
         <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
         <ListSkeleton rows={4} />
       </Screen>
     )
   return (
-    <Screen title={t("activity")} nav="activity" contentStyle={{ padding: tab === 0 ? "24px 16px" : "12px 16px", gap: tab === 0 ? 16 : 12 }}>
+    <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "16px 16px 24px", gap: 16 }}>
       <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
         <>
@@ -894,6 +894,7 @@ export function PaymentDetails() {
   const { t } = app
   const tx = app.params.tx as Tx
   const isTopUp = tx.kind === "topup"
+  const [tab, setTab] = useState(0)
   const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
   const done = tx.status === "confirmed"
   const syncedAt = shiftDate(tx.date, 38)
@@ -927,15 +928,15 @@ export function PaymentDetails() {
         </>
       }
     >
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
         <span className="t-c12 c-secondary">{isTopUp ? t("addedTo") : t("youPaid")}</span>
         <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
         <span className="t-b14 c-secondary">{isTopUp ? t("noInternetPocket") : t("toName", { name: tx.name })}</span>
       </div>
-      <Card style={{ gap: 16 }}>
-        <span className="t-b14sb c-primary">{t("progress")}</span>
+      <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
         <Timeline steps={steps} />
-      </Card>
+      ) : (
       <Receipt
         amount={tx.amount}
         rows={[
@@ -943,8 +944,10 @@ export function PaymentDetails() {
           [t("paidFrom"), isTopUp ? t("onlineBalance") : source(app, tx)],
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? t("noInternetPocket") : tx.name],
           [t("method"), methodLabel(app, tx.method)],
+          [t("dateTime"), at(tx.date)],
         ]}
       />
+      )}
     </Screen>
   )
 }
