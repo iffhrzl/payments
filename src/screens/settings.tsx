@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
-import { POCKET_MAX, rm, useApp } from "../store"
-import { Heading, Screen } from "../layout"
-import { Alert, Button, Card, Chip, SettingGroup, SettingRow, Tag, TextField } from "../ui"
+import { POCKET_MAX, deletion, rm, useApp } from "../store"
+import { Centered, Heading, Screen } from "../layout"
+import { Alert, Button, Card, Chip, Details, Dialog, Mark, SettingGroup, SettingRow, Tag, TextField } from "../ui"
 import { Icon } from "../icons"
 import { OtpBody, PasswordFields, formatPhone, useOtp } from "./account"
 
@@ -116,6 +116,9 @@ export function Privacy() {
         <SettingRow icon="shield" title={t("fingerprint")} text={t("fingerprintText")} toggle={{ on: finger, onChange: setFinger }} />
         <SettingRow icon="warning" title={t("reportLost")} onClick={() => app.go("supportForm", { topic: "topicLost", from: "profile" })} last />
       </SettingGroup>
+      <SettingGroup>
+        <SettingRow icon="trash" title={t("deleteAccount")} danger onClick={() => app.go("deleteAccount")} last />
+      </SettingGroup>
     </Screen>
   )
 }
@@ -213,5 +216,112 @@ export function ChangePin() {
       </div>
       {err && <span className="t-c12 c-danger" style={{ textAlign: "center" }}>{err}</span>}
     </Screen>
+  )
+}
+
+/* ---------- delete account ---------- */
+
+function Check({ ok, title, fix, action }: { ok: boolean; title: string; fix?: string; action?: { label: string; onClick: () => void } }) {
+  return (
+    <div style={{ display: "flex", gap: 12, padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
+      <Icon name={ok ? "checkCircle" : "warning"} size={20} color={ok ? "var(--icon-success)" : "var(--icon-warning)"} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+        <span className="t-b14 c-primary">{title}</span>
+        {!ok && fix && <span className="t-c12 c-secondary">{fix}</span>}
+        {!ok && action && <button type="button" onClick={action.onClick} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{action.label}</button>}
+      </div>
+    </div>
+  )
+}
+
+export function DeleteAccount() {
+  const app = useApp()
+  const { t, demo } = app
+  const waiting = app.txs.filter((x) => x.status !== "confirmed").length
+  const salesLeft = app.sellerReady && (app.sales.ready > 0 || app.sales.list.some((x) => x.status !== "confirmed"))
+  const checks = [demo.online, waiting === 0, app.pocket <= 0, !salesLeft]
+  const ok = checks.every(Boolean)
+  return (
+    <Screen back title={t("deleteAccount")} actions={<Button type="danger" disabled={!ok} onClick={() => app.go(app.balance > 0 ? "deleteBank" : "deletePassword")}>{t("continue")}</Button>}>
+      <Heading title={t("deleteTitle")} text={t("deleteText")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-c12sb c-secondary">{t("deleteBefore")}</span>
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          <Check ok={demo.online} title={t("chkOnline")} fix={t("chkOnlineFix")} />
+          <Check ok={waiting === 0} title={t("chkWaiting")} fix={t("chkWaitingFix", { n: waiting })} action={demo.online ? { label: t("syncNow"), onClick: () => app.go("syncing") } : undefined} />
+          <Check ok={app.pocket <= 0} title={t("chkPocket")} fix={t("chkPocketFix", { a: rm(app.pocket) })} action={{ label: t("moveItOut"), onClick: () => app.go("pocketSettings") }} />
+          {app.sellerReady && <Check ok={!salesLeft} title={t("chkSales")} fix={t("chkSalesFix")} action={{ label: t("goToPayout"), onClick: () => { app.setAccount("seller"); app.root("payoutS") } }} />}
+        </div>
+      </div>
+      <Alert type="info" title={t("deleteKeep")}>{t("deleteKeepText")}</Alert>
+    </Screen>
+  )
+}
+
+const BANKS = ["Maybank", "CIMB", "Bank Islam", "BSN"]
+export function DeleteBank() {
+  const app = useApp()
+  const { t } = app
+  const [bank, setBank] = useState(0)
+  const [acct, setAcct] = useState("")
+  const ok = acct.replace(/\D/g, "").length >= 10
+  return (
+    <Screen back title={t("deleteAccount")} actions={<Button disabled={!ok} onClick={() => app.go("deletePassword", { bank: BANKS[bank], acct })}>{t("continue")}</Button>}>
+      <Heading title={t("deleteBankTitle", { a: rm(app.balance) })} text={t("deleteBankText")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("bank")}</span>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          {BANKS.map((b, i) => <Chip key={b} grow={false} selected={bank === i} onClick={() => setBank(i)}>{b}</Chip>)}
+        </div>
+      </div>
+      <TextField label={t("accountNumber")} value={acct} onChange={(v) => setAcct(v.replace(/\D/g, "").slice(0, 16))} inputMode="numeric" placeholder="1234 5678 9012" />
+      <TextField label={t("accountHolder")} value="IFFAH BINTI REZALI" readOnly helper={t("accountHolderHint")} />
+    </Screen>
+  )
+}
+
+export function DeletePassword() {
+  const app = useApp()
+  const { t } = app
+  const [pw, setPw] = useState("")
+  const [show, setShow] = useState(false)
+  const [ask, setAsk] = useState(false)
+  const date = t("closeDate")
+  return (
+    <Screen back title={t("deleteAccount")} actions={<Button type="danger" disabled={!pw} onClick={() => setAsk(true)}>{t("deleteAccount")}</Button>}>
+      <Heading title={t("deletePwTitle")} />
+      <TextField label={t("password")} value={pw} onChange={setPw} placeholder={t("enterPassword")} type={show ? "text" : "password"} trailing={show ? "eye" : "eyeOff"} onTrailing={() => setShow(!show)} autoFocus />
+      {ask && (
+        <Dialog
+          title={t("deleteConfirmTitle")}
+          onClose={() => setAsk(false)}
+          actions={
+            <>
+              <Button type="danger" onClick={() => app.replace("deleteDone", { ...app.params })}>{t("deleteAccount")}</Button>
+              <Button type="secondary" onClick={() => setAsk(false)}>{t("cancel")}</Button>
+            </>
+          }
+        >
+          {t("deleteConfirmText", { date })}
+        </Dialog>
+      )}
+    </Screen>
+  )
+}
+
+export function DeleteDone() {
+  const app = useApp()
+  const { t } = app
+  const date = t("closeDate")
+  const bank = app.params.bank as string | undefined
+  const acct = String(app.params.acct ?? "")
+  return (
+    <Centered actions={<Button onClick={() => { deletion.pending = true; app.setAccount("buyer"); app.root("login") }}>{t("done")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark icon="checkCircle" tone="brand-subtle" />
+        <Heading center size="h3" title={t("deleteDoneTitle", { date })} text={t("deleteDoneText")} />
+      </div>
+      <Details rows={[[t("closesOn"), date], ...(bank ? [[t("deleteSentTo"), `${bank} ••${acct.slice(-4)}`] as [string, string]] : []), [t("reference"), "BL-DEL-3307"]]} />
+    </Centered>
   )
 }

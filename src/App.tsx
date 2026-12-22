@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
-import { AppContext, INITIAL_SALES, INITIAL_TXS } from "./store"
+import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion } from "./store"
 import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
@@ -41,6 +41,10 @@ const SCREENS: Record<Route, () => ReactNode> = {
   changePhone: () => <X.ChangePhone />,
   changePhoneOtp: () => <X.ChangePhoneOtp />,
   changePin: () => <X.ChangePin />,
+  deleteAccount: () => <X.DeleteAccount />,
+  deleteBank: () => <X.DeleteBank />,
+  deletePassword: () => <X.DeletePassword />,
+  deleteDone: () => <X.DeleteDone />,
   home: () => <B.Home />,
   notifications: () => <B.Notifications />,
   topup: () => <B.TopUp />,
@@ -149,6 +153,7 @@ export default function App() {
   }, [demo.online])
 
   const restart = () => {
+    loadedOnce.clear(); readState.updates = false; readState.offers = false; deletion.pending = false
     setStack([{ route: "splash", params: {} }])
     setDemoState(INITIAL_DEMO)
     setAccount("buyer")
@@ -189,6 +194,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Activity", route: "activity" },
   { label: "Profile", route: "profile" },
   { label: "Contact support", route: "support" },
+  { label: "Delete account", route: "deleteAccount" },
   { label: "Seller set-up", route: "sellerSignIn" },
   { label: "Seller home", route: "sellerHome", seller: true },
   { label: "Receive", route: "receive", seller: true },
@@ -260,6 +266,7 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
           ))}
         </div>
       </div>
+      <button type="button" onClick={() => { loadedOnce.clear(); app.root(app.route, app.params); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoLoading")}</button>
       <button type="button" onClick={() => { onRestart(); setOpen(false) }} className="t-c12sb c-danger" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoReset")}</button>
     </div>
   )

@@ -7,6 +7,7 @@ export type Route =
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
   | "profile" | "support" | "supportForm" | "supportSent"
+  | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
   | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
   | "home" | "notifications" | "topup" | "topupDonePocket" | "topupDoneOnline"
@@ -142,3 +143,22 @@ export function splitDate(date: string, lang: Lang) {
   const time = lang === "en" ? m[3] : m[3].replace(" AM", " PG").replace(" PM", " PTG")
   return { day: `${m[1]} ${month}`, time }
 }
+
+/** "22 Dec 2026, 10:12 AM" moved by some minutes, in the same format */
+export function shiftDate(date: string, mins: number) {
+  const m = date.match(/^(\d+) (\w{3}) (\d{4}), (\d+):(\d+) (AM|PM)$/)
+  if (!m) return date
+  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2])
+  let h = Number(m[4]) % 12 + (m[6] === "PM" ? 12 : 0)
+  const d = new Date(Number(m[3]), mon, Number(m[1]), h, Number(m[5]) + mins)
+  h = d.getHours()
+  const mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]
+  return `${d.getDate()} ${mo} ${d.getFullYear()}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`
+}
+
+/** Screens that already showed their loading skeleton this session */
+export const loadedOnce = new Set<string>()
+/** Set when the user asks to delete their account; logging in again cancels it */
+export const deletion = { pending: false }
+/** Notifications marked as read this session */
+export const readState = { updates: false, offers: false }

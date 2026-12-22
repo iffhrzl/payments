@@ -1,8 +1,9 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Icon } from "./icons"
 import type { IconName } from "./icons"
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import type { Note } from "./store"
+import { loadedOnce } from "./store"
 
 /* Components matching the BorneoLink design system in Figma. */
 
@@ -509,6 +510,111 @@ export function Dialog({ title, children, actions, onClose }: { title: ReactNode
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{actions}</div>
       </div>
+    </div>
+  )
+}
+
+/** Grey placeholder block shown while a screen loads */
+export function Skeleton({ w = "100%", h = 16, r = 8, style }: { w?: number | string; h?: number; r?: number; style?: CSSProperties }) {
+  return <span className="skeleton" aria-hidden="true" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />
+}
+
+/** Shows a skeleton the first time a screen opens while online */
+export function useFirstLoad(key: string, online: boolean, ms = 900) {
+  const [loading, setLoading] = useState(() => online && !loadedOnce.has(key))
+  useEffect(() => {
+    if (!loading) return
+    const id = setTimeout(() => { loadedOnce.add(key); setLoading(false) }, ms)
+    return () => clearTimeout(id)
+  }, [loading])
+  return loading
+}
+
+export type Step = { title: ReactNode; time?: ReactNode; note?: ReactNode; state: "done" | "current" | "todo" | "failed" }
+
+/** Vertical progress timeline for a payment */
+export function Timeline({ steps }: { steps: Step[] }) {
+  return (
+    <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
+      {steps.map((s, i) => {
+        const last = i === steps.length - 1
+        const doneLine = s.state === "done" && steps[i + 1]?.state === "done"
+        return (
+          <li key={i} style={{ display: "flex", gap: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 20, flex: "none" }}>
+              {s.state === "done" ? (
+                <Icon name="checkCircle" size={20} color="var(--icon-success)" />
+              ) : s.state === "failed" ? (
+                <Icon name="error" size={20} color="var(--icon-danger)" />
+              ) : (
+                <span style={{ width: 20, height: 20, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${s.state === "current" ? "var(--icon-warning)" : "var(--border-default)"}`, background: "var(--bg-surface)" }}>
+                  {s.state === "current" && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--icon-warning)" }} />}
+                </span>
+              )}
+              {!last && <span style={{ width: 2, flex: 1, minHeight: 20, margin: "4px 0", background: doneLine ? "var(--icon-success)" : "var(--border-subtle)" }} />}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, paddingBottom: last ? 0 : 20 }}>
+              <span className={s.state === "todo" ? "t-b14 c-tertiary" : s.state === "failed" ? "t-b14sb c-danger" : "t-b14sb c-primary"}>{s.title}</span>
+              {s.time && <span className="t-c12 c-secondary">{s.time}</span>}
+              {s.note && <span className={s.state === "todo" ? "t-c12 c-tertiary" : "t-c12 c-secondary"}>{s.note}</span>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SkRow({ icon }: { icon?: boolean }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0" }}>
+      {icon && <Skeleton w={40} h={40} r={20} />}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
+        <Skeleton w="55%" h={14} />
+        <Skeleton w="80%" h={12} />
+      </div>
+      {!icon && <Skeleton w={64} h={14} />}
+    </div>
+  )
+}
+
+/** Loading placeholder for a list of rows, e.g. Activity or Notifications */
+export function ListSkeleton({ rows = 4, icon, heading = true }: { rows?: number; icon?: boolean; heading?: boolean }) {
+  return (
+    <div aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {heading && <Skeleton w={72} h={12} style={{ marginBottom: 4 }} />}
+      {Array.from({ length: rows }, (_, i) => <SkRow key={i} icon={icon} />)}
+    </div>
+  )
+}
+
+/** Loading placeholder for Home */
+export function HomeSkeleton({ seller }: { seller?: boolean }) {
+  return (
+    <div aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <Skeleton w={140} h={24} />
+          <Skeleton w={72} h={22} r={11} />
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Skeleton w={40} h={40} r={20} />
+          <Skeleton w={40} h={40} r={20} />
+        </div>
+      </div>
+      <Skeleton h={seller ? 150 : 104} r={12} />
+      <Skeleton h={seller ? 96 : 148} r={12} />
+      {!seller && (
+        <>
+          <Skeleton w={120} h={18} style={{ marginTop: 8 }} />
+          <div style={{ display: "flex", gap: 12 }}>
+            <Skeleton w={196} h={110} r={12} />
+            <Skeleton w={196} h={110} r={12} />
+          </div>
+        </>
+      )}
+      <Skeleton w={140} h={18} style={{ marginTop: 8 }} />
+      <ListSkeleton rows={2} heading={false} />
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useApp } from "../store"
+import { deletion, useApp } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Dialog, Link, Mark, PaymentOption, ProgressBar, Spacer, Steps, Tag, TextField } from "../ui"
 import { Icon } from "../icons"
@@ -246,7 +246,7 @@ export function useOtp(onOk: () => void) {
 
 export function LoginOtp() {
   const app = useApp()
-  const otp = useOtp(() => app.root("home"))
+  const otp = useOtp(() => { app.root("home"); if (deletion.pending) { deletion.pending = false; app.notify({ title: app.t("deleteCancelled"), body: app.t("deleteCancelledText") }) } })
   return (
     <Screen back title=" " contentStyle={{ padding: "24px 16px", gap: 24 }}>
       <OtpBody big title={app.t("checkPhone")} phone={String(app.params.phone ?? "12-345 6789").replace("-", " ")} {...otp} />

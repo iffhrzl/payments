@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
-import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, Steps, Tabs, Tag, TextField, TxRow } from "../ui"
+import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import type { Step } from "../ui"
 import { Icon } from "../icons"
 import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
 import { FakeQr, newRef } from "./buyer"
@@ -180,6 +181,8 @@ export function SellerHome() {
   const app = useApp()
   const { t, demo } = app
   const s = useSales()
+  const loading = useFirstLoad("sellerHome", demo.online)
+  if (loading) return <Screen nav="home" contentStyle={{ padding: "20px 16px 24px" }}><HomeSkeleton seller /></Screen>
   return (
     <Screen nav="home" contentStyle={{ padding: "20px 16px 24px" }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
@@ -190,7 +193,7 @@ export function SellerHome() {
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={20} color="var(--icon-primary)" />
-            <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />
+            {!(readState.updates && readState.offers) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
           </button>
           <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
         </div>
@@ -315,7 +318,22 @@ export function Received() {
   const sale = app.params.sale as Sale
   const online = sale.method === "online"
   const d = splitDate(sale.date, app.lang)
+  const at = (date: string) => { const x = splitDate(date, app.lang); return `${x.day}, ${x.time}` }
   const who = sale.buyer.length <= 2 ? t("buyerMasked", { n: sale.buyer }) : sale.buyer
+  const done = sale.status === "confirmed"
+  const synced = shiftDate(sale.date, 52)
+  const steps: Step[] = online
+    ? [
+        { title: t("tlBuyerPaid"), time: at(sale.date), note: t("tlPaidOnlineNote"), state: "done" },
+        { title: t("tlInSales"), time: at(sale.date), state: "done" },
+        { title: t("tlPaidOut"), note: t("tlPaidOutNote"), state: "todo" },
+      ]
+    : [
+        { title: t("tlBuyerPaid"), time: at(sale.date), note: t("tlBuyerPaidNote"), state: "done" },
+        done ? { title: t("tlSynced"), time: at(synced), state: "done" } : { title: t("tlSynced"), note: t("tlWaitSignal"), state: "current" },
+        done ? { title: t("tlInSales"), time: at(synced), state: "done" } : { title: t("tlInSales"), state: "todo" },
+        { title: t("tlPaidOut"), note: t("tlPaidOutNote"), state: "todo" },
+      ]
   return (
     <Screen
       back
@@ -327,21 +345,22 @@ export function Received() {
         <span className="t-amount-lg c-primary">RM{rm(sale.amount)}</span>
         <span className="t-b14 c-secondary">{t("fromName", { name: who })}</span>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px" }}>
+      <Card style={{ gap: 16 }}>
+        <span className="t-b14sb c-primary">{t("progress")}</span>
+        <Timeline steps={steps} />
+      </Card>
+      <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px", border: "1px solid var(--border-subtle)" }}>
         <Details
           tight
           rows={[
             [t("receiptNo"), sale.ref ?? "#BL-8241"],
             [t("dateTime"), `${d.day} 2026, ${d.time}`],
             [t("paidBy"), who],
-            [t("receivedIn"), t("todaysSales")],
             [t("method"), online ? t("onlineBalance") : t("tapPhones")],
-            [t("status"), sale.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
             [t("amount"), <span className="t-amount c-brand">RM{rm(sale.amount)}</span>],
           ]}
         />
       </div>
-      {sale.status === "confirmed" ? <Alert type="success" title={t("inYourSales")}>{t("inYourSalesText")}</Alert> : <Alert type="info" title={t("arrivesOnline")}>{t("arrivesOnlineText")}</Alert>}
     </Screen>
   )
 }
@@ -427,6 +446,14 @@ export function SellerActivity() {
   const s = useSales()
   const list = tab === 0 ? s.waiting : app.sales.list.filter((x) => x.status === "confirmed")
   const shown = filter === 0 || filter === 1 ? list : []
+  const loading = useFirstLoad("sellerActivity", app.demo.online)
+  if (loading)
+    return (
+      <Screen title={t("activity")} nav="activity">
+        <Tabs tabs={[t("waitingN", { n: s.waiting.length }), t("history")]} active={tab} onChange={setTab} />
+        <ListSkeleton rows={4} />
+      </Screen>
+    )
   return (
     <Screen title={t("activity")} nav="activity">
       <Tabs tabs={[t("waitingN", { n: s.waiting.length }), t("history")]} active={tab} onChange={setTab} />

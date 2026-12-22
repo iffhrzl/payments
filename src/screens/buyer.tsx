@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, Tabs, Tag, TextField, TxRow } from "../ui"
+import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import type { Step } from "../ui"
 import { Icon } from "../icons"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
@@ -93,6 +94,8 @@ export function Home() {
   const paused = demo.pocketState === "paused"
   const low = !paused && app.pocket < 10
   const recent = app.txs.filter((x) => x.kind === "payment").slice(0, 2)
+  const loading = useFirstLoad("home", demo.online)
+  if (loading) return <Screen nav="home" gradient contentStyle={{ gap: 12 }}><HomeSkeleton /></Screen>
   return (
     <Screen nav="home" gradient contentStyle={{ gap: 12 }}>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
@@ -103,7 +106,7 @@ export function Home() {
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={20} color="var(--icon-primary)" />
-            <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />
+            {!(readState.updates && readState.offers) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
           </button>
           <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
         </div>
@@ -171,15 +174,17 @@ export function Notifications() {
   const app = useApp()
   const { t } = app
   const [tab, setTab] = useState(Number(app.params.tab ?? 0))
+  const [read, setRead] = useState({ ...readState })
+  const loading = useFirstLoad("notifications", app.demo.online)
   const updates: [IconName, string, string, string, boolean, boolean?][] = [
-    ["briefcase", t("n1Title"), t("n1Text"), "2h", true],
-    ["pay", t("n2Title"), t("n2Text"), "1d", true],
+    ["briefcase", t("n1Title"), t("n1Text"), "2h", !read.updates],
+    ["pay", t("n2Title"), t("n2Text"), "1d", !read.updates],
     ["calendar", t("n3Title"), t("n3Text"), "3d", false],
     ["warning", t("n4Title"), t("n4Text"), "5d", false, true],
     ["lock", t("n5Title"), t("n5Text"), "1w", false],
   ]
   const offers: [string, string, string, string, boolean][] = [
-    ["promo-first-tap", t("o1Title"), t("o1Text"), t("o1Meta"), true],
+    ["promo-first-tap", t("o1Title"), t("o1Text"), t("o1Meta"), !read.offers],
     ["promo-tamu", t("o2Title"), t("o2Text"), t("o2Meta"), false],
     ["promo-topup", t("o3Title"), t("o3Text"), t("o3Meta"), false],
   ]
@@ -194,6 +199,15 @@ export function Notifications() {
       }
     >
       <Tabs tabs={[t("updates"), t("offers")]} active={tab} onChange={setTab} />
+      {loading ? (
+        <ListSkeleton rows={5} icon heading={false} />
+      ) : (
+      <>
+      {((tab === 0 && !read.updates) || (tab === 1 && !read.offers)) && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: -8 }}>
+          <Link small onClick={() => { const k = tab === 0 ? "updates" : "offers"; readState[k] = true; setRead({ ...readState }) }}>{t("markAllRead")}</Link>
+        </div>
+      )}
       {tab === 0 ? (
         <div style={{ display: "flex", flexDirection: "column" }}>
           {updates.map(([icon, title, text, time, unread, warn]) => (
@@ -229,6 +243,8 @@ export function Notifications() {
             </div>
           ))}
         </div>
+      )}
+      </>
       )}
     </Screen>
   )
@@ -809,6 +825,14 @@ export function Activity() {
   const failed = waiting.some((x) => x.status === "failed")
   const kinds = [null, "payment", "topup", "refund"]
   const history = month === 1 ? [] : app.txs.filter((x) => x.status === "confirmed" && (!kinds[filter] || x.kind === kinds[filter]))
+  const loading = useFirstLoad("activity", demo.online)
+  if (loading)
+    return (
+      <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "24px 16px", gap: 16 }}>
+        <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
+        <ListSkeleton rows={4} />
+      </Screen>
+    )
   return (
     <Screen title={t("activity")} nav="activity" contentStyle={{ padding: tab === 0 ? "24px 16px" : "12px 16px", gap: tab === 0 ? 16 : 12 }}>
       <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
@@ -875,6 +899,28 @@ export function PaymentDetails() {
   const { t } = app
   const tx = app.params.tx as Tx
   const isTopUp = tx.kind === "topup"
+  const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
+  const done = tx.status === "confirmed"
+  const syncedAt = shiftDate(tx.date, 38)
+  const steps: Step[] = isTopUp
+    ? [
+        { title: t("tlRequested"), time: at(tx.date), note: t("tlRequestedNote"), state: "done" },
+        { title: t("tlAddedPocket"), time: at(tx.date), state: "done" },
+      ]
+    : tx.from === "online"
+      ? [
+          { title: t("paid"), time: at(tx.date), note: t("tlPaidOnlineNote"), state: "done" },
+          { title: t("tlSellerReceived"), time: at(tx.date), state: "done" },
+        ]
+      : [
+          { title: t("paid"), time: at(tx.date), note: t("tlPaidNote"), state: "done" },
+          done
+            ? { title: t("tlSynced"), time: at(syncedAt), state: "done" }
+            : tx.status === "failed"
+              ? { title: t("didntSync"), note: t("tlFailedNote"), state: "failed" }
+              : { title: t("tlSynced"), note: t("tlWaitSignal"), state: "current" },
+          done ? { title: t("tlSellerReceived"), time: at(syncedAt), state: "done" } : { title: t("tlSellerReceived"), state: "todo" },
+        ]
   return (
     <Screen
       back
@@ -891,15 +937,17 @@ export function PaymentDetails() {
         <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
         <span className="t-b14 c-secondary">{isTopUp ? t("noInternetPocket") : t("toName", { name: tx.name })}</span>
       </div>
+      <Card style={{ gap: 16 }}>
+        <span className="t-b14sb c-primary">{t("progress")}</span>
+        <Timeline steps={steps} />
+      </Card>
       <Receipt
         amount={tx.amount}
         rows={[
           [t("receiptNo"), tx.ref],
-          [t("dateTime"), tx.date],
           [t("paidFrom"), isTopUp ? t("onlineBalance") : source(app, tx)],
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? t("noInternetPocket") : tx.name],
           [t("method"), methodLabel(app, tx.method)],
-          [t("status"), tx.status === "confirmed" ? <Tag status="confirmed">{isTopUp ? t("added") : t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
         ]}
       />
     </Screen>
