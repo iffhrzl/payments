@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react"
 import { Icon } from "./icons"
 import type { IconName } from "./icons"
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import type { Note } from "./store"
 import { loadedOnce } from "./store"
 
@@ -501,7 +502,8 @@ export function Toast({ note, onClose }: { note: Note; onClose: () => void }) {
 
 /** Bottom sheet dialog, e.g. to confirm logging out */
 export function Dialog({ title, children, actions, onClose }: { title: ReactNode; children: ReactNode; actions: ReactNode; onClose: () => void }) {
-  return (
+  const host = document.querySelector(".phone")
+  const sheet = (
     <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgb(24 24 27 / 0.4)", display: "flex", alignItems: "flex-end" }}>
       <div onClick={(e) => e.stopPropagation()} className="sheet" style={{ width: "100%", padding: "24px 16px 24px", borderRadius: "16px 16px 0 0", background: "var(--bg-surface)", display: "flex", flexDirection: "column", gap: 16 }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
@@ -512,6 +514,7 @@ export function Dialog({ title, children, actions, onClose }: { title: ReactNode
       </div>
     </div>
   )
+  return host ? createPortal(sheet, host) : sheet
 }
 
 /** Grey placeholder block shown while a screen loads */

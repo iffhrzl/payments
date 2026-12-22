@@ -307,7 +307,7 @@ export function TopUp() {
         inputMode="decimal"
         disabled={off}
         error={!off && pocketErr ? pocketErr : undefined}
-        helper={off ? t("availableOnline") : t("pocketHolds", { a: rm(room) })}
+        helper={off ? t("availableOnline") : app.balance < room ? t("pocketCanAddBalance", { a: rm(app.balance) }) : t("pocketHolds", { a: rm(room) })}
       />
       {!off && (
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "var(--bg-brand-subtle)" }}>

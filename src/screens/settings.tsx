@@ -24,14 +24,6 @@ export function PocketSettings() {
   }
   return (
     <Screen back title={t("pocketSettings")}>
-      <Card tone="brand-subtle" border={false} style={{ gap: 8 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <span className="t-c12 c-secondary">{t("inYourPocket")}</span>
-          <Tag status={paused ? "waiting" : "confirmed"}>{paused ? t("paused") : t("readyToUse")}</Tag>
-        </div>
-        <span className="t-h3 c-primary">RM{rm(amount)}</span>
-        <Button type="secondary" size="small" icon="topUp" onClick={() => app.root("topup")}>{t("topUpPocket")}</Button>
-      </Card>
       <SettingGroup title={t("limitsTitle")}>
         <SettingRow title={t("limitPocket")} value={`RM${rm(POCKET_MAX)}`} />
         <SettingRow title={t("limitEach")} value="RM50.00" />
@@ -297,7 +289,7 @@ export function DeletePassword() {
           onClose={() => setAsk(false)}
           actions={
             <>
-              <Button type="danger" onClick={() => app.replace("deleteDone", { ...app.params })}>{t("deleteAccount")}</Button>
+              <Button type="danger" onClick={() => app.replace("deleteDone", { ...app.params })}>{t("confirmDelete")}</Button>
               <Button type="secondary" onClick={() => setAsk(false)}>{t("cancel")}</Button>
             </>
           }

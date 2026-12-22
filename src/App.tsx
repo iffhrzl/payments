@@ -33,6 +33,8 @@ const SCREENS: Record<Route, () => ReactNode> = {
   support: () => <A.Support />,
   supportForm: () => <A.SupportForm />,
   supportSent: () => <A.SupportSent />,
+  supportCheck: () => <A.SupportCheck />,
+  supportRequest: () => <A.SupportRequestScreen />,
   pocketSettings: () => <X.PocketSettings />,
   notifSettings: () => <X.NotifSettings />,
   language: () => <X.Language />,
@@ -82,7 +84,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
   sellerActivity: () => <S.SellerActivity />,
 }
 
-const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent"]
+const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest"]
 
 const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm"]
 const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity"]

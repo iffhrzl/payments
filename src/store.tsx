@@ -6,7 +6,7 @@ export type Route =
   | "splash" | "intro" | "login" | "loginOtp"
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
-  | "profile" | "support" | "supportForm" | "supportSent"
+  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest"
   | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
   | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
@@ -109,11 +109,10 @@ export function parseAmount(s: string) {
   return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0
 }
 /** Keep only digits and one dot with up to 2 decimals */
+/** Amounts are typed like a till: digits fill from the right, so 1 → 0.01, 12 → 0.12, 123 → 1.23 */
 export function cleanAmount(s: string) {
-  // Malay keypads often type a comma for the decimal point
-  const c = s.replace(/,/g, ".").replace(/[^\d.]/g, "")
-  const [a, ...rest] = c.split(".")
-  return rest.length ? `${a.slice(0, 5)}.${rest.join("").slice(0, 2)}` : a.slice(0, 5)
+  const d = s.replace(/\D/g, "").replace(/^0+/, "").slice(0, 7)
+  return d ? (Number(d) / 100).toFixed(2) : ""
 }
 
 export const INITIAL_TXS: Tx[] = [
@@ -162,3 +161,9 @@ export const loadedOnce = new Set<string>()
 export const deletion = { pending: false }
 /** Notifications marked as read this session */
 export const readState = { updates: false, offers: false }
+
+export type SupportRequest = { ref: string; topic: string; date: string; status: "checking" | "resolved"; phone: string }
+/** Support requests this account has sent (newest first) */
+export const supportRequests: SupportRequest[] = [
+  { ref: "BL-SUP-1987", topic: "topicPayment", date: "10 Dec 2026, 3:12 PM", status: "resolved", phone: "12-345 6789" },
+]
