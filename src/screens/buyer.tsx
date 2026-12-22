@@ -1,0 +1,989 @@
+import { useEffect, useState } from "react"
+import type { ReactNode } from "react"
+import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
+import type { AppState, Tx } from "../store"
+import { Centered, Heading, Screen } from "../layout"
+import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, Tabs, Tag, TextField, TxRow } from "../ui"
+import { Icon } from "../icons"
+import type { IconName } from "../icons"
+import { useCountdown } from "./account"
+
+const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
+
+/* ---------- helpers ---------- */
+
+export function source(app: AppState, tx: Tx) {
+  return tx.from === "pocket" ? app.t("noInternetPocket") : app.t("onlineBalance")
+}
+export function methodLabel(app: AppState, m: Tx["method"]) {
+  return m === "tap" ? app.t("tapPhones") : m === "scan" ? app.t("scanCode") : m === "duitnow" ? app.t("duitnowQr") : app.t("onlineBanking")
+}
+/** The demo "paused" state shows one payment that has waited 5 days */
+export function viewTx(app: AppState, tx: Tx): Tx {
+  if (tx.id === "w3" && tx.status === "waiting" && app.demo.pocketState === "paused") return { ...tx, when: "18 Dec, 7:40 AM", waitingDays: 5 }
+  return tx
+}
+function statusLabel(app: AppState, tx: Tx) {
+  if (tx.status === "failed") return app.t("didntSync")
+  if (tx.status === "waiting") return tx.waitingDays ? app.t("waitingDays", { n: tx.waitingDays }) : app.t("waitingToSync")
+  return tx.kind === "topup" ? app.t("added") : app.t("paid")
+}
+function sign(tx: Tx) {
+  return tx.kind === "topup" || tx.kind === "refund" ? "+ RM" : "– RM"
+}
+function openTx(app: AppState, tx: Tx) {
+  if (tx.status === "failed") return app.go("syncDetails")
+  if (tx.waitingDays && tx.waitingDays > 4) return app.go("waitingLong", { tx })
+  app.go("paymentDetails", { tx })
+}
+function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean }) {
+  const app = useApp()
+  const v = viewTx(app, tx)
+  const when = v.day === "today" && withSource && !v.when.startsWith("Today") ? `${app.t("today")}, ${v.when}` : v.when
+  return (
+    <TxRow
+      name={v.name}
+      meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method)}`}
+      amount={`${sign(v)}${rm(v.amount)}`}
+      status={v.status}
+      statusLabel={statusLabel(app, v)}
+      onClick={() => openTx(app, v)}
+    />
+  )
+}
+function localWhen(app: AppState, s: string) {
+  if (app.lang === "en") return s
+  return s.replace("Today", app.t("today")).replace("Yesterday", app.t("yesterday")).replace(/ AM/g, " PG").replace(/ PM/g, " PTG")
+}
+
+function nowStamp() {
+  const d = new Date()
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+  return { when: `Today, ${time}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}` }
+}
+let seq = 8300
+export function newRef(prefix = "#BL-") {
+  seq += 7
+  return `${prefix}${seq}`
+}
+
+function Receipt({ rows, amount }: { rows: [ReactNode, ReactNode][]; amount: number }) {
+  const { t } = useApp()
+  return (
+    <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px" }}>
+      {[...rows, [t("amount"), <span className="t-amount c-brand">RM{rm(amount)}</span>] as [ReactNode, ReactNode]].map(([k, v], i, all) => (
+        <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, padding: "8px 0", borderBottom: i < all.length - 1 ? "1px solid var(--border-subtle)" : 0 }}>
+          <span className="t-b14 c-secondary">{k}</span>
+          <span className="t-b14sb c-primary" style={{ textAlign: "right" }}>{v}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function share(text: string) {
+  if (navigator.share) navigator.share({ title: "BorneoLink receipt", text }).catch(() => {})
+}
+
+/* ---------- home ---------- */
+
+export function Home() {
+  const app = useApp()
+  const { t, demo } = app
+  const paused = demo.pocketState === "paused"
+  const low = !paused && app.pocket < 10
+  const recent = app.txs.filter((x) => x.kind === "payment").slice(0, 2)
+  return (
+    <Screen nav="home" gradient contentStyle={{ gap: 12 }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="t-h4 c-primary">{t("hi", { name: "Iffah" })}</span>
+          {demo.online ? <Tag status="confirmed">{t("online")}</Tag> : <Tag status="offline">{t("noInternet")}</Tag>}
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon name="bell" size={20} color="var(--icon-primary)" />
+            <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />
+          </button>
+          <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
+        </div>
+      </div>
+
+      {paused && (
+        <>
+          <Alert type="warning" title={t("pocketPausedTitle")}>{t("pocketPausedAlert")}</Alert>
+          <div><Button type="tertiary" size="small" full={false} onClick={() => app.root("activity")} style={{ padding: 0 }}>{t("seeWaiting")}</Button></div>
+        </>
+      )}
+      {low && <Alert type="warning" title={t("pocketLowTitle")}>{t("pocketLowText", { a: rm(app.pocket) })}</Alert>}
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: 16, borderRadius: 12, background: "var(--bg-brand)" }}>
+        <span className="t-c12 c-on-brand" style={{ opacity: 0.8 }}>{t("totalBalance")}</span>
+        <span className="t-amount-lg c-on-brand">RM{rm(app.balance)}</span>
+        <span className="t-c12 c-on-brand" style={{ opacity: 0.8 }}>{demo.online ? t("useWithInternet") : t("needsInternetUpdated")}</span>
+      </div>
+
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 16, borderRadius: 12, background: "var(--bg-accent)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-c12sb c-on-accent">{t("noInternetPocket")}</span>
+            <span className="t-amount c-on-accent">RM{rm(app.pocket)}</span>
+          </div>
+          {paused ? <Tag status="waiting">{t("paused")}</Tag> : <Tag status="info">{t("readyToUse")}</Tag>}
+        </div>
+        <span className="t-c12 c-on-accent">
+          {paused ? t("pocketPausedText", { a: rm(app.pocket) }) : demo.online ? t("pocketSetAside", { a: rm(app.pocket) }) : t("pocketNoInternet")}
+        </span>
+        <div style={{ display: "flex", gap: 12 }}>
+          <Button type="secondary" icon="topUp" onClick={() => app.root("topup")} style={{ flex: 1 }}>{t("addMoney")}</Button>
+          <Button icon="pay" disabled={paused} onClick={() => app.go("pay")} style={{ flex: 1 }}>{t("pay")}</Button>
+        </div>
+      </div>
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="t-b16sb c-primary">{t("offersForYou")}</span>
+          <Link small onClick={() => app.go("notifications", { tab: 1 })}>{t("viewAll")}</Link>
+        </div>
+        <div className="h-scroll">
+          {["promo-first-tap", "promo-tamu", "promo-topup"].map((p) => (
+            <button key={p} type="button" onClick={() => app.go("notifications", { tab: 1 })} style={{ width: 196, height: 110, borderRadius: 12, overflow: "hidden", border: 0, padding: 0 }}>
+              <img src={img(`${p}.jpg`)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+            </button>
+          ))}
+        </div>
+      </section>
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="t-b16sb c-primary">{t("recentPayments")}</span>
+          <Link small onClick={() => app.root("activity", { tab: 1 })}>{t("viewAll")}</Link>
+        </div>
+        <List>{recent.map((x) => <Row key={x.id} tx={x} />)}</List>
+      </section>
+    </Screen>
+  )
+}
+
+/* ---------- notifications ---------- */
+
+export function Notifications() {
+  const app = useApp()
+  const { t } = app
+  const [tab, setTab] = useState(Number(app.params.tab ?? 0))
+  const updates: [IconName, string, string, string, boolean, boolean?][] = [
+    ["briefcase", t("n1Title"), t("n1Text"), "2h", true],
+    ["pay", t("n2Title"), t("n2Text"), "1d", true],
+    ["calendar", t("n3Title"), t("n3Text"), "3d", false],
+    ["warning", t("n4Title"), t("n4Text"), "5d", false, true],
+    ["lock", t("n5Title"), t("n5Text"), "1w", false],
+  ]
+  const offers: [string, string, string, string, boolean][] = [
+    ["promo-first-tap", t("o1Title"), t("o1Text"), t("o1Meta"), true],
+    ["promo-tamu", t("o2Title"), t("o2Text"), t("o2Meta"), false],
+    ["promo-topup", t("o3Title"), t("o3Text"), t("o3Meta"), false],
+  ]
+  return (
+    <Screen back title={t("notifications")}>
+      <Tabs tabs={[t("updates"), t("offers")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {updates.map(([icon, title, text, time, unread, warn]) => (
+            <div key={title} style={{ display: "flex", gap: 12, padding: "16px 0", borderBottom: "1px solid var(--border-subtle)", alignItems: "flex-start" }}>
+              <IconTile icon={icon} tone={warn ? "warning" : "brand-subtle"} iconSize={20} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+                <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+                  <span className="t-b14sb c-primary">{title}</span>
+                  <span className="t-c10 c-tertiary">{time}</span>
+                </div>
+                <span className="t-c12 c-secondary">{text}</span>
+              </div>
+              {unread && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--action-accent)", marginTop: 6, flex: "none", outline: "1px solid var(--border-accent)" }} />}
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+          {offers.map(([p, title, text, meta, isNew]) => (
+            <div key={p} style={{ display: "flex", gap: 12, padding: 12, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+              <img src={img(`${p}.jpg`)} alt="" style={{ width: 120, height: 67, borderRadius: 8, objectFit: "cover", flex: "none" }} />
+              <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 0 }}>
+                <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
+                  <span className="t-b14sb c-primary">{title}</span>
+                  {isNew && <Tag status="info">{t("newTag")}</Tag>}
+                </div>
+                <span className="t-c12 c-secondary">{text}</span>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <span className="t-c10 c-tertiary">{meta}</span>
+                  <Link small>{t("seeDetails")}</Link>
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </Screen>
+  )
+}
+
+/* ---------- top up ---------- */
+
+export function TopUp() {
+  const app = useApp()
+  const { t, demo } = app
+  const [tab, setTab] = useState(Number(app.params.tab ?? 0))
+  const room = Math.max(0, POCKET_MAX - app.pocket)
+  const [pocketAmt, setPocketAmt] = useState(room >= 50 ? "50.00" : room.toFixed(2))
+  const [onlineAmt, setOnlineAmt] = useState(50)
+  const [via, setVia] = useState<"fpx" | "agent">("fpx")
+  const off = !demo.online
+  const a = parseAmount(pocketAmt)
+  const pocketErr = a > room ? t("pocketFull", { a: rm(room) }) : a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : ""
+  const offlineAlert = <Alert type="offline" title={t("needInternetTopUp")}>{t("needInternetTopUpText", { a: rm(app.pocket) })}</Alert>
+
+  const head = (title: string, text: string) => (
+    <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8 }}>
+        <span className="t-h4 c-primary">{title}</span>
+        {off ? <Tag status="offline">{t("noInternet")}</Tag> : <Tag status="confirmed">{t("online")}</Tag>}
+      </div>
+      <span className="t-b14 c-secondary">{text}</span>
+    </div>
+  )
+
+  const pocketTab = (
+    <>
+      {head(t("fillPocket"), t("fillPocketText"))}
+      {off && offlineAlert}
+      <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-default)", background: off ? "var(--bg-disabled)" : "var(--bg-surface)" }}>
+        <span style={{ width: 40, height: 40, borderRadius: 8, background: off ? "var(--bg-subtle)" : "var(--bg-brand-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="wallet" size={24} color={off ? "var(--icon-disabled)" : "var(--icon-brand)"} />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
+          <span className={`t-c12 ${off ? "c-disabled" : "c-secondary"}`}>{t("from")}</span>
+          <span className={`t-b14sb ${off ? "c-disabled" : "c-primary"}`}>{t("onlineBalance")}</span>
+        </span>
+        {!off && <span className="t-c12sb c-brand">{t("available", { a: rm(app.balance) })}</span>}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("chooseAmount")}</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          {[20, 50, 100].map((v) => (
+            <Chip key={v} disabled={off} faded={!off && v > room} selected={!off && a === v} onClick={() => setPocketAmt(v.toFixed(2))}>RM{rm(v)}</Chip>
+          ))}
+        </div>
+      </div>
+      <TextField
+        label={t("orType")}
+        prefix="RM"
+        value={off ? "" : pocketAmt}
+        placeholder="0.00"
+        onChange={(v) => setPocketAmt(cleanAmount(v))}
+        onBlur={() => setPocketAmt(padAmount(pocketAmt))}
+        inputMode="decimal"
+        disabled={off}
+        error={!off && pocketErr ? pocketErr : undefined}
+        helper={off ? t("availableOnline") : t("pocketHolds", { a: rm(room) })}
+      />
+      {!off && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "12px 16px", borderRadius: 8, background: "var(--bg-brand-subtle)" }}>
+          <span className="t-b14 c-primary">{t("pocketAfterAdding")}</span>
+          <span className="t-b16sb c-brand">RM{rm(app.pocket + (pocketErr ? 0 : a))}</span>
+        </div>
+      )}
+    </>
+  )
+
+  const onlineTab = (
+    <>
+      {head(t("addOnline"), t("addOnlineText"))}
+      {off && <Alert type="offline" title={t("needInternetTopUp")}>{t("availableOnline")}</Alert>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("chooseAmount")}</span>
+        {[[20, 50, 100], [150, 200, 250]].map((row, i) => (
+          <div key={i} style={{ display: "flex", gap: 8 }}>
+            {row.map((v) => <Chip key={v} disabled={off} selected={!off && onlineAmt === v} onClick={() => setOnlineAmt(v)}>RM{v}</Chip>)}
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("payWith")}</span>
+        <PaymentOption icon="fpx" whiteIcon title={t("onlineBanking")} description={t("onlineBankingText")} selected={!off && via === "fpx"} disabled={off} onClick={() => setVia("fpx")} />
+        <PaymentOption icon="payout" title={t("cashAgent")} description={t("cashAgentText")} selected={!off && via === "agent"} disabled={off} onClick={() => setVia("agent")} />
+      </div>
+    </>
+  )
+
+  const actions =
+    tab === 0 ? (
+      <Button
+        disabled={off || !a || !!pocketErr}
+        onClick={() => {
+          app.setPocket(Math.round((app.pocket + a) * 100) / 100)
+          app.setBalance(Math.round((app.balance - a) * 100) / 100)
+          const s = nowStamp()
+          app.setTxs((txs) => [{ id: `t${Date.now()}`, kind: "topup", name: t("topUpPocket"), amount: a, when: s.when.replace("Today, ", ""), day: "today", method: "online", from: "online", status: "confirmed", ref: "BL-TU-8302", date: s.date }, ...txs])
+          app.go("topupDonePocket", { amount: a, date: s.date })
+        }}
+      >
+        {t("addToPocket", { a: rm(off ? 50 : a || 0) })}
+      </Button>
+    ) : (
+      <>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+          <span className="t-b14 c-secondary">{t("total")}</span>
+          <span className="t-amount c-primary">RM{rm(onlineAmt)}</span>
+        </div>
+        <Button
+          disabled={off}
+          onClick={() => {
+            app.setBalance(app.balance + onlineAmt)
+            app.go("topupDoneOnline", { amount: onlineAmt, via, date: nowStamp().date })
+          }}
+        >
+          {t("continue")}
+        </Button>
+      </>
+    )
+
+  return (
+    <Screen title={t("topUp")} nav="money" actions={actions}>
+      <Segmented options={[{ label: t("noInternetPocket") }, { label: t("onlineBalance") }]} active={tab} onChange={setTab} />
+      {tab === 0 ? pocketTab : onlineTab}
+    </Screen>
+  )
+}
+
+export function TopUpDone({ online }: { online?: boolean }) {
+  const app = useApp()
+  const { t } = app
+  const amount = Number(app.params.amount ?? 50)
+  return (
+    <Centered actions={<Button onClick={() => app.root("home")}>{online ? t("done") : t("ok")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, textAlign: "center" }}>
+        <Mark />
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="t-h3 c-primary">{t("topUpSuccess")}</span>
+          {!online && <span className="t-c12 c-tertiary">{t("topUpSuccessPocket")}</span>}
+        </div>
+      </div>
+      <div style={{ paddingTop: 16 }}>
+        <Details
+          rows={[
+            [t("transactionId"), online ? "BL-TU-8303" : "BL-TU-8302"],
+            [t("dateTime"), String(app.params.date ?? "21 Dec 2026, 10:42 AM")],
+            [t("amount"), `RM${rm(amount)}`],
+            ...(online
+              ? ([[t("paidWith"), app.params.via === "agent" ? t("cashAgent") : t("onlineBanking")], [t("addedTo"), t("onlineBalance")], [t("balanceNow"), <span className="t-amount c-brand">RM{rm(app.balance)}</span>]] as [ReactNode, ReactNode][])
+              : ([[t("from"), t("onlineBalance")], [t("addedTo"), t("noInternetPocket")], [t("pocketNow"), <span className="t-amount c-brand">RM{rm(app.pocket)}</span>]] as [ReactNode, ReactNode][])),
+          ]}
+        />
+      </div>
+    </Centered>
+  )
+}
+
+/* ---------- pay with no internet ---------- */
+
+function CameraView({ height = 516, onTap, status }: { height?: number; onTap?: () => void; status?: ReactNode }) {
+  return (
+    <button type="button" onClick={onTap} aria-label="camera" style={{ position: "relative", height, borderRadius: 16, background: "var(--bg-inverse)", border: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, overflow: "hidden", flex: "none" }}>
+      <span style={{ position: "relative", width: 200, height: 200 }}>
+        {[[0, 0], [1, 0], [0, 1], [1, 1]].map(([x, y]) => (
+          <span key={`${x}${y}`} style={{ position: "absolute", width: 40, height: 40, [x ? "right" : "left"]: 0, [y ? "bottom" : "top"]: 0, borderColor: "var(--border-accent)", borderStyle: "solid", borderWidth: `${y ? 0 : 3}px ${x ? 3 : 0}px ${y ? 3 : 0}px ${x ? 0 : 3}px`, borderRadius: 6 }} />
+        ))}
+        <span className="scanline" />
+      </span>
+      {status && <span style={{ display: "block" }}>{status}</span>}
+    </button>
+  )
+}
+
+export function Pay() {
+  const app = useApp()
+  const { t, demo } = app
+  const [mode, setMode] = useState(Number(app.params.mode ?? 0))
+  useEffect(() => {
+    const id = setTimeout(found, mode === 0 ? 2600 : 3000)
+    return () => clearTimeout(id)
+  }, [mode])
+  function found() {
+    if (mode === 0) {
+      if (demo.scan === "expired") return app.go("codeExpired")
+      if (demo.scan === "unreadable") return app.go("cantRead")
+      return app.go("payAmount", { method: "scan" })
+    }
+    if (demo.tap === "fail") return app.go("tapFail")
+    app.go("payAmount", { method: "tap" })
+  }
+  return (
+    <Screen
+      back
+      title={t("pay")}
+      nav="home"
+      actions={
+        <>
+          <Segmented options={[{ label: t("scanCode"), icon: "pay" }, { label: t("tapPhones"), icon: "tap" }]} active={mode} onChange={setMode} />
+          {demo.online && <Button type="tertiary" size="small" onClick={() => app.replace("payOnline")}>{t("payWithInternet")}</Button>}
+        </>
+      }
+      contentStyle={{ padding: "24px 16px", gap: mode === 0 ? 20 : 24 }}
+    >
+      {mode === 0 ? (
+        <>
+          <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("pointCamera")}</p>
+          <CameraView onTap={found} status={<Tag status="offline">{t("lookingForCode")}</Tag>} />
+        </>
+      ) : (
+        <>
+          <p className="t-b16 c-secondary" style={{ margin: 0 }}>{t("holdBack")}</p>
+          <button type="button" onClick={found} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, padding: "16px 0", background: "none", border: 0 }}>
+            <span className="pulse" style={{ position: "relative", width: 184, height: 184, borderRadius: 999, background: "var(--bg-accent-subtle)", border: "1px solid var(--border-accent)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+              <Icon name="tap" size={72} color="var(--icon-brand)" stroke={1.5} />
+            </span>
+            <Tag status="info" center>{t("keepStill")}</Tag>
+          </button>
+        </>
+      )}
+    </Screen>
+  )
+}
+
+export function PayAmount() {
+  const app = useApp()
+  const { t, demo } = app
+  const method = (app.params.method as Tx["method"]) ?? "scan"
+  const paused = demo.pocketState === "paused"
+  const [value, setValue] = useState("15.00")
+  const a = parseAmount(value)
+  const cap = Math.min(OFFLINE_LIMIT, app.pocket)
+  const err = a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
+  const pay = () => {
+    const s = nowStamp()
+    const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Tamu Segar", amount: a, when: s.when, day: "today", method, from: "pocket", status: demo.online ? "confirmed" : "waiting", ref: newRef(), date: s.date }
+    app.setPocket(Math.round((app.pocket - a) * 100) / 100)
+    app.setTxs((txs) => [tx, ...txs])
+    app.replace("paySuccess", { tx })
+  }
+  return (
+    <Screen
+      back
+      title={t("enterAmount")}
+      contentStyle={{ padding: "20px 16px 16px", gap: 20 }}
+      actions={
+        <>
+          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Icon name="shield" size={16} color="var(--icon-brand)" />
+            <span className="t-c12 c-secondary">{t("secureNote")}</span>
+          </div>
+          <Button onClick={pay} disabled={!a || !!err || paused}>{t("payAmount", { a: rm(a) })}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4 }}>
+        <span className="t-h4 c-on-brand" style={{ width: 64, height: 64, borderRadius: 12, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center" }}>TS</span>
+        <span className="t-b16sb c-primary">Tamu Segar</span>
+        <span className="t-c12 c-secondary">{method === "tap" ? t("phonesConnected") : t("codeRead")}</span>
+      </div>
+      {paused && <Alert type="warning" title={t("pocketPausedWarn")}>{t("pocketPausedWarnText")}</Alert>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} autoFocus />
+        <div style={{ display: "flex", gap: 8 }}>
+          {[15, 30, 50].map((v) => <Chip key={v} selected={a === v && !err} faded={v > cap} onClick={() => setValue(v.toFixed(2))}>RM{rm(v)}</Chip>)}
+        </div>
+        {!err && <span className="t-c12 c-secondary">{cap < OFFLINE_LIMIT ? t("canPayUpTo", { a: rm(cap) }) : t("canPayUpToLimit")}</span>}
+      </div>
+      <Details
+        rows={[
+          [t("payFrom"), `${t("noInternetPocket")} · RM${rm(app.pocket)}`],
+          [t("pocketAfterPaying"), err || !a ? "—" : `RM${rm(app.pocket - a)}`],
+        ]}
+      />
+    </Screen>
+  )
+}
+
+export function PaySuccess() {
+  const app = useApp()
+  const { t } = app
+  const tx = app.params.tx as Tx
+  const online = tx.from === "online"
+  return (
+    <Screen
+      bar={false}
+      contentStyle={{ padding: "64px 16px 8px" }}
+      actions={
+        <>
+          <Button onClick={() => app.root("home")}>{t("done")}</Button>
+          <Button type="secondary" icon="share" onClick={() => share(`${tx.ref} RM${rm(tx.amount)} → ${tx.name}`)}>{t("shareReceipt")}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <span className="t-h2 c-primary">{t("paymentSuccess")}</span>
+      </div>
+      <Receipt
+        amount={tx.amount}
+        rows={[
+          [t("receiptNo"), tx.ref],
+          [t("dateTime"), tx.date],
+          [t("paidFrom"), source(app, tx)],
+          [t("paidTo"), tx.name],
+          [t("method"), methodLabel(app, tx.method)],
+          [t("status"), tx.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
+        ]}
+      />
+      {!online && tx.status === "waiting" && <Alert type="info" title={t("syncsItself")}>{t("syncsItselfText")}</Alert>}
+    </Screen>
+  )
+}
+
+export function TapFail() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      onBack={() => app.root("home")}
+      title={t("tapPhones")}
+      contentStyle={{ padding: "32px 16px 24px", gap: 24 }}
+      actions={
+        <>
+          <Button onClick={() => app.replace("pay", { mode: 1 })}>{t("tryAgain")}</Button>
+          <Button type="secondary" icon="pay" onClick={() => app.replace("pay", { mode: 0 })}>{t("useQr")}</Button>
+        </>
+      }
+    >
+      <ResultHeader type="error" title={t("phonesNoConnect")}>{t("phonesNoConnectText")}</ResultHeader>
+      <Alert type="info" title={t("checkBefore")}>{t("checkBeforeText")}</Alert>
+    </Screen>
+  )
+}
+
+export function CodeExpired() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen onBack={() => app.root("home")} title={t("scanCode")} contentStyle={{ padding: "32px 16px 24px", gap: 24 }} actions={<Button icon="pay" onClick={() => app.replace("pay", { mode: 0 })}>{t("scanAgain")}</Button>}>
+      <ResultHeader type="error" title={t("codeExpired")}>{t("codeExpiredText")}</ResultHeader>
+    </Screen>
+  )
+}
+
+export function CantRead() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      onBack={() => app.root("home")}
+      title={t("scanCode")}
+      contentStyle={{ padding: "32px 16px 24px", gap: 24 }}
+      actions={
+        <>
+          <Button onClick={() => app.replace("pay", { mode: 0 })}>{t("scanAgain")}</Button>
+          <Button type="secondary" icon="tap" onClick={() => app.replace("pay", { mode: 1 })}>{t("tapInstead")}</Button>
+        </>
+      }
+    >
+      <ResultHeader type="error" title={t("cantRead")}>{t("cantReadText")}</ResultHeader>
+      <Card border={false}>
+        <span className="t-b14sb c-primary">{t("tryThis")}</span>
+        {[t("tip1"), t("tip2"), t("tip3")].map((s) => (
+          <div key={s} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Icon name="check" size={20} color="var(--icon-success)" />
+            <span className="t-b14 c-primary">{s}</span>
+          </div>
+        ))}
+      </Card>
+    </Screen>
+  )
+}
+
+/* ---------- pay with internet ---------- */
+
+function PayingFrom({ from, onChange }: { from: "online" | "pocket"; onChange: () => void }) {
+  const app = useApp()
+  const { t } = app
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+      <IconTile icon={from === "online" ? "wallet" : "offline"} />
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
+        <span className="t-b14sb c-primary">{from === "online" ? t("payingFromOnline") : `${t("payFrom")} ${t("noInternetPocket")}`}</span>
+        <span className="t-c12 c-secondary">{t("available", { a: rm(from === "online" ? app.balance : app.pocket) })}</span>
+      </span>
+      <Link onClick={onChange}>{t("change")}</Link>
+    </div>
+  )
+}
+
+export function PayOnline() {
+  const app = useApp()
+  const { t } = app
+  const [from, setFrom] = useState<"online" | "pocket">("online")
+  useEffect(() => {
+    const id = setTimeout(() => app.go("payConfirm", { from }), 2800)
+    return () => clearTimeout(id)
+  }, [from])
+  return (
+    <Screen
+      back
+      title={t("pay")}
+      actions={
+        <>
+          <Button type="secondary" onClick={() => app.replace("payShowCode")}>{t("showMyCode")}</Button>
+          <Button type="tertiary" onClick={() => app.replace("pay")}>{t("noSignalPay")}</Button>
+        </>
+      }
+    >
+      <Tag status="confirmed">{t("online")}</Tag>
+      <CameraView height={320} onTap={() => app.go("payConfirm", { from })} />
+      <span className="t-b14sb c-primary">{t("scanAny")}</span>
+      <PayingFrom from={from} onChange={() => setFrom(from === "online" ? "pocket" : "online")} />
+    </Screen>
+  )
+}
+
+export function PayConfirm() {
+  const app = useApp()
+  const { t } = app
+  const [from, setFrom] = useState<"online" | "pocket">((app.params.from as "online" | "pocket") ?? "online")
+  const [value, setValue] = useState("45.00")
+  const a = parseAmount(value)
+  const err = from === "online" ? (a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : "") : a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
+  const go = () => {
+    if (from === "online") return app.go("payPin", { amount: a })
+    const s = nowStamp()
+    const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount: a, when: s.when, day: "today", method: "duitnow", from: "pocket", status: app.demo.online ? "confirmed" : "waiting", ref: newRef(), date: s.date }
+    app.setPocket(Math.round((app.pocket - a) * 100) / 100)
+    app.setTxs((txs) => [tx, ...txs])
+    app.replace("paySuccess", { tx })
+  }
+  return (
+    <Screen
+      back
+      title={t("confirmPayment")}
+      actions={
+        <>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <span className="t-b14 c-secondary">{t("total")}</span>
+            <span className="t-amount c-primary">RM{rm(a)}</span>
+          </div>
+          <Button onClick={go} disabled={!a || !!err}>{t("payAmount", { a: rm(a) })}</Button>
+        </>
+      }
+    >
+      <div style={{ padding: 16, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+        <span className="t-b14sb c-primary">Kedai Runcit Ah Seng</span>
+      </div>
+      <TextField label={t("amountToPay")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" error={err || undefined} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-secondary">{t("payFrom")}</span>
+        <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("available", { a: rm(app.balance) })} selected={from === "online"} onClick={() => setFrom("online")} />
+        <PaymentOption icon="offline" title={t("noInternetPocket")} description={t("pocketUpTo", { a: rm(app.pocket) })} selected={from === "pocket"} onClick={() => setFrom("pocket")} disabled={app.demo.pocketState === "paused"} />
+      </div>
+    </Screen>
+  )
+}
+
+export function PayPin() {
+  const app = useApp()
+  const { t } = app
+  const amount = Number(app.params.amount ?? 45)
+  const [pin, setPin] = useState("")
+  useEffect(() => {
+    if (pin.length < 6) return
+    const id = setTimeout(() => {
+      const s = nowStamp()
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount, when: s.when, day: "today", method: "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date }
+      app.setBalance(Math.round((app.balance - amount) * 100) / 100)
+      app.setTxs((txs) => [tx, ...txs])
+      app.replace("paySuccess", { tx })
+    }, 500)
+    return () => clearTimeout(id)
+  }, [pin])
+  const key = (k: string) => (k === "del" ? setPin(pin.slice(0, -1)) : pin.length < 6 && setPin(pin + k))
+  return (
+    <Screen
+      back
+      title={t("enterPin")}
+      contentStyle={{ gap: 24, alignItems: "center" }}
+      actions={
+        <>
+          <Button type="secondary" onClick={() => setPin("123456")}>{t("useFingerprint")}</Button>
+          <Button type="tertiary">{t("forgotPin")}</Button>
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 12 }}>
+            {["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "del"].map((k, i) =>
+              k === "" ? <span key={i} /> : (
+                <button key={i} type="button" onClick={() => key(k)} aria-label={k === "del" ? "delete" : k} className="t-h3 c-primary" style={{ height: 60, borderRadius: 12, border: 0, background: k === "del" ? "transparent" : "var(--bg-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+                  {k === "del" ? <Icon name="back" size={24} /> : k}
+                </button>
+              ),
+            )}
+          </div>
+        </>
+      }
+    >
+      <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{t("payingTo", { a: rm(amount), name: "Kedai Runcit Ah Seng" })}</p>
+      <div style={{ display: "flex", gap: 16 }}>
+        {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: i < pin.length ? "var(--action-primary)" : "var(--bg-subtle)" }} />)}
+      </div>
+    </Screen>
+  )
+}
+
+function FakeQr({ size = 200, seed = 7 }: { size?: number; seed?: number }) {
+  const n = 25
+  const cells: [number, number][] = []
+  let x = seed
+  for (let r = 0; r < n; r++)
+    for (let c = 0; c < n; c++) {
+      x = (Math.imul(x, 1103515245) + 12345) & 0x7fffffff
+      const finder = (r < 8 && c < 8) || (r < 8 && c >= n - 8) || (r >= n - 8 && c < 8)
+      if (!finder && (x >> 16) & 1) cells.push([r, c])
+    }
+  const f = (cx: number, cy: number) => (
+    <g key={`${cx}${cy}`}>
+      <rect x={cx} y={cy} width={7} height={7} fill="#14142b" />
+      <rect x={cx + 1} y={cy + 1} width={5} height={5} fill="#fff" />
+      <rect x={cx + 2} y={cy + 2} width={3} height={3} fill="#14142b" />
+    </g>
+  )
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${n} ${n}`} shapeRendering="crispEdges" aria-label="QR code">
+      {cells.map(([r, c]) => <rect key={`${r}-${c}`} x={c} y={r} width={1} height={1} fill="#14142b" />)}
+      {f(0, 0)}{f(n - 7, 0)}{f(0, n - 7)}
+    </svg>
+  )
+}
+export { FakeQr }
+
+export function PayShowCode() {
+  const app = useApp()
+  const { t } = app
+  const [n, setN] = useState(0)
+  const [left, label] = useCountdown(45, n)
+  const [from, setFrom] = useState<"online" | "pocket">("online")
+  useEffect(() => { if (left <= 0) setN(n + 1) }, [left])
+  return (
+    <Screen
+      back
+      title={t("pay")}
+      actions={
+        <>
+          <Button type="secondary" onClick={() => app.replace("payOnline")}>{t("scanInstead")}</Button>
+          <Button type="tertiary" onClick={() => app.replace("pay")}>{t("noSignalPay")}</Button>
+        </>
+      }
+    >
+      <Tag status="confirmed">{t("online")}</Tag>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, padding: 24, borderRadius: 16, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+        <FakeQr size={176} seed={n + 3} />
+        <svg width={240} height={52} aria-hidden="true">
+          {Array.from({ length: 46 }, (_, i) => <rect key={i} x={i * 5.2} y={0} width={[2, 4, 1, 3][(i + n) % 4]} height={52} fill="#14142b" />)}
+        </svg>
+        <span className="t-b14sb c-primary">1234 5678 9012 34{String(56 + n).slice(-2)}</span>
+      </div>
+      <span className="t-c12 c-secondary" style={{ textAlign: "center" }}>{t("newCodeIn", { t: label })}</span>
+      <PayingFrom from={from} onChange={() => setFrom(from === "online" ? "pocket" : "online")} />
+    </Screen>
+  )
+}
+
+/* ---------- activity ---------- */
+
+export function Activity() {
+  const app = useApp()
+  const { t, demo } = app
+  const [tab, setTab] = useState(Number(app.params.tab ?? 0))
+  const [filter, setFilter] = useState(0)
+  const [month, setMonth] = useState(0)
+  const waiting = app.txs.filter((x) => x.status !== "confirmed").map((x) => viewTx(app, x))
+  const failed = waiting.some((x) => x.status === "failed")
+  const kinds = [null, "payment", "topup", "refund"]
+  const history = month === 1 ? [] : app.txs.filter((x) => x.status === "confirmed" && (!kinds[filter] || x.kind === kinds[filter]))
+  const days = ["today", "yesterday", "18 Dec"] as const
+  return (
+    <Screen title={t("activity")} nav="activity" contentStyle={{ padding: tab === 0 ? "24px 16px" : "12px 16px", gap: tab === 0 ? 16 : 12 }}>
+      <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
+      {tab === 0 ? (
+        <>
+          <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("waitingIntro")}</p>
+          {failed ? (
+            <Alert type="error" title={t("oneDidntSync")} onClick={() => app.go("syncDetails")}>{t("oneDidntSyncText")}</Alert>
+          ) : !demo.online && waiting.length ? (
+            <Alert type="offline" title={t("noInternet")}>{t("waitingNoNet")}</Alert>
+          ) : null}
+          {waiting.length ? <List>{waiting.map((x) => <Row key={x.id} tx={x} />)}</List> : <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingWaiting")}</p>}
+        </>
+      ) : (
+        <>
+          <div className="h-scroll" style={{ gap: 8 }}>
+            {[t("filterAll"), t("filterPayments"), t("filterTopUps"), t("filterRefunds")].map((f, i) => <Chip key={i} grow={false} selected={filter === i} onClick={() => setFilter(i)}>{f}</Chip>)}
+          </div>
+          <button type="button" onClick={() => setMonth(1 - month)} className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>
+            {month === 0 ? t("thisMonth") : t("lastMonth")}
+            <Icon name="chevron" size={16} color="var(--icon-secondary)" />
+          </button>
+          {history.length === 0 && <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingHere")}</p>}
+          {days.map((d) => {
+            const items = history.filter((x) => x.day === d)
+            if (!items.length) return null
+            return (
+              <div key={d} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+                <span className="t-c12sb c-secondary">{d === "today" ? t("today") : d === "yesterday" ? t("yesterday") : d}</span>
+                <List>{items.map((x) => <Row key={x.id} tx={x} withSource={false} />)}</List>
+              </div>
+            )
+          })}
+        </>
+      )}
+    </Screen>
+  )
+}
+
+export function PaymentDetails() {
+  const app = useApp()
+  const { t } = app
+  const tx = app.params.tx as Tx
+  const isTopUp = tx.kind === "topup"
+  return (
+    <Screen
+      back
+      title={t("paymentDetails")}
+      actions={
+        <>
+          <Button type="secondary" icon="share" onClick={() => share(`${tx.ref} RM${rm(tx.amount)} → ${tx.name}`)}>{t("shareReceipt")}</Button>
+          <Button type="tertiary">{t("reportProblem")}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-c12 c-secondary">{isTopUp ? t("addedTo") : t("youPaid")}</span>
+        <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
+        <span className="t-b14 c-secondary">{isTopUp ? t("noInternetPocket") : t("toName", { name: tx.name })}</span>
+      </div>
+      <Receipt
+        amount={tx.amount}
+        rows={[
+          [t("receiptNo"), tx.ref],
+          [t("dateTime"), tx.date],
+          [t("paidFrom"), isTopUp ? t("onlineBalance") : source(app, tx)],
+          [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? t("noInternetPocket") : tx.name],
+          [t("method"), methodLabel(app, tx.method)],
+          [t("status"), tx.status === "confirmed" ? <Tag status="confirmed">{isTopUp ? t("added") : t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
+        ]}
+      />
+    </Screen>
+  )
+}
+
+export function SyncDetails() {
+  const app = useApp()
+  const { t } = app
+  const failed = app.txs.filter((x) => x.status === "failed")
+  const ids = lastSync.length ? lastSync : failed.map((x) => x.id)
+  const rows = app.txs.filter((x) => ids.includes(x.id) || x.status === "failed")
+  const synced = rows.filter((x) => x.status === "confirmed").length
+  return (
+    <Screen
+      back
+      title={t("syncDetails")}
+      contentStyle={{ padding: "24px 16px", gap: 16 }}
+      actions={
+        <>
+          <Button onClick={() => { app.setDemo({ sync: "ok" }); app.replace("syncing") }} disabled={!app.demo.online}>{t("syncNow")}</Button>
+          <Button type="tertiary">{t("contactHelp")}</Button>
+        </>
+      }
+    >
+      <ResultHeader type="error" title={t("syncFailTitle", { a: synced, b: rows.length })}>{t("syncFailText")}</ResultHeader>
+      <List>
+        {rows.map((x) => (
+          <TxRow key={x.id} name={x.name} meta={`${localWhen(app, x.when)} · ${source(app, x)}`} amount={`– RM${rm(x.amount)}`} status={x.status === "confirmed" ? "confirmed" : "waiting"} statusLabel={x.status === "confirmed" ? t("paid") : t("waitingToSync")} />
+        ))}
+      </List>
+      <Card tone="brand-subtle" border={false} style={{ gap: 8 }}>
+        {[t("moneySafe"), t("receiptBoth"), t("whicheverFirst")].map((s) => (
+          <div key={s} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <Icon name="shield" size={16} color="var(--icon-brand)" />
+            <span className="t-c12sb c-brand">{s}</span>
+          </div>
+        ))}
+      </Card>
+    </Screen>
+  )
+}
+
+export function WaitingLong() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      back
+      title={t("paymentDetails")}
+      contentStyle={{ padding: "32px 16px 24px", gap: 24 }}
+      actions={
+        <>
+          <Button onClick={() => app.root("activity", { tab: 0 })}>{t("seeInHistory")}</Button>
+          <Button type="secondary" icon="help">{t("contactHelp")}</Button>
+        </>
+      }
+    >
+      <ResultHeader type="warning" title={t("stillWaiting")}>{t("stillWaitingText")}</ResultHeader>
+      <Alert type="warning" title={t("pocketPausedWarn")}>{t("pocketPausedWarnText")}</Alert>
+    </Screen>
+  )
+}
+
+let lastSync: string[] = []
+export function Syncing() {
+  const app = useApp()
+  const { t } = app
+  const [list] = useState(() => app.txs.filter((x) => x.status !== "confirmed"))
+  const n = list.length
+  useEffect(() => {
+    const id = setTimeout(() => {
+      const fail = app.demo.sync === "fail" && n > 1
+      lastSync = list.map((x) => x.id)
+      const failId = fail ? (list.find((x) => x.name === "Abang Rahim") ?? list[list.length - 1]).id : ""
+      app.setTxs((txs) => txs.map((x) => (list.some((w) => w.id === x.id) ? { ...x, status: x.id === failId ? "failed" : "confirmed" } : x)))
+      if (fail) return app.replace("syncDetails")
+      app.setDemo({ pocketState: "normal" })
+      app.replace("allConfirmed", { n, total: list.reduce((s, x) => s + x.amount, 0) })
+    }, 2600)
+    return () => clearTimeout(id)
+  }, [])
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (step >= n - 1) return
+    const id = setTimeout(() => setStep(step + 1), 900)
+    return () => clearTimeout(id)
+  }, [step])
+  return (
+    <Screen title={t("activity")} nav="activity">
+      <Alert type="info" title={t("backOnline")}>{t("backOnlineText", { n })}</Alert>
+      <ProgressBar value={n ? (step + 1) / (n + 0.5) : 1} label={t("nOfConfirmed", { a: step, b: n })} />
+      <List>
+        {list.map((x, i) => (
+          <TxRow key={x.id} name={x.name} meta={`${localWhen(app, x.when)} · ${methodLabel(app, x.method)}`} amount={`– RM${rm(x.amount)}`} status={i < step ? "confirmed" : "waiting"} statusLabel={i < step ? t("paid") : t("waitingToSync")} />
+        ))}
+      </List>
+    </Screen>
+  )
+}
+
+export function AllConfirmed() {
+  const app = useApp()
+  const { t } = app
+  const n = Number(app.params.n ?? 3)
+  const total = Number(app.params.total ?? 33.5)
+  return (
+    <Centered actions={<Button onClick={() => app.root("home")}>{t("done")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <Heading center size="h3" title={t("allConfirmed")} text={n === 1 ? t("allConfirmedText1") : t("allConfirmedText", { n })} />
+      </div>
+      <Details rows={[[t("payments"), String(n)], [t("totalPaid"), `RM${rm(total)}`], [t("syncedAt"), nowStamp().date], [t("pocketNow"), <span className="t-amount c-primary">RM{rm(app.pocket)}</span>]]} />
+    </Centered>
+  )
+}

@@ -1,0 +1,549 @@
+import { useEffect, useState } from "react"
+import { useApp } from "../store"
+import { Centered, Heading, Screen } from "../layout"
+import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Link, Mark, ProgressBar, Spacer, Steps, Tag, TextField } from "../ui"
+import { Icon } from "../icons"
+import type { IconName } from "../icons"
+
+const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
+const DEMO_CODE = "123456"
+
+export function formatPhone(d: string) {
+  const s = d.replace(/\D/g, "").slice(0, 10)
+  if (s.length <= 2) return s
+  if (s.length <= 5) return `${s.slice(0, 2)}-${s.slice(2)}`
+  return `${s.slice(0, 2)}-${s.slice(2, 5)} ${s.slice(5)}`
+}
+const validPhone = (p: string) => /^1\d{8,9}$/.test(p.replace(/\D/g, ""))
+
+function useCountdown(seconds: number, key?: unknown) {
+  const [left, setLeft] = useState(seconds)
+  useEffect(() => setLeft(seconds), [seconds, key])
+  useEffect(() => {
+    if (left <= 0) return
+    const id = setTimeout(() => setLeft((l) => l - 1), 1000)
+    return () => clearTimeout(id)
+  }, [left])
+  return [left, `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`] as const
+}
+export { useCountdown }
+
+/* ---------- splash + intro ---------- */
+
+export function Logo({ size = 36, radius = 8 }: { size?: number; radius?: number }) {
+  return (
+    <span style={{ width: size, height: size, borderRadius: radius, background: "#fff", border: size < 60 ? "1px solid #e3e8e5" : 0, display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>
+      <img src={img("logo.png")} alt="" style={{ width: size * 0.83, height: size * 0.83, objectFit: "contain" }} />
+    </span>
+  )
+}
+
+export function Splash() {
+  const app = useApp()
+  useEffect(() => {
+    const id = setTimeout(() => app.replace("intro"), 1800)
+    return () => clearTimeout(id)
+  }, [])
+  return (
+    <button type="button" onClick={() => app.replace("intro")} className="screen" style={{ background: "var(--bg-brand)", border: 0, padding: 0, overflow: "hidden", alignItems: "center", justifyContent: "center" }}>
+      <span style={{ position: "absolute", left: 150, top: -120, width: 360, height: 360, borderRadius: 999, background: "var(--bg-accent)", opacity: 0.2, filter: "blur(40px)" }} />
+      <span style={{ position: "absolute", left: -140, bottom: -96, width: 300, height: 300, borderRadius: 999, background: "var(--bg-accent)", opacity: 0.1, filter: "blur(40px)" }} />
+      <span style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center", gap: 16 }}>
+        <Logo size={96} radius={24} />
+        <span className="t-display c-on-brand">BorneoLink</span>
+        <span className="t-b16 c-on-brand" style={{ opacity: 0.9 }}>{app.t("tagline")}</span>
+      </span>
+    </button>
+  )
+}
+
+export function Intro() {
+  const app = useApp()
+  const { t } = app
+  const [page, setPage] = useState(0)
+  const pages = [
+    [t("intro1Title"), t("intro1Text")],
+    [t("intro2Title"), t("intro2Text")],
+    [t("intro3Title"), t("intro3Text")],
+  ]
+  const last = page === 2
+  return (
+    <Screen
+      contentStyle={{ padding: "48px 24px 16px", flex: 1 }}
+      actions={
+        <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 8px" }}>
+          <Button onClick={() => (last ? app.go("signupPhone") : setPage(page + 1))}>{last ? t("createAccount") : t("next")}</Button>
+          <Button type="tertiary" onClick={() => app.go("login")}>{last ? t("later") : t("skip")}</Button>
+        </div>
+      }
+    >
+      <img src={img(`intro-${page + 1}.jpg`)} alt="" style={{ width: "100%", aspectRatio: "342 / 300", objectFit: "cover", borderRadius: 16 }} />
+      <Spacer />
+      <h2 className="t-h2 c-primary" style={{ margin: 0 }}>{pages[page][0]}</h2>
+      <p className="t-b16 c-secondary" style={{ margin: 0 }}>{pages[page][1]}</p>
+      <div style={{ display: "flex", gap: 8 }}>
+        {pages.map((_, i) => (
+          <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => setPage(i)} style={{ width: i === page ? 24 : 8, height: 8, borderRadius: 4, border: 0, padding: 0, background: i === page ? "var(--action-primary)" : "var(--border-default)", transition: "width 200ms" }} />
+        ))}
+      </div>
+    </Screen>
+  )
+}
+
+/* ---------- log in / sign up (same layout) ---------- */
+
+function BrandTop() {
+  const app = useApp()
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
+      <div style={{ display: "flex", justifyContent: "flex-end" }}>
+        <button type="button" onClick={() => app.setLang(app.lang === "en" ? "ms" : "en")} className="t-c12sb c-brand" style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: 0, padding: "8px 0" }}>
+          <Icon name="globe" size={16} />
+          {app.t("langName")}
+        </button>
+      </div>
+      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+        <Logo />
+        <span className="t-h4 c-brand">BorneoLink</span>
+      </div>
+    </div>
+  )
+}
+
+function AuthLayout({ children, actions }: { children: React.ReactNode; actions: React.ReactNode }) {
+  return (
+    <Screen contentStyle={{ padding: "48px 16px 24px", gap: 24 }} actions={actions}>
+      <BrandTop />
+      {children}
+    </Screen>
+  )
+}
+
+export function Login() {
+  const app = useApp()
+  const { t } = app
+  const [phone, setPhone] = useState("12-345 6789")
+  const [pw, setPw] = useState("")
+  const [show, setShow] = useState(false)
+  const [remember, setRemember] = useState(false)
+  const [err, setErr] = useState("")
+  const submit = () => {
+    if (!validPhone(phone)) return setErr(t("phoneError"))
+    if (pw.length < 1) return setErr(t("wrongLogin"))
+    app.go("loginOtp", { phone })
+  }
+  return (
+    <AuthLayout
+      actions={
+        <>
+          <Button onClick={submit}>{t("logIn")}</Button>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, paddingTop: 0 }}>
+            <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
+              <span className="t-b14 c-secondary">{t("newHere")}</span>
+              <Link onClick={() => app.go("signupPhone")}>{t("createAccount")}</Link>
+            </div>
+            <Link onClick={() => app.go("lostHelp")}>{t("lostPhone")}</Link>
+          </div>
+        </>
+      }
+    >
+      <Heading size="h2" title={t("logIn")} text={t("logInIntro")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+        <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => { setPhone(formatPhone(v)); setErr("") }} inputMode="tel" error={err === t("phoneError") ? err : undefined} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <TextField label={t("password")} value={pw} onChange={(v) => { setPw(v); setErr("") }} placeholder={t("enterPassword")} type={show ? "text" : "password"} trailing="eye" onTrailing={() => setShow(!show)} error={err && err !== t("phoneError") ? err : undefined} />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+            <Checkbox checked={remember} onChange={setRemember}>{t("rememberMe")}</Checkbox>
+            <Link small onClick={() => app.go("resetPhone")}>{t("forgotPassword")}</Link>
+          </div>
+        </div>
+      </div>
+    </AuthLayout>
+  )
+}
+
+export function SignupPhone() {
+  const app = useApp()
+  const { t } = app
+  const [phone, setPhone] = useState("12-345 6789")
+  const [err, setErr] = useState("")
+  return (
+    <AuthLayout
+      actions={
+        <>
+          <Button onClick={() => (validPhone(phone) ? app.go("signupOtp", { phone }) : setErr(t("phoneError")))}>{t("sendCode")}</Button>
+          <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
+            <span className="t-b14 c-secondary">{t("haveAccount")}</span>
+            <Link onClick={() => app.go("login")}>{t("logIn")}</Link>
+          </div>
+        </>
+      }
+    >
+      <Heading size="h2" title={t("createAccount")} text={t("signUpIntro")} />
+      <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => { setPhone(formatPhone(v)); setErr("") }} inputMode="tel" error={err || undefined} autoFocus />
+    </AuthLayout>
+  )
+}
+
+function OtpBody({ title, phone, code, setCode, err, big }: { title: string; phone: string; code: string; setCode: (s: string) => void; err: string; big?: boolean }) {
+  const app = useApp()
+  const { t } = app
+  const [n, setN] = useState(0)
+  const [left, label] = useCountdown(big ? 0 : 42, n)
+  return (
+    <>
+      <Heading size={big ? "h2" : "h4"} title={title} text={t("sentCodeTo", { phone })} />
+      <CodeBoxes value={code} onChange={setCode} />
+      {err && <span className="t-c12 c-danger">{err}</span>}
+      {big || left <= 0 ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+          <span className="t-b14 c-secondary">{t("didntGet")}</span>
+          <Link onClick={() => setN(n + 1)}>{t("resendCode")}</Link>
+        </div>
+      ) : (
+        <span className="t-c12 c-tertiary">{t("resendIn", { t: label })}</span>
+      )}
+    </>
+  )
+}
+
+function useOtp(onOk: () => void) {
+  const { t } = useApp()
+  const [code, setCode] = useState("")
+  const [err, setErr] = useState("")
+  const verify = () => (code === DEMO_CODE ? onOk() : setErr(t("wrongCode")))
+  return { code, setCode: (c: string) => { setCode(c); setErr("") }, err, verify }
+}
+
+export function LoginOtp() {
+  const app = useApp()
+  const otp = useOtp(() => app.root("home"))
+  return (
+    <Screen back title=" " contentStyle={{ padding: "24px 16px", gap: 24 }} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{app.t("verify")}</Button>}>
+      <OtpBody big title={app.t("checkPhone")} phone={String(app.params.phone ?? "12-345 6789").replace("-", " ")} {...otp} />
+    </Screen>
+  )
+}
+
+export function SignupOtp() {
+  const app = useApp()
+  const { t } = app
+  const otp = useOtp(() => app.go("signupPassword"))
+  return (
+    <Screen back title={t("createAccount")} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{t("verify")}</Button>}>
+      <Steps total={5} current={2} label={t("stepOf", { n: 2, label: t("stepVerify") })} />
+      <OtpBody title={t("enterCode")} phone={String(app.params.phone ?? "12-345 6789")} {...otp} />
+    </Screen>
+  )
+}
+
+function PasswordFields({ label, confirmLabel, onDone, button }: { label: string; confirmLabel: string; onDone: () => void; button: string }) {
+  const { t } = useApp()
+  const [pw, setPw] = useState("")
+  const [pw2, setPw2] = useState("")
+  const [show, setShow] = useState(false)
+  const [show2, setShow2] = useState(false)
+  const rules: [boolean, string][] = [[pw.length >= 8, t("rule8")], [/\d/.test(pw), t("ruleNumber")], [/[A-Z]/.test(pw), t("ruleCapital")]]
+  const ok = rules.every((r) => r[0]) && pw === pw2
+  return {
+    body: (
+      <>
+        <TextField label={label} value={pw} onChange={setPw} placeholder="••••••••" type={show ? "text" : "password"} trailing="eye" onTrailing={() => setShow(!show)} autoFocus />
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          {rules.map(([met, text]) => (
+            <div key={text} style={{ display: "flex", alignItems: "center", gap: 8 }}>
+              <Icon name={met ? "checkCircle" : "info"} size={16} color={met ? "var(--icon-success)" : "var(--text-tertiary)"} />
+              <span className={`t-c12 ${met ? "c-primary" : "c-tertiary"}`}>{text}</span>
+            </div>
+          ))}
+        </div>
+        <TextField label={confirmLabel} value={pw2} onChange={setPw2} placeholder={t("typeAgain")} type={show2 ? "text" : "password"} trailing="eye" onTrailing={() => setShow2(!show2)} error={pw2 && pw2 !== pw && pw2.length >= pw.length ? t("passwordsDontMatch") : undefined} />
+      </>
+    ),
+    action: <Button onClick={onDone} disabled={!ok}>{button}</Button>,
+  }
+}
+
+export function SignupPassword() {
+  const app = useApp()
+  const { t } = app
+  const f = PasswordFields({ label: t("password"), confirmLabel: t("confirmPassword"), onDone: () => app.go("signupMyKad"), button: t("continue") })
+  return (
+    <Screen back title={t("createAccount")} actions={f.action}>
+      <Steps total={5} current={3} label={t("stepOf", { n: 3, label: t("stepPassword") })} />
+      <Heading title={t("createPassword")} />
+      {f.body}
+    </Screen>
+  )
+}
+
+function IllustrationBox({ icon, height = 210, ring = 96, border = true }: { icon: IconName; height?: number; ring?: number; border?: boolean }) {
+  return (
+    <div style={{ height, borderRadius: 16, background: "var(--bg-brand-subtle)", border: border ? "1px solid var(--border-brand)" : 0, display: "flex", alignItems: "center", justifyContent: "center" }}>
+      <span style={{ width: ring, height: ring, borderRadius: 999, background: "var(--bg-surface)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+        <Icon name={icon} size={ring * 0.42} color="var(--icon-brand)" />
+      </span>
+    </div>
+  )
+}
+export { IllustrationBox }
+
+export function SignupMyKad() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      back
+      title={t("verifyIdentity")}
+      actions={
+        <>
+          <Button onClick={() => app.go("signupSelfie")}>{t("takePhoto")}</Button>
+          <Button type="secondary" onClick={() => app.go("signupSelfie")}>{t("uploadGallery")}</Button>
+        </>
+      }
+    >
+      <Steps total={5} current={4} label={t("stepOf", { n: 4, label: t("stepMyKad") })} />
+      <Heading title={t("myKadTitle")} text={t("myKadText")} />
+      <IllustrationBox icon="shield" />
+      <Alert type="info" title={t("myKadTipsTitle")}>{t("myKadTips")}</Alert>
+    </Screen>
+  )
+}
+
+function SelfieBody({ onDone }: { onDone: () => void }) {
+  const { t } = useApp()
+  const [started, setStarted] = useState(false)
+  useEffect(() => {
+    if (!started) return
+    const id = setTimeout(onDone, 2400)
+    return () => clearTimeout(id)
+  }, [started])
+  return {
+    body: (
+      <>
+        <Spacer />
+        <div style={{ display: "flex", justifyContent: "center" }}>
+          <span className={started ? "pulse" : undefined} style={{ position: "relative", width: 220, height: 220, borderRadius: 999, background: "var(--bg-brand-subtle)", border: "1px solid var(--border-brand)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon name="profile" size={88} color="var(--icon-brand)" stroke={1.5} />
+          </span>
+        </div>
+        <Spacer />
+        {started && <ProgressBar value={0.6} animate label={t("checkingYou")} />}
+      </>
+    ),
+    action: <Button onClick={() => setStarted(true)} disabled={started}>{t("start")}</Button>,
+  }
+}
+
+export function SignupSelfie() {
+  const app = useApp()
+  const { t } = app
+  const s = SelfieBody({ onDone: () => app.go("signupDetails") })
+  return (
+    <Screen back title={t("verifyIdentity")} actions={s.action} contentStyle={{ minHeight: "100%" }}>
+      <Steps total={5} current={5} label={t("stepOf", { n: 5, label: t("stepSelfie") })} />
+      <Heading title={t("selfieTitle")} text={t("selfieText")} />
+      {s.body}
+    </Screen>
+  )
+}
+
+export function SignupDetails() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      back
+      title={t("checkDetails")}
+      actions={
+        <>
+          <Button onClick={() => app.go("signupReview")}>{t("confirmDetails")}</Button>
+          <Button type="secondary" onClick={app.back}>{t("editDetails")}</Button>
+        </>
+      }
+    >
+      <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("checkDetailsText")}</p>
+      <Details
+        rows={[
+          [t("fullName"), "Iffah binti Rezali"],
+          [t("myKadNo"), "880312-12-XXXX"],
+          [t("dob"), "12 Mar 1988"],
+          [t("address"), "Kg. Tamparuli, Sabah"],
+          [t("photoMatch"), <Tag status="confirmed">{t("matched")}</Tag>],
+        ]}
+      />
+    </Screen>
+  )
+}
+
+export function SignupReview() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Centered actions={<Button onClick={() => app.root("home")}>{t("goHome")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+        <Mark tone="brand" icon="info" />
+        <Heading center size="h3" title={t("reviewTitle")} text={t("reviewText")} />
+      </div>
+      <Alert type="info" title={t("reviewAlertTitle")}>{t("reviewAlertText")}</Alert>
+    </Centered>
+  )
+}
+
+/* ---------- reset password ---------- */
+
+export function ResetPhone() {
+  const app = useApp()
+  const { t } = app
+  const [phone, setPhone] = useState("12-345 6789")
+  const [err, setErr] = useState("")
+  return (
+    <Screen back title={t("resetPassword")} actions={<Button onClick={() => (validPhone(phone) ? app.go("resetOtp", { phone }) : setErr(t("phoneError")))}>{t("sendCode")}</Button>}>
+      <Heading title={t("forgotTitle")} text={t("forgotText")} />
+      <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => { setPhone(formatPhone(v)); setErr("") }} inputMode="tel" error={err || undefined} autoFocus />
+    </Screen>
+  )
+}
+
+export function ResetOtp() {
+  const app = useApp()
+  const { t } = app
+  const otp = useOtp(() => app.go("resetNew"))
+  return (
+    <Screen back title={t("resetPassword")} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{t("verify")}</Button>}>
+      <OtpBody title={t("enterCode")} phone={String(app.params.phone ?? "12-345 6789")} {...otp} />
+    </Screen>
+  )
+}
+
+export function ResetNew() {
+  const app = useApp()
+  const { t } = app
+  const f = PasswordFields({ label: t("newPassword"), confirmLabel: t("confirmNewPassword"), onDone: () => app.go("resetDone"), button: t("savePassword") })
+  return (
+    <Screen back title={t("newPassword")} actions={f.action}>
+      <Heading title={t("chooseNewPassword")} />
+      {f.body}
+    </Screen>
+  )
+}
+
+export function ResetDone() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Centered actions={<Button onClick={() => app.root("login")}>{t("logIn")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <Heading center size="h3" title={t("passwordChanged")} text={t("passwordChangedText")} />
+      </div>
+    </Centered>
+  )
+}
+
+/* ---------- profile + lost phone ---------- */
+
+export function Profile() {
+  const app = useApp()
+  const { t } = app
+  const seller = app.account === "seller"
+  const rows: { icon: IconName; label: string; onClick: () => void; brand?: boolean; danger?: boolean; value?: string }[] = [
+    seller
+      ? { icon: "home", label: t("switchBuyer"), brand: true, onClick: () => { app.setAccount("buyer"); app.root("home") } }
+      : { icon: "briefcase", label: t("switchSeller"), brand: true, onClick: () => (app.sellerReady ? (app.setAccount("seller"), app.root("sellerHome")) : app.go("sellerSignIn")) },
+    { icon: "wallet", label: t("pocketSettings"), onClick: () => app.root(seller ? "payoutS" : "topup") },
+    { icon: "bell", label: t("notifications"), onClick: () => app.go("notifications") },
+    { icon: "globe", label: t("language"), value: t("langName"), onClick: () => app.setLang(app.lang === "en" ? "ms" : "en") },
+    { icon: "lock", label: t("privacy"), onClick: () => app.go("lostHelp") },
+    { icon: "help", label: t("helpSupport"), onClick: () => app.go("lostHelp") },
+    { icon: "back", label: t("logOut"), danger: true, onClick: () => { app.setAccount("buyer"); app.root("login") } },
+  ]
+  return (
+    <Screen title={t("profile")} nav="profile">
+      <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
+        <span className="t-b14sb c-on-brand" style={{ width: 48, height: 48, borderRadius: 24, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center" }}>IR</span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
+          <span className="t-b14sb c-primary">{seller ? "Tamu Segar" : "Iffah Rezali"}</span>
+          <span className="t-c12 c-secondary">+60 12-345 6789</span>
+        </span>
+        <Tag status={seller ? "info" : "confirmed"}>{seller ? t("seller") : t("verified")}</Tag>
+      </Card>
+      <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+        {rows.map((r, i) => (
+          <button key={r.label} type="button" onClick={r.onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 0", background: "none", border: 0, borderBottom: i < rows.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
+            <Icon name={r.icon} size={20} color={r.danger ? "var(--icon-danger)" : r.brand ? "var(--icon-brand)" : "var(--icon-secondary)"} />
+            <span className={r.brand ? "t-b14sb c-brand" : r.danger ? "t-b14 c-danger" : "t-b14 c-primary"} style={{ flex: 1 }}>{r.label}</span>
+            {r.value && <span className="t-c12 c-secondary">{r.value}</span>}
+            {!r.danger && <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} />}
+          </button>
+        ))}
+      </div>
+    </Screen>
+  )
+}
+
+export function LostHelp() {
+  const app = useApp()
+  const { t } = app
+  const [id, setId] = useState("950612-13-5520")
+  return (
+    <Screen
+      back
+      title={t("lostPhone")}
+      actions={
+        <>
+          <Button onClick={() => app.go("lostSelfie")} disabled={id.replace(/\D/g, "").length < 6}>{t("verifySelfie")}</Button>
+          <Button type="tertiary">{t("callHelp")}</Button>
+        </>
+      }
+    >
+      <Heading title={t("lostTitle")} text={t("lostText")} />
+      <TextField label={t("idNumber")} value={id} onChange={setId} />
+      <Card tone="subtle" border={false}>
+        <span className="t-b14sb c-primary">{t("whatNext")}</span>
+        {[t("lost1"), t("lost2"), t("lost3")].map((s, i) => (
+          <div key={i} style={{ display: "flex", gap: 12 }}>
+            <span className="t-c10sb c-on-brand" style={{ width: 24, height: 24, borderRadius: 12, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{i + 1}</span>
+            <span className="t-b14 c-primary">{s}</span>
+          </div>
+        ))}
+      </Card>
+      <Alert type="info" title={t("oldNumberRemoved")}>{t("oldNumberRemovedText")}</Alert>
+    </Screen>
+  )
+}
+
+export function LostSelfie() {
+  const app = useApp()
+  const { t } = app
+  const s = SelfieBody({ onDone: () => app.replace("lostFrozen") })
+  return (
+    <Screen back title={t("lostPhone")} actions={s.action} contentStyle={{ minHeight: "100%" }}>
+      <Steps total={2} current={2} label={t("lostStep")} />
+      <Heading title={t("selfieTitle")} text={t("lostSelfieText")} />
+      {s.body}
+    </Screen>
+  )
+}
+
+export function LostFrozen() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Centered
+      actions={
+        <>
+          <Button onClick={() => app.root("signupPhone")}>{t("addNewNumber")}</Button>
+          <Button type="secondary" onClick={() => app.root("login")}>{t("done")}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark tone="brand-subtle" icon="lock" />
+        <Heading center size="h3" title={t("frozenTitle")} text={t("frozenText")} />
+      </div>
+      <Details rows={[[t("pocketOnHold"), "RM62.00"], [t("heldUntil"), "22 Mar 2027"], [t("thenGoesTo"), t("onlineBalance")], [t("reference"), "BL-LP-3047"]]} />
+      <p className="t-c12 c-secondary" style={{ margin: 0 }}>{t("frozenNote")}</p>
+    </Centered>
+  )
+}

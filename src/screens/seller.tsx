@@ -1,0 +1,457 @@
+import { useEffect, useState } from "react"
+import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
+import type { Sale } from "../store"
+import { Centered, Heading, Screen } from "../layout"
+import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, Steps, Tabs, Tag, TextField, TxRow } from "../ui"
+import { Icon } from "../icons"
+import { IllustrationBox, formatPhone, useCountdown } from "./account"
+import { FakeQr, newRef } from "./buyer"
+
+function useSales() {
+  const app = useApp()
+  const waiting = app.sales.list.filter((s) => s.status === "waiting")
+  const waitingSum = waiting.reduce((s, x) => s + x.amount, 0)
+  const digital = app.sales.list.reduce((s, x) => s + x.amount, 0)
+  return { waiting, waitingSum, digital, collected: digital + app.sales.cash, count: app.sales.list.length + 4 }
+}
+
+/* ---------- seller onboarding ---------- */
+
+export function SellerSignIn() {
+  const app = useApp()
+  const { t } = app
+  const [phone, setPhone] = useState("12-345 6789")
+  const [code, setCode] = useState("")
+  const [n, setN] = useState(0)
+  const [left, label] = useCountdown(42, n)
+  return (
+    <Screen
+      back
+      title={t("sellerAccount")}
+      actions={
+        <>
+          <Button disabled={code.length < 6} onClick={() => { app.setSellerReady(true); app.setAccount("seller"); app.root("sellerHome") }}>{t("signIn")}</Button>
+          <Button type="secondary" onClick={() => app.go("sellerSetup")}>{t("setUpSeller")}</Button>
+        </>
+      }
+    >
+      <Heading title={t("sellerSignIn")} text={t("sellerSignInText")} />
+      <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" helper={t("filledFromBuyer")} />
+      <CodeBoxes value={code} onChange={setCode} />
+      {left > 0 ? <span className="t-c12 c-tertiary">{t("resendIn", { t: label })}</span> : <button type="button" className="t-b14sb c-brand" onClick={() => setN(n + 1)} style={{ background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>{t("resendCode")}</button>}
+      <Alert type="info" title={t("noSellerYet")}>{t("noSellerYetText")}</Alert>
+    </Screen>
+  )
+}
+
+export function SellerSetup() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen back title={t("setUpSeller")} actions={<Button onClick={() => app.go("sellerStep1")}>{t("start")}</Button>}>
+      <IllustrationBox icon="receive" height={150} ring={104} border={false} />
+      <Heading title={t("sellerPitch")} />
+      <Card>
+        <span className="t-b14sb c-primary">{t("whatYouGet")}</span>
+        <CheckList items={[t("get1"), t("get2"), t("get3")]} />
+      </Card>
+      <Card tone="subtle" border={false}>
+        <span className="t-b14sb c-primary">{t("haveReady")}</span>
+        <CheckList icon="check" tone="brand" items={[t("ready1"), t("ready2"), t("ready3"), t("ready4")]} />
+      </Card>
+    </Screen>
+  )
+}
+
+const sellerForm = { name: "Tamu Segar", type: 0, where: "Tamu Tamparuli, Sabah", ssm: "", bank: "Bank Islam", account: "1201 2345 6789" }
+
+export function SellerStep1() {
+  const app = useApp()
+  const { t } = app
+  const [f, setF] = useState(sellerForm)
+  const types = t("sellTypes").split("|")
+  return (
+    <Screen back title={t("setUpSeller")} actions={<Button disabled={!f.name.trim()} onClick={() => { Object.assign(sellerForm, f); app.go("sellerStep2") }}>{t("continue")}</Button>}>
+      <Steps total={4} current={1} label={t("sStep", { n: 1, label: t("sStep1") })} />
+      <TextField label={t("businessName")} value={f.name} onChange={(v) => setF({ ...f, name: v })} helper={t("businessNameHint")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-secondary">{t("whatSell")}</span>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+          {types.map((x, i) => <Chip key={x} grow={false} selected={f.type === i} onClick={() => setF({ ...f, type: i })}>{x}</Chip>)}
+        </div>
+      </div>
+      <TextField label={t("whereSell")} value={f.where} onChange={(v) => setF({ ...f, where: v })} trailing="chevron" />
+      <TextField label={t("ssm")} value={f.ssm} onChange={(v) => setF({ ...f, ssm: v.replace(/\D/g, "").slice(0, 12) })} placeholder="e.g. 202301012345" inputMode="numeric" helper={t("ssmHint")} />
+    </Screen>
+  )
+}
+
+export function SellerStep2() {
+  const app = useApp()
+  const { t } = app
+  const [acc, setAcc] = useState(sellerForm.account)
+  return (
+    <Screen back title={t("setUpSeller")} actions={<Button disabled={acc.replace(/\D/g, "").length < 8} onClick={() => { sellerForm.account = acc; app.go("sellerStep3") }}>{t("continue")}</Button>}>
+      <Steps total={4} current={2} label={t("sStep", { n: 2, label: t("sStep2") })} />
+      <Heading title={t("whereMoney")} />
+      <TextField label={t("bank")} value={sellerForm.bank} trailing="chevron" />
+      <TextField label={t("accountNumber")} value={acc} onChange={(v) => setAcc(v.replace(/[^\d ]/g, ""))} inputMode="numeric" />
+      <TextField label={t("accountHolder")} value="IFFAH BINTI REZALI" readOnly helper={t("accountHolderHint")} />
+      <Alert type="info" title={t("rm001")}>{t("rm001Text")}</Alert>
+    </Screen>
+  )
+}
+
+export function SellerStep3() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen
+      back
+      title={t("setUpSeller")}
+      actions={
+        <>
+          <Button onClick={() => app.go("sellerStep4")}>{t("takePhoto")}</Button>
+          <Button type="secondary" onClick={() => app.go("sellerStep4")}>{t("uploadGallery")}</Button>
+        </>
+      }
+    >
+      <Steps total={4} current={3} label={t("sStep", { n: 3, label: t("sStep3") })} />
+      <Heading title={t("stallPhoto")} text={t("stallPhotoText")} />
+      <IllustrationBox icon="home" height={220} ring={104} />
+      <Alert type="info" title={t("tips")}>{t("stallTips")}</Alert>
+    </Screen>
+  )
+}
+
+export function SellerStep4() {
+  const app = useApp()
+  const { t } = app
+  const [agree, setAgree] = useState(true)
+  const types = t("sellTypes").split("|")
+  return (
+    <Screen
+      back
+      title={t("setUpSeller")}
+      actions={
+        <>
+          <Button disabled={!agree} onClick={() => { app.setSellerReady(true); app.go("sellerReady") }}>{t("submit")}</Button>
+          <Button type="secondary" onClick={() => app.go("sellerStep1")}>{t("edit")}</Button>
+        </>
+      }
+    >
+      <Steps total={4} current={4} label={t("sStep", { n: 4, label: t("sStep4") })} />
+      <Details
+        rows={[
+          [t("business"), sellerForm.name],
+          [t("type"), types[sellerForm.type]],
+          [t("where"), sellerForm.where.split(",")[0]],
+          ["SSM", sellerForm.ssm || t("notAdded")],
+          [t("payoutTo"), `${sellerForm.bank} •••• ${sellerForm.account.replace(/\D/g, "").slice(-4)}`],
+          [t("stallPhotoLabel"), <Tag status="confirmed">{t("added")}</Tag>],
+        ]}
+      />
+      <button type="button" onClick={() => setAgree(!agree)} style={{ display: "flex", gap: 12, background: "none", border: 0, padding: 0, textAlign: "left", alignItems: "flex-start" }}>
+        <span style={{ width: 22, height: 22, borderRadius: 4, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: agree ? "var(--bg-brand)" : "var(--bg-surface)", border: agree ? 0 : "1.5px solid var(--border-strong)" }}>
+          {agree && <Icon name="check" size={16} color="var(--icon-on-brand)" />}
+        </span>
+        <span className="t-c12 c-primary">{t("agreeTerms")}</span>
+      </button>
+    </Screen>
+  )
+}
+
+export function SellerReady() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Centered
+      actions={
+        <>
+          <Button onClick={() => { app.setAccount("seller"); app.root("sellerHome") }}>{t("goSellerHome")}</Button>
+          <Button type="secondary" onClick={() => { app.setAccount("seller"); app.root("receive", { mode: 1 }) }}>{t("printCode")}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <Heading center size="h3" title={t("sellerReady")} text={t("sellerReadyText")} />
+      </div>
+      <Details rows={[[t("sellerName"), sellerForm.name], [t("payouts"), <Tag status="waiting">{t("checking")}</Tag>], [t("switchBack"), t("switchBackValue")]]} />
+    </Centered>
+  )
+}
+
+/* ---------- seller home + receive ---------- */
+
+export function SellerHome() {
+  const app = useApp()
+  const { t, demo } = app
+  const s = useSales()
+  return (
+    <Screen nav="home" contentStyle={{ padding: "20px 16px 24px" }}>
+      <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="t-h4 c-primary">{t("hi", { name: "Iffah" })}</span>
+          <Tag status="info">{t("seller")}</Tag>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
+            <Icon name="bell" size={20} color="var(--icon-primary)" />
+            <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />
+          </button>
+          <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
+        </div>
+      </div>
+      {!demo.online && <Alert type="offline" title={t("noInternet")}>{t("getOnlineCollect")}</Alert>}
+      <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: 16, borderRadius: 12, background: "var(--bg-brand)" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-c12 c-on-brand" style={{ opacity: 0.8 }}>{t("collectedToday")}</span>
+            <span className="t-amount-lg c-on-brand">RM{rm(s.collected)}</span>
+          </div>
+          <span className="t-c12sb c-on-brand" style={{ opacity: 0.8 }}>{t("nPayments", { n: s.count })}</span>
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          {[[t("cash"), app.sales.cash], [t("digital"), s.digital]].map(([k, v]) => (
+            <div key={String(k)} style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, padding: 12, borderRadius: 8, background: "var(--bg-surface)" }}>
+              <span className="t-c12 c-secondary">{k}</span>
+              <span className="t-b16sb c-primary">RM{rm(Number(v))}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      {s.waiting.length > 0 && (
+        <Card border={false} style={{ gap: 8 }} onClick={() => app.root("sellerActivity")}>
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+              <span className="t-c12 c-secondary">{t("waitingForInternet")}</span>
+              <span className="t-amount c-primary">RM{rm(s.waitingSum)}</span>
+            </div>
+            <Tag status="waiting">{t("nPayments", { n: s.waiting.length })}</Tag>
+          </div>
+          <span className="t-c12 c-secondary">{t("yoursOnceSync")}</span>
+        </Card>
+      )}
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <Button icon="receive" onClick={() => app.go("receive")}>{t("receivePayment")}</Button>
+        <Button type="tertiary" onClick={() => { app.setAccount("buyer"); app.root("home") }}>{t("switchBuyerView")}</Button>
+      </div>
+    </Screen>
+  )
+}
+
+export function Receive() {
+  const app = useApp()
+  const { t } = app
+  const [mode, setMode] = useState(Number(app.params.mode ?? 0))
+  const [value, setValue] = useState("15.00")
+  const a = parseAmount(value)
+  return (
+    <Screen
+      title={t("receive")}
+      nav="home"
+      contentStyle={{ padding: "24px 16px", gap: 20 }}
+      actions={<Button disabled={mode === 0 && !a} onClick={() => app.go("receiveCode", { amount: mode === 0 ? a : 0 })}>{mode === 0 ? t("createCode") : t("showStaticCode")}</Button>}
+    >
+      <Segmented options={[{ label: t("iEnter") }, { label: t("buyerEnters") }]} active={mode} onChange={setMode} />
+      {mode === 0 && (
+        <TextField label={t("amountToCollect")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" autoFocus helper={t("buyerLimitHint")} error={a > OFFLINE_LIMIT && app.demo.buyerPays === "pocket" ? t("buyerLimitHint") : undefined} />
+      )}
+      <Alert type="info">{mode === 0 ? t("receiveInfo") : t("receiveInfoStatic")}</Alert>
+    </Screen>
+  )
+}
+
+export function ReceiveCode() {
+  const app = useApp()
+  const { t, demo } = app
+  const amount = Number(app.params.amount ?? 15)
+  const fixed = amount > 0
+  const [n, setN] = useState(0)
+  const [left, label] = useCountdown(fixed ? 120 : 0, n)
+  const expired = fixed && left <= 0
+  useEffect(() => {
+    if (expired) return
+    const id = setTimeout(() => {
+      const paid = fixed ? amount : 18
+      const sale: Sale = { id: `s${Date.now()}`, buyer: "Aminah", amount: paid, when: "Today, now", method: demo.buyerPays === "online" ? "online" : "tap", status: demo.buyerPays === "online" || demo.online ? "confirmed" : "waiting" }
+      app.setSales({ list: [sale, ...app.sales.list], ready: app.sales.ready + (sale.status === "confirmed" ? paid : 0) })
+      app.replace("received", { sale, ref: newRef() })
+    }, 5000)
+    return () => clearTimeout(id)
+  }, [n, expired])
+  return (
+    <Screen
+      back
+      title={t("receive")}
+      nav="home"
+      contentStyle={{ padding: "24px 16px", gap: 20, alignItems: "center" }}
+      actions={expired ? <Button onClick={() => setN(n + 1)}>{t("newCode")}</Button> : fixed ? <Button type="secondary" onClick={app.back}>{t("changeAmount")}</Button> : <Button type="secondary" onClick={() => app.root("sellerHome")}>{t("done")}</Button>}
+    >
+      <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "24px 16px", borderRadius: 12, opacity: expired ? 0.35 : 1 }}>
+        <span className="t-b14sb c-primary">{t("qrFor", { name: "Tamu Segar" })}</span>
+        <FakeQr size={200} seed={n + 11} />
+        {fixed && <span className="t-amount-lg c-primary">RM{rm(amount)}</span>}
+        <Tag status="waiting" center>{t("waitingBuyer")}</Tag>
+      </div>
+      {expired ? (
+        <Alert type="error">{t("codeExpiredSeller")}</Alert>
+      ) : fixed ? (
+        <span className="t-c12sb c-primary" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: 999, background: "var(--bg-elevated)" }}>
+          <Icon name="activity" size={16} />
+          {t("codeValid", { t: label })}
+        </span>
+      ) : null}
+      <span className="t-c12 c-secondary">{fixed ? t("oneUse") : t("noExpiry")}</span>
+    </Screen>
+  )
+}
+
+export function Received() {
+  const app = useApp()
+  const { t } = app
+  const sale = app.params.sale as Sale
+  const online = sale.method === "online"
+  return (
+    <Screen
+      bar={false}
+      contentStyle={{ padding: "64px 16px 8px" }}
+      actions={
+        <>
+          <Button onClick={() => app.root("sellerHome")}>{t("done")}</Button>
+          <Button type="secondary" icon="share">{t("shareReceipt")}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <span className="t-h2 c-primary">{t("paymentReceived")}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px" }}>
+        <Details
+          tight
+          rows={[
+            [t("receiptNo"), String(app.params.ref ?? "#BL-8241")],
+            [t("dateTime"), new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).replace(" at", ",")],
+            [t("paidBy"), sale.buyer],
+            [t("receivedIn"), t("todaysSales")],
+            [t("method"), online ? t("onlineBalance") : t("tapPhones")],
+            [t("status"), sale.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
+            [t("amount"), <span className="t-amount c-brand">RM{rm(sale.amount)}</span>],
+          ]}
+        />
+      </div>
+      {online || sale.status === "confirmed" ? <Alert type="success" title={t("inYourSales")}>{t("inYourSalesText")}</Alert> : <Alert type="info" title={t("arrivesOnline")}>{t("arrivesOnlineText")}</Alert>}
+    </Screen>
+  )
+}
+
+/* ---------- payout ---------- */
+
+export function PayoutS() {
+  const app = useApp()
+  const { t, demo } = app
+  const s = useSales()
+  const ready = app.sales.ready
+  if (ready <= 0)
+    return (
+      <Screen title={t("payout")} nav="money">
+        <IllustrationBox icon="payout" height={220} ring={120} border={false} />
+        <Heading title={t("nothingPayout")} text={t("nothingPayoutText")} />
+        {s.waiting.length > 0 && <Alert type="offline" title={t("waitingSettle", { a: rm(s.waitingSum) })}>{t("waitingSettleText", { n: s.waiting.length })}</Alert>}
+        <Button type="tertiary" onClick={() => app.root("sellerActivity")}>{t("seeWaiting")}</Button>
+      </Screen>
+    )
+  return (
+    <Screen
+      title={t("payout")}
+      nav="money"
+      contentStyle={{ padding: "24px 16px" }}
+      actions={
+        <Button disabled={!demo.online} onClick={() => { app.setSales({ ready: 0 }); app.go("payoutDone", { amount: ready }) }}>
+          {t("moveAmount", { a: rm(ready) })}
+        </Button>
+      }
+    >
+      <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("payoutIntro")}</p>
+      <Card border={false} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+          <span className="t-c12 c-secondary">{t("readyToMove")}</span>
+          <span className="t-amount-lg c-primary">RM{rm(ready)}</span>
+        </div>
+        <Tag status="confirmed">{t("ready")}</Tag>
+      </Card>
+      {s.waiting.length > 0 && (
+        <Card border={false} style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start" }}>
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-c12 c-secondary">{t("stillWaitingConfirm")}</span>
+            <span className="t-amount c-secondary">RM{rm(s.waitingSum)}</span>
+          </div>
+          <Tag status="waiting">{t("nPayments", { n: s.waiting.length })}</Tag>
+        </Card>
+      )}
+      {!demo.online && <Alert type="offline" title={t("needInternetMove")}>{t("needInternetMoveText")}</Alert>}
+    </Screen>
+  )
+}
+
+export function PayoutDone() {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Centered actions={<Button onClick={() => app.root("sellerHome")}>{t("done")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
+        <Mark />
+        <Heading center size="h3" title={t("payoutOnWay")} text={t("payoutOnWayText")} />
+      </div>
+      <Details
+        rows={[
+          [t("transactionId"), "BL-PO-11872"],
+          [t("dateTime"), new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).replace(" at", ",")],
+          [t("to"), `Bank Islam •••• ${sellerForm.account.replace(/\D/g, "").slice(-4)}`],
+          [t("fee"), "RM0.00"],
+          [t("amount"), <span className="t-amount c-primary">RM{rm(Number(app.params.amount ?? 0))}</span>],
+        ]}
+      />
+    </Centered>
+  )
+}
+
+/* ---------- seller activity ---------- */
+
+export function SellerActivity() {
+  const app = useApp()
+  const { t } = app
+  const [tab, setTab] = useState(0)
+  const [filter, setFilter] = useState(0)
+  const s = useSales()
+  const list = tab === 0 ? s.waiting : app.sales.list.filter((x) => x.status === "confirmed")
+  const shown = filter === 0 || filter === 1 ? list : []
+  return (
+    <Screen title={t("activity")} nav="activity">
+      <Tabs tabs={[t("waitingN", { n: s.waiting.length }), t("history")]} active={tab} onChange={setTab} />
+      <div className="h-scroll" style={{ gap: 8 }}>
+        {[t("filterAll"), t("filterSales"), t("filterPayouts"), t("filterRefunds")].map((f, i) => <Chip key={i} grow={false} selected={filter === i} onClick={() => setFilter(i)}>{f}</Chip>)}
+      </div>
+      <span className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>{t("thisMonth")}<Icon name="chevron" size={16} /></span>
+      {shown.length ? (
+        <List>
+          {shown.map((x) => (
+            <TxRow
+              key={x.id}
+              name={x.buyer.length <= 2 ? t("buyerMasked", { n: x.buyer }) : x.buyer}
+              meta={`${x.when} · ${x.method === "tap" ? "Tap" : x.method === "scan" ? "Scan" : t("onlineBalance")}`}
+              amount={`+ RM${rm(x.amount)}`}
+              status={x.status}
+              statusLabel={x.status === "confirmed" ? t("paid") : t("waitingToSync")}
+            />
+          ))}
+        </List>
+      ) : (
+        <p className="t-b14 c-secondary" style={{ margin: 0 }}>{tab === 0 ? t("nothingWaiting") : t("nothingHere")}</p>
+      )}
+      {tab === 0 && <Alert type="info" title={t("sellerWaitTitle")}>{t("sellerWaitText")}</Alert>}
+    </Screen>
+  )
+}
