@@ -1080,7 +1080,7 @@ const BANKS = [
 function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
   const [img, setImg] = useState(true)
   return img ? (
-    <img src={`${import.meta.env.BASE_URL}img/banks/${b.id}.png`} alt="" onError={() => setImg(false)} style={{ width: 32, height: 32, borderRadius: 8, objectFit: "contain", flex: "none" }} />
+    <img src={`${import.meta.env.BASE_URL}img/banks/${b.id}.png`} alt="" onError={() => setImg(false)} style={{ width: 32, height: 32, borderRadius: 8, objectFit: "contain", flex: "none", border: "1px solid var(--border-subtle)", boxSizing: "border-box" }} />
   ) : (
     <span aria-hidden="true" style={{ width: 32, height: 32, borderRadius: 8, background: b.bg, color: b.fg, fontSize: b.mark.length > 2 ? 9 : 12, fontWeight: 800, display: "flex", alignItems: "center", justifyContent: "center", flex: "none", letterSpacing: -0.2 }}>{b.mark}</span>
   )
