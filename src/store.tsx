@@ -53,7 +53,8 @@ export const INITIAL_SALES: Sales = {
     { id: "s1", buyer: "89", amount: 15, when: "Today, 10:12", method: "tap", status: "waiting" },
     { id: "s2", buyer: "12", amount: 18, when: "Today, 09:40", method: "scan", status: "waiting" },
     { id: "s3", buyer: "53", amount: 12, when: "Yesterday", method: "tap", status: "waiting" },
-    { id: "s5", buyer: "61", amount: 47, when: "Yesterday", method: "online", status: "confirmed" },
+    // Confirmed today; the RM47.00 ready to move is from earlier days (Seller home: RM47 cash + RM79 digital = RM126)
+    { id: "s5", buyer: "61", amount: 34, when: "Today, 08:15", method: "online", status: "confirmed" },
   ],
 }
 

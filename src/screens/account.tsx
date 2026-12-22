@@ -142,7 +142,7 @@ export function Login() {
               <span className="t-b14 c-secondary">{t("newHere")}</span>
               <Link onClick={() => app.go("signupPhone")}>{t("createAccount")}</Link>
             </div>
-            {/* "Lost your phone?" is hidden on Log in in the Figma file; the flow is reached from Profile > Help and support */}
+            <Link onClick={() => app.go("lostHelp")}>{t("lostPhone")}</Link>
           </div>
         </>
       }
@@ -365,7 +365,7 @@ export function SignupDetails() {
       <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("checkDetailsText")}</p>
       <Details
         rows={[
-          [t("fullName"), "Aminah binti Jalil"],
+          [t("fullName"), "Iffah binti Rezali"],
           [t("myKadNo"), "880312-12-XXXX"],
           [t("dob"), "12 Mar 1988"],
           [t("address"), "Kg. Tamparuli, Sabah"],
@@ -461,9 +461,9 @@ export function Profile() {
   return (
     <Screen title={t("profile")} nav="profile">
       <Card style={{ flexDirection: "row", alignItems: "center", gap: 12 }}>
-        <span className="t-b14sb c-on-brand" style={{ width: 48, height: 48, borderRadius: 24, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center" }}>AJ</span>
+        <span className="t-b14sb c-on-brand" style={{ width: 48, height: 48, borderRadius: 24, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center" }}>IR</span>
         <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1 }}>
-          <span className="t-b14sb c-primary">{seller ? "Tamu Segar" : "Aminah Jalil"}</span>
+          <span className="t-b14sb c-primary">{seller ? "Tamu Segar" : "Iffah Rezali"}</span>
           <span className="t-c12 c-secondary">+60 12-345 6789</span>
         </span>
         <Tag status={seller ? "info" : "confirmed"}>{seller ? t("seller") : t("verified")}</Tag>

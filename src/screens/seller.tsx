@@ -12,7 +12,7 @@ function useSales() {
   const waiting = app.sales.list.filter((s) => s.status === "waiting")
   const waitingSum = waiting.reduce((s, x) => s + x.amount, 0)
   const digital = app.sales.list.reduce((s, x) => s + x.amount, 0)
-  return { waiting, waitingSum, digital, collected: digital + app.sales.cash, count: app.sales.list.length + 3 }
+  return { waiting, waitingSum, digital, collected: digital + app.sales.cash, count: app.sales.list.length + 4 }
 }
 
 /* ---------- seller onboarding ---------- */
@@ -96,7 +96,7 @@ export function SellerStep2() {
       <Heading title={t("whereMoney")} />
       <TextField label={t("bank")} value={sellerForm.bank} trailing="chevron" />
       <TextField label={t("accountNumber")} value={acc} onChange={(v) => setAcc(v.replace(/[^\d ]/g, ""))} inputMode="numeric" />
-      <TextField label={t("accountHolder")} value="AMINAH BINTI JALIL" readOnly helper={t("accountHolderHint")} />
+      <TextField label={t("accountHolder")} value="IFFAH BINTI REZALI" readOnly helper={t("accountHolderHint")} />
       <Alert type="info" title={t("rm001")}>{t("rm001Text")}</Alert>
     </Screen>
   )
@@ -287,7 +287,7 @@ export function ReceiveCode() {
       title={t("receive")}
       nav="home"
       contentStyle={{ padding: "24px 16px", gap: 20, alignItems: "center" }}
-      actions={expired ? <Button onClick={() => setN(n + 1)}>{t("newCode")}</Button> : <Button type="secondary" onClick={app.back}>{t("changeAmount")}</Button>}
+      actions={expired ? <Button onClick={() => setN(n + 1)}>{t("newCode")}</Button> : fixed ? <Button type="secondary" onClick={app.back}>{t("changeAmount")}</Button> : <Button type="secondary" onClick={() => app.root("sellerHome")}>{t("done")}</Button>}
     >
       <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "24px 16px", borderRadius: 12, opacity: expired ? 0.35 : 1 }}>
         <span className="t-b14sb c-primary">{t("qrFor", { name: "Tamu Segar" })}</span>
