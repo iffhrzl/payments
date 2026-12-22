@@ -6,12 +6,14 @@ export type Route =
   | "splash" | "intro" | "login" | "loginOtp"
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
-  | "profile" | "lostHelp" | "lostSelfie" | "lostFrozen"
+  | "profile" | "support" | "supportForm" | "supportSent"
+  | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
+  | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
   | "home" | "notifications" | "topup" | "topupDonePocket" | "topupDoneOnline"
   | "pay" | "payAmount" | "paySuccess" | "tapFail" | "codeExpired" | "cantRead"
   | "payOnline" | "payConfirm" | "payPin" | "payOnlineSuccess" | "payShowCode"
-  | "activity" | "paymentDetails" | "syncDetails" | "waitingLong" | "syncing" | "allConfirmed"
+  | "activity" | "paymentDetails" | "syncDetails" | "waitingLong" | "syncing"
   // seller
   | "sellerSignIn" | "sellerSetup" | "sellerStep1" | "sellerStep2" | "sellerStep3" | "sellerStep4" | "sellerReady"
   | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity"
@@ -44,17 +46,18 @@ export type Demo = {
   buyerPays: "pocket" | "online"
 }
 
-export type Sale = { id: string; buyer: string; amount: number; when: string; method: "tap" | "scan" | "online"; status: TxStatus }
+export type Sale = { id: string; buyer: string; amount: number; when: string; date: string; day: "today" | "yesterday" | "older"; method: "tap" | "scan" | "online"; status: TxStatus; ref?: string }
+export type Note = { title: string; body?: string; tone?: "success" | "info"; onClick?: () => void }
 export type Sales = { cash: number; ready: number; list: Sale[] }
 export const INITIAL_SALES: Sales = {
   cash: 47,
   ready: 47,
   list: [
-    { id: "s1", buyer: "89", amount: 15, when: "Today, 10:12", method: "tap", status: "waiting" },
-    { id: "s2", buyer: "12", amount: 18, when: "Today, 09:40", method: "scan", status: "waiting" },
-    { id: "s3", buyer: "53", amount: 12, when: "Yesterday", method: "tap", status: "waiting" },
+    { id: "s1", buyer: "89", amount: 15, when: "10:12 AM", date: "22 Dec 2026, 10:12 AM", day: "today", method: "tap", status: "waiting" },
+    { id: "s2", buyer: "12", amount: 18, when: "9:40 AM", date: "22 Dec 2026, 9:40 AM", day: "today", method: "scan", status: "waiting" },
+    { id: "s3", buyer: "53", amount: 12, when: "5:30 PM", date: "21 Dec 2026, 5:30 PM", day: "yesterday", method: "tap", status: "waiting" },
     // Confirmed today; the RM47.00 ready to move is from earlier days (Seller home: RM47 cash + RM79 digital = RM126)
-    { id: "s5", buyer: "61", amount: 34, when: "Today, 08:15", method: "online", status: "confirmed" },
+    { id: "s5", buyer: "61", amount: 34, when: "8:15 AM", date: "22 Dec 2026, 8:15 AM", day: "today", method: "online", status: "confirmed" },
   ],
 }
 
@@ -84,6 +87,8 @@ export type AppState = {
   root: (r: Route, params?: Record<string, unknown>) => void
   back: () => void
   setLang: (l: Lang) => void
+  /** Pop-down notification at the top of the phone */
+  notify: (n: Note) => void
 }
 
 export const AppContext = createContext<AppState | null>(null)
@@ -125,3 +130,35 @@ export const INITIAL_TXS: Tx[] = [
 export function padAmount(s: string) {
   return s.trim() === "" ? "" : parseAmount(s).toFixed(2)
 }
+
+const MONTHS: Record<string, [string, string]> = {
+  Jan: ["January", "Januari"], Feb: ["February", "Februari"], Mar: ["March", "Mac"], Apr: ["April", "April"], May: ["May", "Mei"], Jun: ["June", "Jun"],
+  Jul: ["July", "Julai"], Aug: ["August", "Ogos"], Sep: ["September", "September"], Oct: ["October", "Oktober"], Nov: ["November", "November"], Dec: ["December", "Disember"],
+}
+/** "22 Dec 2026, 10:12 AM" -> { day: "22 December", time: "10:12 AM" } (BM: "22 Disember", "10:12 PG") */
+export function splitDate(date: string, lang: Lang) {
+  const m = date.match(/^(\d+) (\w{3})(?: \d{4})?,? ?(.*)$/)
+  if (!m) return { day: date, time: "" }
+  const month = MONTHS[m[2]]?.[lang === "en" ? 0 : 1] ?? m[2]
+  const time = lang === "en" ? m[3] : m[3].replace(" AM", " PG").replace(" PM", " PTG")
+  return { day: `${m[1]} ${month}`, time }
+}
+
+/** "22 Dec 2026, 10:12 AM" moved by some minutes, in the same format */
+export function shiftDate(date: string, mins: number) {
+  const m = date.match(/^(\d+) (\w{3}) (\d{4}), (\d+):(\d+) (AM|PM)$/)
+  if (!m) return date
+  const mon = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2])
+  let h = Number(m[4]) % 12 + (m[6] === "PM" ? 12 : 0)
+  const d = new Date(Number(m[3]), mon, Number(m[1]), h, Number(m[5]) + mins)
+  h = d.getHours()
+  const mo = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]
+  return `${d.getDate()} ${mo} ${d.getFullYear()}, ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`
+}
+
+/** Screens that already showed their loading skeleton this session */
+export const loadedOnce = new Set<string>()
+/** Set when the user asks to delete their account; logging in again cancels it */
+export const deletion = { pending: false }
+/** Notifications marked as read this session */
+export const readState = { updates: false, offers: false }

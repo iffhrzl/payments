@@ -1,6 +1,9 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Icon } from "./icons"
 import type { IconName } from "./icons"
+import { useEffect, useState } from "react"
+import type { Note } from "./store"
+import { loadedOnce } from "./store"
 
 /* Components matching the BorneoLink design system in Figma. */
 
@@ -361,27 +364,66 @@ export function Steps({ total, current, label }: { total: number; current: numbe
   )
 }
 
-export function CodeBoxes({ value, onChange, length = 6 }: { value: string; onChange: (v: string) => void; length?: number }) {
+export function CodeBoxes({ value, onChange, length = 6, error, shake = 0 }: { value: string; onChange: (v: string) => void; length?: number; error?: boolean; shake?: number }) {
   return (
-    <label style={{ position: "relative", display: "flex", gap: 8 }}>
-      {Array.from({ length }, (_, i) => {
-        const focus = i === Math.min(value.length, length - 1)
-        return (
-          <span key={i} className="t-h3 c-primary" style={{ flex: 1, height: 56, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-surface)", border: focus ? "2px solid var(--border-focus)" : "1px solid var(--border-default)" }}>
-            {value[i] ?? ""}
-          </span>
-        )
-      })}
+    <label style={{ position: "relative", display: "block" }}>
+      <span key={shake} className={shake ? "shake" : undefined} style={{ display: "flex", gap: 8 }}>
+        {Array.from({ length }, (_, i) => {
+          const focus = i === Math.min(value.length, length - 1)
+          return (
+            <span key={i} className="t-h3 c-primary" style={{ flex: 1, height: 56, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-surface)", border: error ? "1.5px solid var(--border-danger)" : focus ? "2px solid var(--border-focus)" : "1px solid var(--border-default)" }}>
+              {value[i] ?? ""}
+            </span>
+          )
+        })}
+      </span>
       <input
         aria-label="code"
         value={value}
         inputMode="numeric"
         autoComplete="one-time-code"
+        autoFocus
         maxLength={length}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
         style={{ position: "absolute", inset: 0, opacity: 0, fontSize: 16 }}
       />
     </label>
+  )
+}
+
+/** On/off switch */
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} style={{ width: 44, height: 24, borderRadius: 12, border: 0, padding: 2, flex: "none", background: on ? "var(--action-primary)" : "var(--border-default)", display: "flex", justifyContent: on ? "flex-end" : "flex-start", transition: "background .15s" }}>
+      <span style={{ width: 20, height: 20, borderRadius: 10, background: "var(--bg-surface)", boxShadow: "0 1px 2px rgb(0 0 0 / 0.2)" }} />
+    </button>
+  )
+}
+
+/** One row in a settings list: icon, title, optional text, and a value, switch, tick or chevron on the right */
+export function SettingRow({ icon, title, text, value, toggle, checked, onClick, danger, last }: {
+  icon?: IconName; title: ReactNode; text?: ReactNode; value?: ReactNode; toggle?: { on: boolean; onChange: (v: boolean) => void }; checked?: boolean; onClick?: () => void; danger?: boolean; last?: boolean
+}) {
+  const Tagn = onClick && !toggle ? "button" : "div"
+  return (
+    <Tagn type={Tagn === "button" ? "button" : undefined} onClick={toggle ? undefined : onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 0", width: "100%", background: "none", border: 0, borderBottom: last ? 0 : "1px solid var(--border-subtle)", textAlign: "left" }}>
+      {icon && <Icon name={icon} size={20} color={danger ? "var(--icon-danger)" : "var(--icon-secondary)"} />}
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className={danger ? "t-b14 c-danger" : "t-b14 c-primary"}>{title}</span>
+        {text && <span className="t-c12 c-secondary">{text}</span>}
+      </span>
+      {value && <span className="t-c12 c-secondary">{value}</span>}
+      {toggle ? <Switch on={toggle.on} onChange={toggle.onChange} label={typeof title === "string" ? title : ""} /> : checked !== undefined ? (checked ? <Icon name="check" size={20} color="var(--icon-brand)" /> : null) : onClick && !danger ? <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} /> : null}
+    </Tagn>
+  )
+}
+
+export function SettingGroup({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {title && <span className="t-c12sb c-secondary">{title}</span>}
+      <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>{children}</div>
+    </div>
   )
 }
 
@@ -426,6 +468,153 @@ export function CheckList({ items, icon = "checkCircle", tone = "success" }: { i
           <span className="t-c12 c-primary">{it}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Pop-down notification that slides in from the top of the phone and hides by itself */
+export function Toast({ note, onClose }: { note: Note; onClose: () => void }) {
+  useEffect(() => {
+    const id = setTimeout(onClose, 6000)
+    return () => clearTimeout(id)
+  }, [])
+  const success = note.tone !== "info"
+  return (
+    <div role="status" aria-live="polite" className="toast" style={{ position: "absolute", top: 8, left: 8, right: 8, zIndex: 30 }}>
+      <button
+        type="button"
+        onClick={() => { note.onClick?.(); onClose() }}
+        style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", boxShadow: "var(--shadow-large)", textAlign: "left" }}
+      >
+        <span style={{ width: 32, height: 32, borderRadius: 999, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: success ? "var(--bg-success)" : "var(--bg-brand-subtle)" }}>
+          <Icon name={success ? "checkCircle" : "info"} size={20} color={success ? "var(--icon-success)" : "var(--icon-brand)"} />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+          <span className="t-b14sb c-primary">{note.title}</span>
+          {note.body && <span className="t-c12 c-secondary">{note.body}</span>}
+        </span>
+        {note.onClick && <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} />}
+      </button>
+    </div>
+  )
+}
+
+/** Bottom sheet dialog, e.g. to confirm logging out */
+export function Dialog({ title, children, actions, onClose }: { title: ReactNode; children: ReactNode; actions: ReactNode; onClose: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgb(24 24 27 / 0.4)", display: "flex", alignItems: "flex-end" }}>
+      <div onClick={(e) => e.stopPropagation()} className="sheet" style={{ width: "100%", padding: "24px 16px 24px", borderRadius: "16px 16px 0 0", background: "var(--bg-surface)", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="t-h4 c-primary" style={{ margin: 0 }}>{title}</h2>
+          <p className="t-b14 c-secondary" style={{ margin: 0 }}>{children}</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{actions}</div>
+      </div>
+    </div>
+  )
+}
+
+/** Grey placeholder block shown while a screen loads */
+export function Skeleton({ w = "100%", h = 16, r = 8, style }: { w?: number | string; h?: number; r?: number; style?: CSSProperties }) {
+  return <span className="skeleton" aria-hidden="true" style={{ display: "block", width: w, height: h, borderRadius: r, flex: "none", ...style }} />
+}
+
+/** Shows a skeleton the first time a screen opens while online */
+export function useFirstLoad(key: string, online: boolean, ms = 900) {
+  const [loading, setLoading] = useState(() => online && !loadedOnce.has(key))
+  useEffect(() => {
+    if (!loading) return
+    const id = setTimeout(() => { loadedOnce.add(key); setLoading(false) }, ms)
+    return () => clearTimeout(id)
+  }, [loading])
+  return loading
+}
+
+export type Step = { title: ReactNode; time?: ReactNode; note?: ReactNode; state: "done" | "current" | "todo" | "failed" }
+
+/** Vertical progress timeline for a payment */
+export function Timeline({ steps }: { steps: Step[] }) {
+  return (
+    <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "flex", flexDirection: "column" }}>
+      {steps.map((s, i) => {
+        const last = i === steps.length - 1
+        const doneLine = s.state === "done" && steps[i + 1]?.state === "done"
+        return (
+          <li key={i} style={{ display: "flex", gap: 12 }}>
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 20, flex: "none" }}>
+              {s.state === "done" ? (
+                <Icon name="checkCircle" size={20} color="var(--icon-success)" />
+              ) : s.state === "failed" ? (
+                <Icon name="error" size={20} color="var(--icon-danger)" />
+              ) : (
+                <span style={{ width: 20, height: 20, borderRadius: 10, display: "flex", alignItems: "center", justifyContent: "center", border: `2px solid ${s.state === "current" ? "var(--icon-warning)" : "var(--border-default)"}`, background: "var(--bg-surface)" }}>
+                  {s.state === "current" && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--icon-warning)" }} />}
+                </span>
+              )}
+              {!last && <span style={{ width: 2, flex: 1, minHeight: 20, margin: "4px 0", background: doneLine ? "var(--icon-success)" : "var(--border-subtle)" }} />}
+            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: 2, paddingBottom: last ? 0 : 20 }}>
+              <span className={s.state === "todo" ? "t-b14 c-tertiary" : s.state === "failed" ? "t-b14sb c-danger" : "t-b14sb c-primary"}>{s.title}</span>
+              {s.time && <span className="t-c12 c-secondary">{s.time}</span>}
+              {s.note && <span className={s.state === "todo" ? "t-c12 c-tertiary" : "t-c12 c-secondary"}>{s.note}</span>}
+            </div>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}
+
+function SkRow({ icon }: { icon?: boolean }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0" }}>
+      {icon && <Skeleton w={40} h={40} r={20} />}
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, flex: 1 }}>
+        <Skeleton w="55%" h={14} />
+        <Skeleton w="80%" h={12} />
+      </div>
+      {!icon && <Skeleton w={64} h={14} />}
+    </div>
+  )
+}
+
+/** Loading placeholder for a list of rows, e.g. Activity or Notifications */
+export function ListSkeleton({ rows = 4, icon, heading = true }: { rows?: number; icon?: boolean; heading?: boolean }) {
+  return (
+    <div aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+      {heading && <Skeleton w={72} h={12} style={{ marginBottom: 4 }} />}
+      {Array.from({ length: rows }, (_, i) => <SkRow key={i} icon={icon} />)}
+    </div>
+  )
+}
+
+/** Loading placeholder for Home */
+export function HomeSkeleton({ seller }: { seller?: boolean }) {
+  return (
+    <div aria-busy="true" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+      <div style={{ display: "flex", justifyContent: "space-between" }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <Skeleton w={140} h={24} />
+          <Skeleton w={72} h={22} r={11} />
+        </div>
+        <div style={{ display: "flex", gap: 8 }}>
+          <Skeleton w={40} h={40} r={20} />
+          <Skeleton w={40} h={40} r={20} />
+        </div>
+      </div>
+      <Skeleton h={seller ? 150 : 104} r={12} />
+      <Skeleton h={seller ? 96 : 148} r={12} />
+      {!seller && (
+        <>
+          <Skeleton w={120} h={18} style={{ marginTop: 8 }} />
+          <div style={{ display: "flex", gap: 12 }}>
+            <Skeleton w={196} h={110} r={12} />
+            <Skeleton w={196} h={110} r={12} />
+          </div>
+        </>
+      )}
+      <Skeleton w={140} h={18} style={{ marginTop: 8 }} />
+      <ListSkeleton rows={2} heading={false} />
     </div>
   )
 }
