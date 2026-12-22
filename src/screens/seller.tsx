@@ -4,7 +4,7 @@ import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, Steps, Tabs, Tag, TextField, TxRow } from "../ui"
 import { Icon } from "../icons"
-import { IllustrationBox, formatPhone, useCountdown } from "./account"
+import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
 import { FakeQr, newRef } from "./buyer"
 
 function useSales() {
@@ -21,23 +21,15 @@ export function SellerSignIn() {
   const app = useApp()
   const { t } = app
   const [phone, setPhone] = useState("12-345 6789")
-  const [code, setCode] = useState("")
+  const otp = useOtp(() => { app.setSellerReady(true); app.setAccount("seller"); app.root("sellerHome") })
   const [n, setN] = useState(0)
   const [left, label] = useCountdown(42, n)
   return (
-    <Screen
-      back
-      title={t("sellerAccount")}
-      actions={
-        <>
-          <Button disabled={code.length < 6} onClick={() => { app.setSellerReady(true); app.setAccount("seller"); app.root("sellerHome") }}>{t("signIn")}</Button>
-          <Button type="secondary" onClick={() => app.go("sellerSetup")}>{t("setUpSeller")}</Button>
-        </>
-      }
-    >
+    <Screen back title={t("sellerAccount")} actions={<Button type="secondary" onClick={() => app.go("sellerSetup")}>{t("setUpSeller")}</Button>}>
       <Heading title={t("sellerSignIn")} text={t("sellerSignInText")} />
       <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" helper={t("filledFromBuyer")} />
-      <CodeBoxes value={code} onChange={setCode} />
+      <CodeBoxes value={otp.code} onChange={otp.setCode} error={otp.bad} shake={otp.shake} />
+      {otp.err && <span className="t-c12 c-danger">{otp.err}</span>}
       {left > 0 ? <span className="t-c12 c-tertiary">{t("resendIn", { t: label })}</span> : <button type="button" className="t-b14sb c-brand" onClick={() => setN(n + 1)} style={{ background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>{t("resendCode")}</button>}
       <Alert type="info" title={t("noSellerYet")}>{t("noSellerYetText")}</Alert>
     </Screen>

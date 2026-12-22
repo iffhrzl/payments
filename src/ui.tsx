@@ -363,27 +363,66 @@ export function Steps({ total, current, label }: { total: number; current: numbe
   )
 }
 
-export function CodeBoxes({ value, onChange, length = 6 }: { value: string; onChange: (v: string) => void; length?: number }) {
+export function CodeBoxes({ value, onChange, length = 6, error, shake = 0 }: { value: string; onChange: (v: string) => void; length?: number; error?: boolean; shake?: number }) {
   return (
-    <label style={{ position: "relative", display: "flex", gap: 8 }}>
-      {Array.from({ length }, (_, i) => {
-        const focus = i === Math.min(value.length, length - 1)
-        return (
-          <span key={i} className="t-h3 c-primary" style={{ flex: 1, height: 56, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-surface)", border: focus ? "2px solid var(--border-focus)" : "1px solid var(--border-default)" }}>
-            {value[i] ?? ""}
-          </span>
-        )
-      })}
+    <label style={{ position: "relative", display: "block" }}>
+      <span key={shake} className={shake ? "shake" : undefined} style={{ display: "flex", gap: 8 }}>
+        {Array.from({ length }, (_, i) => {
+          const focus = i === Math.min(value.length, length - 1)
+          return (
+            <span key={i} className="t-h3 c-primary" style={{ flex: 1, height: 56, borderRadius: 8, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-surface)", border: error ? "1.5px solid var(--border-danger)" : focus ? "2px solid var(--border-focus)" : "1px solid var(--border-default)" }}>
+              {value[i] ?? ""}
+            </span>
+          )
+        })}
+      </span>
       <input
         aria-label="code"
         value={value}
         inputMode="numeric"
         autoComplete="one-time-code"
+        autoFocus
         maxLength={length}
         onChange={(e) => onChange(e.target.value.replace(/\D/g, "").slice(0, length))}
         style={{ position: "absolute", inset: 0, opacity: 0, fontSize: 16 }}
       />
     </label>
+  )
+}
+
+/** On/off switch */
+export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
+  return (
+    <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => onChange(!on)} style={{ width: 44, height: 24, borderRadius: 12, border: 0, padding: 2, flex: "none", background: on ? "var(--action-primary)" : "var(--border-default)", display: "flex", justifyContent: on ? "flex-end" : "flex-start", transition: "background .15s" }}>
+      <span style={{ width: 20, height: 20, borderRadius: 10, background: "var(--bg-surface)", boxShadow: "0 1px 2px rgb(0 0 0 / 0.2)" }} />
+    </button>
+  )
+}
+
+/** One row in a settings list: icon, title, optional text, and a value, switch, tick or chevron on the right */
+export function SettingRow({ icon, title, text, value, toggle, checked, onClick, danger, last }: {
+  icon?: IconName; title: ReactNode; text?: ReactNode; value?: ReactNode; toggle?: { on: boolean; onChange: (v: boolean) => void }; checked?: boolean; onClick?: () => void; danger?: boolean; last?: boolean
+}) {
+  const Tagn = onClick && !toggle ? "button" : "div"
+  return (
+    <Tagn type={Tagn === "button" ? "button" : undefined} onClick={toggle ? undefined : onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "16px 0", width: "100%", background: "none", border: 0, borderBottom: last ? 0 : "1px solid var(--border-subtle)", textAlign: "left" }}>
+      {icon && <Icon name={icon} size={20} color={danger ? "var(--icon-danger)" : "var(--icon-secondary)"} />}
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className={danger ? "t-b14 c-danger" : "t-b14 c-primary"}>{title}</span>
+        {text && <span className="t-c12 c-secondary">{text}</span>}
+      </span>
+      {value && <span className="t-c12 c-secondary">{value}</span>}
+      {toggle ? <Switch on={toggle.on} onChange={toggle.onChange} label={typeof title === "string" ? title : ""} /> : checked !== undefined ? (checked ? <Icon name="check" size={20} color="var(--icon-brand)" /> : null) : onClick && !danger ? <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} /> : null}
+    </Tagn>
+  )
+}
+
+export function SettingGroup({ title, children }: { title?: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      {title && <span className="t-c12sb c-secondary">{title}</span>}
+      <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>{children}</div>
+    </div>
   )
 }
 

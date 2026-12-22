@@ -184,7 +184,15 @@ export function Notifications() {
     ["promo-topup", t("o3Title"), t("o3Text"), t("o3Meta"), false],
   ]
   return (
-    <Screen back title={t("notifications")}>
+    <Screen
+      back
+      title={t("notifications")}
+      trailing={
+        <button type="button" aria-label={t("notifSettings")} onClick={() => app.go("notifSettings")} style={{ width: 40, height: 40, border: 0, background: "none", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <Icon name="settings" size={24} color="var(--icon-primary)" />
+        </button>
+      }
+    >
       <Tabs tabs={[t("updates"), t("offers")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
         <div style={{ display: "flex", flexDirection: "column" }}>

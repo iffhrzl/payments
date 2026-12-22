@@ -210,3 +210,7 @@
     background: rgb(24 24 27 / 0.75); color: #fff; box-shadow: var(--shadow-medium);
   }
 }
+
+@keyframes shake { 0%, 100% { transform: none; } 20% { transform: translateX(-8px); } 40% { transform: translateX(8px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.shake { animation: shake 0.4s ease; }
+@media (prefers-reduced-motion: reduce) { .shake { animation: none; } }

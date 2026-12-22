@@ -200,7 +200,7 @@ export function SignupPhone() {
   )
 }
 
-function OtpBody({ title, phone, code, setCode, err, big }: { title: string; phone: string; code: string; setCode: (s: string) => void; err: string; big?: boolean }) {
+export function OtpBody({ title, phone, code, setCode, err, bad, shake, big }: { title: string; phone: string; code: string; setCode: (s: string) => void; err: string; bad?: boolean; shake?: number; big?: boolean }) {
   const app = useApp()
   const { t } = app
   const [n, setN] = useState(0)
@@ -208,7 +208,7 @@ function OtpBody({ title, phone, code, setCode, err, big }: { title: string; pho
   return (
     <>
       <Heading size={big ? "h2" : "h4"} title={title} text={t("sentCodeTo", { phone })} />
-      <CodeBoxes value={code} onChange={setCode} />
+      <CodeBoxes value={code} onChange={setCode} error={bad} shake={shake} />
       {err && <span className="t-c12 c-danger">{err}</span>}
       {big || left <= 0 ? (
         <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
@@ -222,19 +222,33 @@ function OtpBody({ title, phone, code, setCode, err, big }: { title: string; pho
   )
 }
 
-function useOtp(onOk: () => void) {
+/** Checks the code as soon as the 6th digit is typed. A wrong code shows the error, shakes and clears the boxes, and keeps the keyboard open. */
+export function useOtp(onOk: () => void) {
   const { t } = useApp()
   const [code, setCode] = useState("")
   const [err, setErr] = useState("")
-  const verify = () => (code === DEMO_CODE ? onOk() : setErr(t("wrongCode")))
-  return { code, setCode: (c: string) => { setCode(c); setErr("") }, err, verify }
+  const [bad, setBad] = useState(false)
+  const [shake, setShake] = useState(0)
+  useEffect(() => {
+    if (code.length < 6) return
+    if (code === DEMO_CODE) {
+      const id = setTimeout(onOk, 250)
+      return () => clearTimeout(id)
+    }
+    setErr(t("wrongCode"))
+    setBad(true)
+    setShake((n) => n + 1)
+    const id = setTimeout(() => { setCode(""); setBad(false) }, 450)
+    return () => clearTimeout(id)
+  }, [code])
+  return { code, setCode: (c: string) => { setCode(c); if (c) setErr("") }, err, bad, shake }
 }
 
 export function LoginOtp() {
   const app = useApp()
   const otp = useOtp(() => app.root("home"))
   return (
-    <Screen back title=" " contentStyle={{ padding: "24px 16px", gap: 24 }} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{app.t("verify")}</Button>}>
+    <Screen back title=" " contentStyle={{ padding: "24px 16px", gap: 24 }}>
       <OtpBody big title={app.t("checkPhone")} phone={String(app.params.phone ?? "12-345 6789").replace("-", " ")} {...otp} />
     </Screen>
   )
@@ -245,14 +259,14 @@ export function SignupOtp() {
   const { t } = app
   const otp = useOtp(() => app.go("signupPassword"))
   return (
-    <Screen back title={t("createAccount")} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{t("verify")}</Button>}>
+    <Screen back title={t("createAccount")}>
       <Steps total={4} current={1} label={t("stepOf", { n: 1, label: t("stepVerify") })} />
       <OtpBody title={t("enterCode")} phone={String(app.params.phone ?? "12-345 6789")} {...otp} />
     </Screen>
   )
 }
 
-function PasswordFields({ label, confirmLabel, onDone, button }: { label: string; confirmLabel: string; onDone: () => void; button: string }) {
+export function PasswordFields({ label, confirmLabel, onDone, button, ready = true }: { label: string; confirmLabel: string; onDone: () => void; button: string; ready?: boolean }) {
   const { t } = useApp()
   const [pw, setPw] = useState("")
   const [pw2, setPw2] = useState("")
@@ -275,7 +289,7 @@ function PasswordFields({ label, confirmLabel, onDone, button }: { label: string
         <TextField label={confirmLabel} value={pw2} onChange={setPw2} placeholder={t("typeAgain")} type={show2 ? "text" : "password"} trailing={show2 ? "eye" : "eyeOff"} onTrailing={() => setShow2(!show2)} error={pw2 && pw2 !== pw && pw2.length >= pw.length ? t("passwordsDontMatch") : undefined} />
       </>
     ),
-    action: <Button onClick={onDone} disabled={!ok}>{button}</Button>,
+    action: <Button onClick={onDone} disabled={!ok || !ready}>{button}</Button>,
   }
 }
 
@@ -425,7 +439,7 @@ export function ResetOtp() {
   const { t } = app
   const otp = useOtp(() => app.go("resetNew"))
   return (
-    <Screen back title={t("resetPassword")} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{t("verify")}</Button>}>
+    <Screen back title={t("resetPassword")}>
       <OtpBody title={t("enterCode")} phone={String(app.params.phone ?? "12-345 6789")} {...otp} />
     </Screen>
   )
@@ -467,10 +481,10 @@ export function Profile() {
     seller
       ? { icon: "home", label: t("switchBuyer"), brand: true, onClick: () => { app.setAccount("buyer"); app.root("home") } }
       : { icon: "briefcase", label: t("switchSeller"), brand: true, onClick: () => (app.sellerReady ? (app.setAccount("seller"), app.root("sellerHome")) : app.go("sellerSignIn")) },
-    { icon: "wallet", label: t("pocketSettings"), onClick: () => app.root(seller ? "payoutS" : "topup") },
-    { icon: "bell", label: t("notifications"), onClick: () => app.go("notifications") },
-    { icon: "globe", label: t("language"), value: t("langName"), onClick: () => app.setLang(app.lang === "en" ? "ms" : "en") },
-    { icon: "lock", label: t("privacy"), onClick: () => {} },
+    ...(seller ? [] : [{ icon: "wallet" as IconName, label: t("pocketSettings"), onClick: () => app.go("pocketSettings") }]),
+    { icon: "bell", label: t("notifications"), onClick: () => app.go("notifSettings") },
+    { icon: "globe", label: t("language"), value: t("langName"), onClick: () => app.go("language") },
+    { icon: "lock", label: t("privacy"), onClick: () => app.go("privacy") },
     { icon: "help", label: t("helpSupport"), onClick: () => app.go("support", { from: "profile" }) },
     { icon: "back", label: t("logOut"), danger: true, onClick: () => setAsk(true) },
   ]
@@ -528,7 +542,7 @@ export function Support() {
     <Screen back title={t("contactSupport")}>
       <Heading title={t("supportTitle")} text={t("supportText")} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        {TOPICS.map(([k, d, icon]) => (
+        {TOPICS.filter(([k]) => !(app.params.from === "profile" && k === "topicLogin")).map(([k, d, icon]) => (
           <PaymentOption key={k} icon={icon} title={t(k)} description={t(d)} onClick={() => app.go("supportForm", { topic: k, from: app.params.from })} />
         ))}
       </div>
@@ -540,14 +554,15 @@ export function SupportForm() {
   const app = useApp()
   const { t } = app
   const topic = (app.params.topic as (typeof TOPICS)[number][0]) ?? "topicOther"
+  const inApp = app.params.from === "profile"
   const [id, setId] = useState("")
-  const [phone, setPhone] = useState("")
+  const [phone, setPhone] = useState(inApp ? "12-345 6789" : "")
   const [what, setWhat] = useState("")
-  const ok = id.replace(/\W/g, "").length >= 6 && phone.replace(/\D/g, "").length >= 9
+  const ok = (inApp || id.replace(/\W/g, "").length >= 6) && phone.replace(/\D/g, "").length >= 9
   return (
     <Screen back title={t("contactSupport")} actions={<Button disabled={!ok} onClick={() => app.replace("supportSent", { topic, from: app.params.from })}>{t("sendRequest")}</Button>}>
       <TextField label={t("topic")} value={t(topic)} readOnly />
-      <TextField label={t("idNumber")} value={id} onChange={setId} placeholder="950612-13-5520" />
+      {!inApp && <TextField label={t("idNumber")} value={id} onChange={setId} placeholder="950612-13-5520" />}
       <TextField label={t("reachYou")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" placeholder="12-345 6789" helper={t("reachYouHint")} />
       <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="t-c12sb c-primary">{t("whatHappened")}</span>

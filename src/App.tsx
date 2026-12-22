@@ -7,6 +7,7 @@ import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
 import * as S from "./screens/seller"
+import * as X from "./screens/settings"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -32,6 +33,14 @@ const SCREENS: Record<Route, () => ReactNode> = {
   support: () => <A.Support />,
   supportForm: () => <A.SupportForm />,
   supportSent: () => <A.SupportSent />,
+  pocketSettings: () => <X.PocketSettings />,
+  notifSettings: () => <X.NotifSettings />,
+  language: () => <X.Language />,
+  privacy: () => <X.Privacy />,
+  changePassword: () => <X.ChangePassword />,
+  changePhone: () => <X.ChangePhone />,
+  changePhoneOtp: () => <X.ChangePhoneOtp />,
+  changePin: () => <X.ChangePin />,
   home: () => <B.Home />,
   notifications: () => <B.Notifications />,
   topup: () => <B.TopUp />,

@@ -7,6 +7,7 @@ export type Route =
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
   | "profile" | "support" | "supportForm" | "supportSent"
+  | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
   | "home" | "notifications" | "topup" | "topupDonePocket" | "topupDoneOnline"
   | "pay" | "payAmount" | "paySuccess" | "tapFail" | "codeExpired" | "cantRead"
