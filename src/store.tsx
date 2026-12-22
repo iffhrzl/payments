@@ -6,7 +6,7 @@ export type Route =
   | "splash" | "intro" | "login" | "loginOtp"
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
-  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest"
+  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest" | "terms" | "privacyPolicy" | "topupBank" | "topupRedirect" | "topupAgent"
   | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
   | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
@@ -167,3 +167,12 @@ export type SupportRequest = { ref: string; topic: string; date: string; status:
 export const supportRequests: SupportRequest[] = [
   { ref: "BL-SUP-1987", topic: "topicPayment", date: "10 Dec 2026, 3:12 PM", status: "resolved", phone: "12-345 6789" },
 ]
+
+/** Parse "22 Dec 2026, 10:12 AM" into a Date */
+export function parseDate(date: string) {
+  const m = date.match(/^(\d+) (\w{3}) (\d{4})/)
+  if (!m) return new Date(2026, 11, 22)
+  return new Date(Number(m[3]), ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2]), Number(m[1]))
+}
+/** "Today" in this prototype */
+export const TODAY = new Date(2026, 11, 22)

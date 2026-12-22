@@ -118,11 +118,12 @@ function BrandTop() {
 }
 
 function Terms() {
-  const { t } = useApp()
+  const app = useApp()
+  const { t } = app
   const parts = t("terms").split(/(\{terms\}|\{privacy\})/)
   return (
     <p className="t-c12 c-secondary" style={{ margin: 0, textAlign: "center" }}>
-      {parts.map((p, i) => p === "{terms}" ? <a key={i} href="#" onClick={(e) => e.preventDefault()} className="c-link" style={{ fontWeight: 600 }}>{t("termsLink")}</a> : p === "{privacy}" ? <a key={i} href="#" onClick={(e) => e.preventDefault()} className="c-link" style={{ fontWeight: 600 }}>{t("privacyLink")}</a> : p)}
+      {parts.map((p, i) => p === "{terms}" ? <a key={i} href="#terms" onClick={(e) => { e.preventDefault(); app.go("terms") }} className="c-link" style={{ fontWeight: 600 }}>{t("termsLink")}</a> : p === "{privacy}" ? <a key={i} href="#privacy" onClick={(e) => { e.preventDefault(); app.go("privacyPolicy") }} className="c-link" style={{ fontWeight: 600 }}>{t("privacyLink")}</a> : p)}
     </p>
   )
 }
@@ -681,4 +682,31 @@ export function SupportRequestScreen() {
       </Card>
     </Screen>
   )
+}
+
+function Legal({ title, sections }: { title: string; sections: [StringKey, StringKey][] }) {
+  const app = useApp()
+  const { t } = app
+  return (
+    <Screen back title={title} contentStyle={{ gap: 20 }}>
+      <span className="t-c12 c-tertiary">{t("lastUpdated")}</span>
+      <Alert type="info">{t("sampleNote")}</Alert>
+      {sections.map(([h, p]) => (
+        <section key={h} style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <h2 className="t-b16sb c-primary" style={{ margin: 0 }}>{t(h)}</h2>
+          <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t(p)}</p>
+        </section>
+      ))}
+    </Screen>
+  )
+}
+
+export function TermsPage() {
+  const { t } = useApp()
+  return <Legal title={t("termsLink")} sections={[["t1h", "t1p"], ["t2h", "t2p"], ["t3h", "t3p"], ["t4h", "t4p"], ["t5h", "t5p"], ["t6h", "t6p"]]} />
+}
+
+export function PrivacyPage() {
+  const { t } = useApp()
+  return <Legal title={t("privacyLink")} sections={[["p1h", "p1p"], ["p2h", "p2p"], ["p3h", "p3p"], ["p4h", "p4p"], ["p5h", "p5p"]]} />
 }
