@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react"
 import { Icon } from "./icons"
 import type { IconName } from "./icons"
+import { useEffect } from "react"
+import type { Note } from "./store"
 
 /* Components matching the BorneoLink design system in Figma. */
 
@@ -426,6 +428,48 @@ export function CheckList({ items, icon = "checkCircle", tone = "success" }: { i
           <span className="t-c12 c-primary">{it}</span>
         </div>
       ))}
+    </div>
+  )
+}
+
+/** Pop-down notification that slides in from the top of the phone and hides by itself */
+export function Toast({ note, onClose }: { note: Note; onClose: () => void }) {
+  useEffect(() => {
+    const id = setTimeout(onClose, 6000)
+    return () => clearTimeout(id)
+  }, [])
+  const success = note.tone !== "info"
+  return (
+    <div role="status" aria-live="polite" className="toast" style={{ position: "absolute", top: 8, left: 8, right: 8, zIndex: 30 }}>
+      <button
+        type="button"
+        onClick={() => { note.onClick?.(); onClose() }}
+        style={{ display: "flex", gap: 12, alignItems: "flex-start", width: "100%", padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", boxShadow: "var(--shadow-large)", textAlign: "left" }}
+      >
+        <span style={{ width: 32, height: 32, borderRadius: 999, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: success ? "var(--bg-success)" : "var(--bg-brand-subtle)" }}>
+          <Icon name={success ? "checkCircle" : "info"} size={20} color={success ? "var(--icon-success)" : "var(--icon-brand)"} />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+          <span className="t-b14sb c-primary">{note.title}</span>
+          {note.body && <span className="t-c12 c-secondary">{note.body}</span>}
+        </span>
+        {note.onClick && <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} />}
+      </button>
+    </div>
+  )
+}
+
+/** Bottom sheet dialog, e.g. to confirm logging out */
+export function Dialog({ title, children, actions, onClose }: { title: ReactNode; children: ReactNode; actions: ReactNode; onClose: () => void }) {
+  return (
+    <div role="dialog" aria-modal="true" onClick={onClose} style={{ position: "absolute", inset: 0, zIndex: 20, background: "rgb(24 24 27 / 0.4)", display: "flex", alignItems: "flex-end" }}>
+      <div onClick={(e) => e.stopPropagation()} className="sheet" style={{ width: "100%", padding: "24px 16px 24px", borderRadius: "16px 16px 0 0", background: "var(--bg-surface)", display: "flex", flexDirection: "column", gap: 16 }}>
+        <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          <h2 className="t-h4 c-primary" style={{ margin: 0 }}>{title}</h2>
+          <p className="t-b14 c-secondary" style={{ margin: 0 }}>{children}</p>
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>{actions}</div>
+      </div>
     </div>
   )
 }

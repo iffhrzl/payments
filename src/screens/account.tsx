@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react"
 import { useApp } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Link, Mark, ProgressBar, Spacer, Steps, Tag, TextField } from "../ui"
+import { Alert, Button, Card, Checkbox, CodeBoxes, Details, Dialog, Link, Mark, PaymentOption, ProgressBar, Spacer, Steps, Tag, TextField } from "../ui"
 import { Icon } from "../icons"
 import type { IconName } from "../icons"
 
@@ -79,9 +79,9 @@ export function Intro() {
     >
       <img src={img(`intro-${page + 1}.jpg`)} alt="" style={{ width: "100%", aspectRatio: "342 / 300", objectFit: "cover", borderRadius: 16 }} />
       <Spacer />
-      <h2 className="t-h2 c-primary" style={{ margin: 0 }}>{pages[page][0]}</h2>
-      <p className="t-b16 c-secondary" style={{ margin: 0 }}>{pages[page][1]}</p>
-      <div style={{ display: "flex", gap: 8 }}>
+      <h2 className="t-h2 c-primary" style={{ margin: 0, textAlign: "center" }}>{pages[page][0]}</h2>
+      <p className="t-b16 c-secondary" style={{ margin: 0, textAlign: "center" }}>{pages[page][1]}</p>
+      <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
         {pages.map((_, i) => (
           <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => setPage(i)} style={{ width: i === page ? 24 : 8, height: 8, borderRadius: 4, border: 0, padding: 0, background: i === page ? "var(--action-primary)" : "var(--border-default)", transition: "width 200ms" }} />
         ))}
@@ -107,6 +107,16 @@ function BrandTop() {
         <span className="t-h4 c-brand">BorneoLink</span>
       </div>
     </div>
+  )
+}
+
+function Terms() {
+  const { t } = useApp()
+  const parts = t("terms").split(/(\{terms\}|\{privacy\})/)
+  return (
+    <p className="t-c12 c-secondary" style={{ margin: 0, textAlign: "center" }}>
+      {parts.map((p, i) => p === "{terms}" ? <a key={i} href="#" onClick={(e) => e.preventDefault()} className="c-link" style={{ fontWeight: 600 }}>{t("termsLink")}</a> : p === "{privacy}" ? <a key={i} href="#" onClick={(e) => e.preventDefault()} className="c-link" style={{ fontWeight: 600 }}>{t("privacyLink")}</a> : p)}
+    </p>
   )
 }
 
@@ -142,7 +152,11 @@ export function Login() {
               <span className="t-b14 c-secondary">{t("newHere")}</span>
               <Link onClick={() => app.go("signupPhone")}>{t("createAccount")}</Link>
             </div>
-            <Link onClick={() => app.go("lostHelp")}>{t("lostPhone")}</Link>
+            <div style={{ display: "flex", justifyContent: "center", gap: 4 }}>
+              <span className="t-b14 c-secondary">{t("needHelp")}</span>
+              <Link onClick={() => app.go("support")}>{t("contactSupport")}</Link>
+            </div>
+            <Terms />
           </div>
         </>
       }
@@ -151,7 +165,7 @@ export function Login() {
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
         <TextField label={t("phoneNumber")} prefix="+60" value={phone} onChange={(v) => { setPhone(formatPhone(v)); setErr("") }} inputMode="tel" error={err === t("phoneError") ? err : undefined} />
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-          <TextField label={t("password")} value={pw} onChange={(v) => { setPw(v); setErr("") }} placeholder={t("enterPassword")} type={show ? "text" : "password"} trailing="eye" onTrailing={() => setShow(!show)} error={err && err !== t("phoneError") ? err : undefined} />
+          <TextField label={t("password")} value={pw} onChange={(v) => { setPw(v); setErr("") }} placeholder={t("enterPassword")} type={show ? "text" : "password"} trailing={show ? "eye" : "eyeOff"} onTrailing={() => setShow(!show)} error={err && err !== t("phoneError") ? err : undefined} />
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <Checkbox checked={remember} onChange={setRemember}>{t("rememberMe")}</Checkbox>
             <Link small onClick={() => app.go("resetPhone")}>{t("forgotPassword")}</Link>
@@ -176,6 +190,7 @@ export function SignupPhone() {
             <span className="t-b14 c-secondary">{t("haveAccount")}</span>
             <Link onClick={() => app.go("login")}>{t("logIn")}</Link>
           </div>
+          <Terms />
         </>
       }
     >
@@ -231,7 +246,7 @@ export function SignupOtp() {
   const otp = useOtp(() => app.go("signupPassword"))
   return (
     <Screen back title={t("createAccount")} actions={<Button onClick={otp.verify} disabled={otp.code.length < 6}>{t("verify")}</Button>}>
-      <Steps total={5} current={2} label={t("stepOf", { n: 2, label: t("stepVerify") })} />
+      <Steps total={4} current={1} label={t("stepOf", { n: 1, label: t("stepVerify") })} />
       <OtpBody title={t("enterCode")} phone={String(app.params.phone ?? "12-345 6789")} {...otp} />
     </Screen>
   )
@@ -248,7 +263,7 @@ function PasswordFields({ label, confirmLabel, onDone, button }: { label: string
   return {
     body: (
       <>
-        <TextField label={label} value={pw} onChange={setPw} placeholder="••••••••" type={show ? "text" : "password"} trailing="eye" onTrailing={() => setShow(!show)} autoFocus />
+        <TextField label={label} value={pw} onChange={setPw} placeholder="••••••••" type={show ? "text" : "password"} trailing={show ? "eye" : "eyeOff"} onTrailing={() => setShow(!show)} autoFocus />
         <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
           {rules.map(([met, text]) => (
             <div key={text} style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -257,7 +272,7 @@ function PasswordFields({ label, confirmLabel, onDone, button }: { label: string
             </div>
           ))}
         </div>
-        <TextField label={confirmLabel} value={pw2} onChange={setPw2} placeholder={t("typeAgain")} type={show2 ? "text" : "password"} trailing="eye" onTrailing={() => setShow2(!show2)} error={pw2 && pw2 !== pw && pw2.length >= pw.length ? t("passwordsDontMatch") : undefined} />
+        <TextField label={confirmLabel} value={pw2} onChange={setPw2} placeholder={t("typeAgain")} type={show2 ? "text" : "password"} trailing={show2 ? "eye" : "eyeOff"} onTrailing={() => setShow2(!show2)} error={pw2 && pw2 !== pw && pw2.length >= pw.length ? t("passwordsDontMatch") : undefined} />
       </>
     ),
     action: <Button onClick={onDone} disabled={!ok}>{button}</Button>,
@@ -270,7 +285,7 @@ export function SignupPassword() {
   const f = PasswordFields({ label: t("password"), confirmLabel: t("confirmPassword"), onDone: () => app.go("signupMyKad"), button: t("continue") })
   return (
     <Screen back title={t("createAccount")} actions={f.action}>
-      <Steps total={5} current={3} label={t("stepOf", { n: 3, label: t("stepPassword") })} />
+      <Steps total={4} current={2} label={t("stepOf", { n: 2, label: t("stepPassword") })} />
       <Heading title={t("createPassword")} />
       {f.body}
     </Screen>
@@ -302,7 +317,7 @@ export function SignupMyKad() {
         </>
       }
     >
-      <Steps total={5} current={4} label={t("stepOf", { n: 4, label: t("stepMyKad") })} />
+      <Steps total={4} current={3} label={t("stepOf", { n: 3, label: t("stepMyKad") })} />
       <Heading title={t("myKadTitle")} text={t("myKadText")} />
       <IllustrationBox icon="shield" />
       <Alert type="info" title={t("myKadTipsTitle")}>{t("myKadTips")}</Alert>
@@ -341,7 +356,7 @@ export function SignupSelfie() {
   const s = SelfieBody({ onDone: () => app.go("signupDetails") })
   return (
     <Screen back title={t("verifyIdentity")} actions={s.action} contentStyle={{ minHeight: "100%" }}>
-      <Steps total={5} current={5} label={t("stepOf", { n: 5, label: t("stepSelfie") })} />
+      <Steps total={4} current={4} label={t("stepOf", { n: 4, label: t("stepSelfie") })} />
       <Heading title={t("selfieTitle")} text={t("selfieText")} />
       {s.body}
     </Screen>
@@ -447,6 +462,7 @@ export function Profile() {
   const app = useApp()
   const { t } = app
   const seller = app.account === "seller"
+  const [ask, setAsk] = useState(false)
   const rows: { icon: IconName; label: string; onClick: () => void; brand?: boolean; danger?: boolean; value?: string }[] = [
     seller
       ? { icon: "home", label: t("switchBuyer"), brand: true, onClick: () => { app.setAccount("buyer"); app.root("home") } }
@@ -454,9 +470,9 @@ export function Profile() {
     { icon: "wallet", label: t("pocketSettings"), onClick: () => app.root(seller ? "payoutS" : "topup") },
     { icon: "bell", label: t("notifications"), onClick: () => app.go("notifications") },
     { icon: "globe", label: t("language"), value: t("langName"), onClick: () => app.setLang(app.lang === "en" ? "ms" : "en") },
-    { icon: "lock", label: t("privacy"), onClick: () => app.go("lostHelp") },
-    { icon: "help", label: t("helpSupport"), onClick: () => app.go("lostHelp") },
-    { icon: "back", label: t("logOut"), danger: true, onClick: () => { app.setAccount("buyer"); app.root("login") } },
+    { icon: "lock", label: t("privacy"), onClick: () => {} },
+    { icon: "help", label: t("helpSupport"), onClick: () => app.go("support", { from: "profile" }) },
+    { icon: "back", label: t("logOut"), danger: true, onClick: () => setAsk(true) },
   ]
   return (
     <Screen title={t("profile")} nav="profile">
@@ -478,72 +494,88 @@ export function Profile() {
           </button>
         ))}
       </div>
+      {ask && (
+        <Dialog
+          title={t("logOutTitle")}
+          onClose={() => setAsk(false)}
+          actions={
+            <>
+              <Button type="danger" onClick={() => { app.setAccount("buyer"); app.root("login") }}>{t("logOut")}</Button>
+              <Button type="secondary" onClick={() => setAsk(false)}>{t("cancel")}</Button>
+            </>
+          }
+        >
+          {t("logOutText")}
+        </Dialog>
+      )}
     </Screen>
   )
 }
 
-export function LostHelp() {
+const TOPICS = [
+  ["topicLost", "topicLostText", "tap"],
+  ["topicFrozen", "topicFrozenText", "lock"],
+  ["topicBlocked", "topicBlockedText", "shield"],
+  ["topicLogin", "topicLoginText", "profile"],
+  ["topicPayment", "topicPaymentText", "wallet"],
+  ["topicOther", "topicOtherText", "help"],
+] as const
+
+export function Support() {
   const app = useApp()
   const { t } = app
-  const [id, setId] = useState("950612-13-5520")
   return (
-    <Screen
-      back
-      title={t("lostPhone")}
-      actions={
-        <>
-          <Button onClick={() => app.go("lostSelfie")} disabled={id.replace(/\D/g, "").length < 6}>{t("verifySelfie")}</Button>
-          <Button type="tertiary">{t("callHelp")}</Button>
-        </>
-      }
-    >
-      <Heading title={t("lostTitle")} text={t("lostText")} />
-      <TextField label={t("idNumber")} value={id} onChange={setId} />
-      <Card tone="subtle" border={false}>
-        <span className="t-b14sb c-primary">{t("whatNext")}</span>
-        {[t("lost1"), t("lost2"), t("lost3")].map((s, i) => (
-          <div key={i} style={{ display: "flex", gap: 12 }}>
-            <span className="t-c10sb c-on-brand" style={{ width: 24, height: 24, borderRadius: 12, background: "var(--bg-brand)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{i + 1}</span>
-            <span className="t-b14 c-primary">{s}</span>
-          </div>
+    <Screen back title={t("contactSupport")}>
+      <Heading title={t("supportTitle")} text={t("supportText")} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        {TOPICS.map(([k, d, icon]) => (
+          <PaymentOption key={k} icon={icon} title={t(k)} description={t(d)} onClick={() => app.go("supportForm", { topic: k, from: app.params.from })} />
         ))}
-      </Card>
-      <Alert type="info" title={t("oldNumberRemoved")}>{t("oldNumberRemovedText")}</Alert>
+      </div>
     </Screen>
   )
 }
 
-export function LostSelfie() {
+export function SupportForm() {
   const app = useApp()
   const { t } = app
-  const s = SelfieBody({ onDone: () => app.replace("lostFrozen") })
+  const topic = (app.params.topic as (typeof TOPICS)[number][0]) ?? "topicOther"
+  const [id, setId] = useState("")
+  const [phone, setPhone] = useState("")
+  const [what, setWhat] = useState("")
+  const ok = id.replace(/\W/g, "").length >= 6 && phone.replace(/\D/g, "").length >= 9
   return (
-    <Screen back title={t("lostPhone")} actions={s.action} contentStyle={{ minHeight: "100%" }}>
-      <Steps total={2} current={2} label={t("lostStep")} />
-      <Heading title={t("selfieTitle")} text={t("lostSelfieText")} />
-      {s.body}
+    <Screen back title={t("contactSupport")} actions={<Button disabled={!ok} onClick={() => app.replace("supportSent", { topic, from: app.params.from })}>{t("sendRequest")}</Button>}>
+      <TextField label={t("topic")} value={t(topic)} readOnly />
+      <TextField label={t("idNumber")} value={id} onChange={setId} placeholder="950612-13-5520" />
+      <TextField label={t("reachYou")} prefix="+60" value={phone} onChange={(v) => setPhone(formatPhone(v))} inputMode="tel" placeholder="12-345 6789" helper={t("reachYouHint")} />
+      <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("whatHappened")}</span>
+        <textarea value={what} onChange={(e) => setWhat(e.target.value)} placeholder={t("whatHappenedHint")} rows={4} className="t-b16" style={{ padding: "12px 16px", borderRadius: 8, border: "1px solid var(--border-default)", resize: "none", outline: "none", color: "var(--text-primary)" }} />
+      </label>
     </Screen>
   )
 }
 
-export function LostFrozen() {
+export function SupportSent() {
   const app = useApp()
   const { t } = app
+  const lost = app.params.topic === "topicLost"
   return (
     <Centered
       actions={
         <>
-          <Button onClick={() => app.root("signupPhone")}>{t("addNewNumber")}</Button>
-          <Button type="secondary" onClick={() => app.root("login")}>{t("done")}</Button>
+          <Button onClick={() => app.root(app.params.from === "profile" ? "profile" : "login")}>{t("done")}</Button>
+          <Button type="secondary" icon="help">{t("callSupport")}</Button>
         </>
       }
     >
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <Mark tone="brand-subtle" icon="lock" />
-        <Heading center size="h3" title={t("frozenTitle")} text={t("frozenText")} />
+        <Mark />
+        <Heading center size="h3" title={t("requestSent")} text={t("requestSentText")} />
       </div>
-      <Details rows={[[t("pocketOnHold"), "RM62.00"], [t("heldUntil"), "22 Mar 2027"], [t("thenGoesTo"), t("onlineBalance")], [t("reference"), "BL-LP-3047"]]} />
-      <p className="t-c12 c-secondary" style={{ margin: 0 }}>{t("frozenNote")}</p>
+      <Details rows={[[t("topic"), t((app.params.topic as (typeof TOPICS)[number][0]) ?? "topicOther")], [t("reference"), "BL-SUP-2041"]]} />
+      <Alert type="info" title={t("whileWait")}>{lost ? t("whileWaitLost") : t("whileWaitOther")}</Alert>
     </Centered>
   )
 }

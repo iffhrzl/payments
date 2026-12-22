@@ -3,11 +3,12 @@ import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
 import { AppContext, INITIAL_SALES, INITIAL_TXS } from "./store"
-import type { AppState, Demo, Route, Sales, Tx } from "./store"
+import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
 import * as S from "./screens/seller"
 import { Icon } from "./icons"
+import { Toast } from "./ui"
 
 type Entry = { route: Route; params: Record<string, unknown> }
 
@@ -28,9 +29,9 @@ const SCREENS: Record<Route, () => ReactNode> = {
   resetNew: () => <A.ResetNew />,
   resetDone: () => <A.ResetDone />,
   profile: () => <A.Profile />,
-  lostHelp: () => <A.LostHelp />,
-  lostSelfie: () => <A.LostSelfie />,
-  lostFrozen: () => <A.LostFrozen />,
+  support: () => <A.Support />,
+  supportForm: () => <A.SupportForm />,
+  supportSent: () => <A.SupportSent />,
   home: () => <B.Home />,
   notifications: () => <B.Notifications />,
   topup: () => <B.TopUp />,
@@ -52,7 +53,6 @@ const SCREENS: Record<Route, () => ReactNode> = {
   syncDetails: () => <B.SyncDetails />,
   waitingLong: () => <B.WaitingLong />,
   syncing: () => <B.Syncing />,
-  allConfirmed: () => <B.AllConfirmed />,
   sellerSignIn: () => <S.SellerSignIn />,
   sellerSetup: () => <S.SellerSetup />,
   sellerStep1: () => <S.SellerStep1 />,
@@ -69,9 +69,9 @@ const SCREENS: Record<Route, () => ReactNode> = {
   sellerActivity: () => <S.SellerActivity />,
 }
 
-const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "lostHelp", "lostSelfie", "lostFrozen"]
+const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent"]
 
-const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong"]
+const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm"]
 const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity"]
 
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket" }
@@ -92,6 +92,7 @@ export default function App() {
   const [sellerReady, setSellerReady] = useState(SELLER_ROUTES.includes(start))
   const [sales, setSalesState] = useState<Sales>(INITIAL_SALES)
   const [key, setKey] = useState(0)
+  const [note, setNote] = useState<(Note & { id: number }) | null>(null)
   const top = stack[stack.length - 1]
 
   useEffect(() => {
@@ -119,6 +120,7 @@ export default function App() {
       replace: (route, params = {}) => setStack((s) => [...s.slice(0, -1), { route, params }]),
       root: (route, params = {}) => setStack([{ route, params }]),
       back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
+      notify: (n) => setNote({ ...n, id: Date.now() }),
     }
   }, [lang, demo, account, pocket, balance, txs, sellerReady, sales, top])
   appRef.current = app
@@ -146,15 +148,19 @@ export default function App() {
     setTxsState(INITIAL_TXS)
     setSellerReady(false)
     setSalesState(INITIAL_SALES)
+    setNote(null)
     setKey((k) => k + 1)
   }
 
   return (
     <AppContext.Provider value={app}>
       <div className="stage">
-        <main className="phone" key={`${key}-${stack.length}-${top.route}`}>
-          {SCREENS[top.route]()}
-        </main>
+        <div className="phone">
+          <main key={`${key}-${stack.length}-${top.route}`} style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
+            {SCREENS[top.route]()}
+          </main>
+          {note && <Toast key={note.id} note={note} onClose={() => setNote(null)} />}
+        </div>
         <DemoPanel app={app} onRestart={restart} />
       </div>
     </AppContext.Provider>
@@ -173,7 +179,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Pay with internet", route: "payOnline" },
   { label: "Activity", route: "activity" },
   { label: "Profile", route: "profile" },
-  { label: "Lost phone", route: "lostHelp" },
+  { label: "Contact support", route: "support" },
   { label: "Seller set-up", route: "sellerSignIn" },
   { label: "Seller home", route: "sellerHome", seller: true },
   { label: "Receive", route: "receive", seller: true },

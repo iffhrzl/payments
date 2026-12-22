@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
+import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, CheckList, Chip, CodeBoxes, Details, List, Mark, Segmented, Steps, Tabs, Tag, TextField, TxRow } from "../ui"
@@ -270,14 +270,24 @@ export function ReceiveCode() {
   const fixed = amount > 0
   const [n, setN] = useState(0)
   const [left, label] = useCountdown(fixed ? 120 : 0, n)
-  const expired = fixed && left <= 0
+  const [paid, setPaid] = useState(false)
+  const expired = fixed && left <= 0 && !paid
+  // The demo buyer pays a few seconds after the code shows. The seller stays on this screen and gets a pop-down notification.
   useEffect(() => {
-    if (expired) return
+    if (expired || paid) return
     const id = setTimeout(() => {
-      const paid = fixed ? amount : 18
-      const sale: Sale = { id: `s${Date.now()}`, buyer: "Aminah", amount: paid, when: "Today, now", method: demo.buyerPays === "online" ? "online" : "tap", status: demo.buyerPays === "online" || demo.online ? "confirmed" : "waiting" }
-      app.setSales({ list: [sale, ...app.sales.list], ready: app.sales.ready + (sale.status === "confirmed" ? paid : 0) })
-      app.replace("received", { sale, ref: newRef() })
+      const value = fixed ? amount : 18
+      const now = new Date()
+      const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+      const date = `${now.getDate()} ${now.toLocaleString("en-US", { month: "short" })} ${now.getFullYear()}, ${time}`
+      const sale: Sale = { id: `s${Date.now()}`, buyer: "Aminah", amount: value, when: time, date, day: "today", method: demo.buyerPays === "online" ? "online" : "tap", status: demo.buyerPays === "online" || demo.online ? "confirmed" : "waiting", ref: newRef() }
+      app.setSales({ list: [sale, ...app.sales.list], ready: app.sales.ready + (sale.status === "confirmed" ? value : 0) })
+      setPaid(true)
+      app.notify({
+        title: t("paymentReceived"),
+        body: `${t("receivedNote", { a: rm(value), name: sale.buyer, status: sale.status === "confirmed" ? t("paid") : t("waitingToSync") })}. ${t("tapToView")}`,
+        onClick: () => app.go("received", { sale }),
+      })
     }, 5000)
     return () => clearTimeout(id)
   }, [n, expired])
@@ -293,11 +303,10 @@ export function ReceiveCode() {
         <span className="t-b14sb c-primary">{t("qrFor", { name: "Tamu Segar" })}</span>
         <FakeQr size={200} seed={n + 11} />
         {fixed && <span className="t-amount-lg c-primary">RM{rm(amount)}</span>}
-        <Tag status="waiting" center>{t("waitingBuyer")}</Tag>
       </div>
       {expired ? (
         <Alert type="error">{t("codeExpiredSeller")}</Alert>
-      ) : fixed ? (
+      ) : fixed && !paid ? (
         <span className="t-c12sb c-primary" style={{ display: "flex", alignItems: "center", gap: 8, padding: "8px 12px", borderRadius: 999, background: "var(--bg-elevated)" }}>
           <Icon name="activity" size={16} />
           {t("codeValid", { t: label })}
@@ -313,28 +322,26 @@ export function Received() {
   const { t } = app
   const sale = app.params.sale as Sale
   const online = sale.method === "online"
+  const d = splitDate(sale.date, app.lang)
+  const who = sale.buyer.length <= 2 ? t("buyerMasked", { n: sale.buyer }) : sale.buyer
   return (
     <Screen
-      bar={false}
-      contentStyle={{ padding: "64px 16px 8px" }}
-      actions={
-        <>
-          <Button onClick={() => app.root("sellerHome")}>{t("done")}</Button>
-          <Button type="secondary" icon="share">{t("shareReceipt")}</Button>
-        </>
-      }
+      back
+      title={t("paymentDetails")}
+      actions={<Button type="secondary" icon="share">{t("shareReceipt")}</Button>}
     >
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <Mark />
-        <span className="t-h2 c-primary">{t("paymentReceived")}</span>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+        <span className="t-c12 c-secondary">{t("youReceived")}</span>
+        <span className="t-amount-lg c-primary">RM{rm(sale.amount)}</span>
+        <span className="t-b14 c-secondary">{t("fromName", { name: who })}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px" }}>
         <Details
           tight
           rows={[
-            [t("receiptNo"), String(app.params.ref ?? "#BL-8241")],
-            [t("dateTime"), new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).replace(" at", ",")],
-            [t("paidBy"), sale.buyer],
+            [t("receiptNo"), sale.ref ?? "#BL-8241"],
+            [t("dateTime"), `${d.day} 2026, ${d.time}`],
+            [t("paidBy"), who],
             [t("receivedIn"), t("todaysSales")],
             [t("method"), online ? t("onlineBalance") : t("tapPhones")],
             [t("status"), sale.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
@@ -342,7 +349,7 @@ export function Received() {
           ]}
         />
       </div>
-      {online || sale.status === "confirmed" ? <Alert type="success" title={t("inYourSales")}>{t("inYourSalesText")}</Alert> : <Alert type="info" title={t("arrivesOnline")}>{t("arrivesOnlineText")}</Alert>}
+      {sale.status === "confirmed" ? <Alert type="success" title={t("inYourSales")}>{t("inYourSalesText")}</Alert> : <Alert type="info" title={t("arrivesOnline")}>{t("arrivesOnlineText")}</Alert>}
     </Screen>
   )
 }
@@ -434,20 +441,33 @@ export function SellerActivity() {
       <div className="h-scroll" style={{ gap: 8 }}>
         {[t("filterAll"), t("filterSales"), t("filterPayouts"), t("filterRefunds")].map((f, i) => <Chip key={i} grow={false} selected={filter === i} onClick={() => setFilter(i)}>{f}</Chip>)}
       </div>
-      <span className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>{t("thisMonth")}<Icon name="chevron" size={16} /></span>
+      <span className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>{t("thisMonth")}<Icon name="chevronDown" size={16} /></span>
       {shown.length ? (
-        <List>
-          {shown.map((x) => (
-            <TxRow
-              key={x.id}
-              name={x.buyer.length <= 2 ? t("buyerMasked", { n: x.buyer }) : x.buyer}
-              meta={`${x.when} · ${x.method === "tap" ? "Tap" : x.method === "scan" ? "Scan" : t("onlineBalance")}`}
-              amount={`+ RM${rm(x.amount)}`}
-              status={x.status}
-              statusLabel={x.status === "confirmed" ? t("paid") : t("waitingToSync")}
-            />
-          ))}
-        </List>
+        (["today", "yesterday", "older"] as const).map((day) => {
+          const items = shown.filter((x) => x.day === day)
+          if (!items.length) return null
+          return (
+            <div key={day} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+              <span className="t-c12sb c-secondary">{day === "today" ? t("today") : day === "yesterday" ? t("yesterday") : splitDate(items[0].date, app.lang).day}</span>
+              <List>
+                {items.map((x) => {
+                  const d = splitDate(x.date, app.lang)
+                  return (
+                    <TxRow
+                      key={x.id}
+                      name={x.buyer.length <= 2 ? t("buyerMasked", { n: x.buyer }) : x.buyer}
+                      meta={`${d.day}, ${d.time} · ${x.method === "tap" ? t("tapPhones") : x.method === "scan" ? t("scanCode") : t("onlineBalance")}`}
+                      amount={`+ RM${rm(x.amount)}`}
+                      status={x.status}
+                      statusLabel={x.status === "confirmed" ? t("paid") : t("waitingToSync")}
+                      onClick={() => app.go("received", { sale: x })}
+                    />
+                  )
+                })}
+              </List>
+            </div>
+          )
+        })
       ) : (
         <p className="t-b14 c-secondary" style={{ margin: 0 }}>{tab === 0 ? t("nothingWaiting") : t("nothingHere")}</p>
       )}

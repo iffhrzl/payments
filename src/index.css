@@ -168,7 +168,7 @@
 .row-line { border-bottom: 1px solid var(--border-subtle); }
 .row-line:last-child { border-bottom: 0; }
 
-.h-scroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
+.h-scroll { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 16px; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
 .h-scroll::-webkit-scrollbar { display: none; }
 .h-scroll > * { scroll-snap-align: start; flex: none; }
 
@@ -183,8 +183,13 @@
 @keyframes grow { from { width: 0; } }
 .grow { animation: grow 2.2s ease-out both; }
 
+@keyframes drop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+.toast { animation: drop 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+@keyframes rise { from { transform: translateY(100%); } to { transform: none; } }
+.sheet { animation: rise 240ms ease-out both; }
+
 @media (prefers-reduced-motion: reduce) {
-  .pulse::before, .pulse::after, .scanline, .grow { animation: none; }
+  .pulse::before, .pulse::after, .scanline, .grow, .toast, .sheet { animation: none; }
 }
 
 /* Demo controls (outside the phone) */

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
+import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, Tabs, Tag, TextField, TxRow } from "../ui"
@@ -801,7 +801,6 @@ export function Activity() {
   const failed = waiting.some((x) => x.status === "failed")
   const kinds = [null, "payment", "topup", "refund"]
   const history = month === 1 ? [] : app.txs.filter((x) => x.status === "confirmed" && (!kinds[filter] || x.kind === kinds[filter]))
-  const days = ["today", "yesterday", "18 Dec"] as const
   return (
     <Screen title={t("activity")} nav="activity" contentStyle={{ padding: tab === 0 ? "24px 16px" : "12px 16px", gap: tab === 0 ? 16 : 12 }}>
       <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
@@ -813,7 +812,7 @@ export function Activity() {
           ) : !demo.online && waiting.length ? (
             <Alert type="offline" title={t("noInternet")}>{t("waitingNoNet")}</Alert>
           ) : null}
-          {waiting.length ? <List>{waiting.map((x) => <Row key={x.id} tx={x} />)}</List> : <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingWaiting")}</p>}
+          {waiting.length ? <DayGroups txs={waiting} /> : <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingWaiting")}</p>}
         </>
       ) : (
         <>
@@ -822,22 +821,44 @@ export function Activity() {
           </div>
           <button type="button" onClick={() => setMonth(1 - month)} className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4, background: "none", border: 0, padding: 0, alignSelf: "flex-start" }}>
             {month === 0 ? t("thisMonth") : t("lastMonth")}
-            <Icon name="chevron" size={16} color="var(--icon-secondary)" />
+            <Icon name="chevronDown" size={16} color="var(--icon-secondary)" />
           </button>
           {history.length === 0 && <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("nothingHere")}</p>}
-          {days.map((d) => {
-            const items = history.filter((x) => x.day === d)
-            if (!items.length) return null
-            return (
-              <div key={d} style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-                <span className="t-c12sb c-secondary">{d === "today" ? t("today") : d === "yesterday" ? t("yesterday") : d}</span>
-                <List>{items.map((x) => <Row key={x.id} tx={x} withSource={false} />)}</List>
-              </div>
-            )
-          })}
+          {history.length > 0 && <DayGroups txs={history} history />}
         </>
       )}
     </Screen>
+  )
+}
+
+/** Waiting payments grouped under Today / Yesterday / a date, each row showing its full date */
+function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
+  const app = useApp()
+  const { t } = app
+  const groups: { key: string; label: string; items: Tx[] }[] = []
+  for (const x of txs) {
+    const key = x.waitingDays ? "older" : x.day
+    const label = key === "today" ? t("today") : key === "yesterday" ? t("yesterday") : splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang).day
+    let g = groups.find((g) => g.key === key)
+    if (!g) groups.push((g = { key, label, items: [] }))
+    g.items.push(x)
+  }
+  return (
+    <>
+      {groups.map((g) => (
+        <div key={g.key} style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <span className="t-c12sb c-secondary">{g.label}</span>
+          <List>
+            {g.items.map((x) => {
+              const d = splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang)
+              return (
+                <TxRow key={x.id} name={x.name} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
+              )
+            })}
+          </List>
+        </div>
+      ))}
+    </>
   )
 }
 
@@ -949,7 +970,8 @@ export function Syncing() {
       app.setTxs((txs) => txs.map((x) => (list.some((w) => w.id === x.id) ? { ...x, status: x.id === failId ? "failed" : "confirmed" } : x)))
       if (fail) return app.replace("syncDetails")
       app.setDemo({ pocketState: "normal" })
-      app.replace("allConfirmed", { n, total: list.reduce((s, x) => s + x.amount, 0) })
+      app.replace("activity", { tab: 1 })
+      app.notify({ title: t("allConfirmed"), body: n === 1 ? t("allConfirmedText1") : t("allConfirmedText", { n }) })
     }, 2600)
     return () => clearTimeout(id)
   }, [])
@@ -969,21 +991,5 @@ export function Syncing() {
         ))}
       </List>
     </Screen>
-  )
-}
-
-export function AllConfirmed() {
-  const app = useApp()
-  const { t } = app
-  const n = Number(app.params.n ?? 3)
-  const total = Number(app.params.total ?? 33.5)
-  return (
-    <Centered actions={<Button onClick={() => app.root("home")}>{t("done")}</Button>}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12 }}>
-        <Mark />
-        <Heading center size="h3" title={t("allConfirmed")} text={n === 1 ? t("allConfirmedText1") : t("allConfirmedText", { n })} />
-      </div>
-      <Details rows={[[t("payments"), String(n)], [t("totalPaid"), `RM${rm(total)}`], [t("syncedAt"), nowStamp().date], [t("pocketNow"), <span className="t-amount c-primary">RM{rm(app.pocket)}</span>]]} />
-    </Centered>
   )
 }
