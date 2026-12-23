@@ -3,13 +3,14 @@ import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
 import { LANGS } from "./strings"
-import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto } from "./store"
+import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto, resetMarket } from "./store"
 import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
 import * as S from "./screens/seller"
 import * as X from "./screens/settings"
 import * as AU from "./screens/auto"
+import * as MK from "./screens/market"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -85,6 +86,8 @@ const SCREENS: Record<Route, () => ReactNode> = {
   sellerStep4: () => <S.SellerStep4 />,
   sellerReady: () => <S.SellerReady />,
   sellerHome: () => <S.SellerHome />,
+  market: () => <MK.Market />,
+  marketSummary: () => <MK.MarketSummary />,
   receive: () => <S.Receive />,
   receiveCode: () => <S.ReceiveCode />,
   received: () => <S.Received />,
@@ -96,7 +99,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
 const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest", "terms", "privacyPolicy"]
 
 const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm"]
-const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity"]
+const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "market", "marketSummary"]
 
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
 
@@ -165,7 +168,7 @@ export default function App() {
   }, [demo.online])
 
   const restart = () => {
-    loadedOnce.clear(); readState.updates = false; readState.offers = false; deletion.pending = false; resetAuto()
+    loadedOnce.clear(); readState.updates = false; readState.offers = false; deletion.pending = false; resetAuto(); resetMarket()
     setStack([{ route: "splash", params: {} }])
     setDemoState(INITIAL_DEMO)
     setAccount("buyer")
@@ -210,6 +213,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Seller set-up", route: "sellerSignIn" },
   { label: "Seller home", route: "sellerHome", seller: true },
   { label: "Receive", route: "receive", seller: true },
+  { label: "Market mode", route: "market", seller: true },
   { label: "Payout", route: "payoutS", seller: true },
 ]
 

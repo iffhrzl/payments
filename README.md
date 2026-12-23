@@ -26,6 +26,7 @@ People keep a small **no-internet pocket** on their phone: up to RM250, set asid
 | Pay | Scan a code or tap phones, enter the amount, pay with no internet; pay with internet and a PIN (a wrong PIN shakes, shows an error and clears); show my code |
 | Activity | Waiting and History tabs, grouped by day, a date filter with a custom range, payment details with a progress timeline and the bank or agent used |
 | Seller | Set up a seller account, receive with a one-time code or a fixed shop code, pop-down notification when paid, payout |
+| Market mode | For a market day: the shop code full screen, today’s total and number of sales, sales coming in live, cash sales added by hand, and an end-of-day summary. Works with no internet; sales made offline show as waiting to sync |
 | Profile | No-internet pocket settings (with auto-refill), auto top-up, notification settings, language, privacy and security (password, phone number, PIN, fingerprint, delete account with a 30-day window), help and support with request tracking |
 | Edge cases | Over the RM50 limit, not enough in the pocket, phones did not connect, expired or unreadable code, only some payments synced, waiting more than 4 days |
 
@@ -76,6 +77,7 @@ src/
     buyer.tsx        home, top up, pay, activity, offers
     auto.tsx         auto top-up and pocket auto-refill
     seller.tsx       seller set-up, receive, payout
+    market.tsx       market mode and the end-of-day summary
     settings.tsx     profile settings and delete account
 public/img/          logo, onboarding, offer images and bank logos
 ```

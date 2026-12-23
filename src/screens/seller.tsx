@@ -1,20 +1,20 @@
 import { useEffect, useState } from "react"
-import { OFFLINE_LIMIT, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, cleanAmount, market, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, CheckList, Chip, CodeBoxes, DateFilter, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import { Alert, Button, Card, IconTile, CheckList, Chip, CodeBoxes, DateFilter, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
 import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
 import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
 import { FakeQr, newRef } from "./buyer"
 
-function useSales() {
+export function useSales() {
   const app = useApp()
   const waiting = app.sales.list.filter((s) => s.status === "waiting")
   const waitingSum = waiting.reduce((s, x) => s + x.amount, 0)
   const digital = app.sales.list.reduce((s, x) => s + x.amount, 0)
-  return { waiting, waitingSum, digital, collected: digital + app.sales.cash, count: app.sales.list.length + 4 }
+  return { waiting, waitingSum, digital, collected: digital + app.sales.cash, count: app.sales.list.length + 4 + market.cash.length }
 }
 
 /* ---------- seller onboarding ---------- */
@@ -232,6 +232,16 @@ export function SellerHome() {
           <span className="t-c12 c-secondary">{t("yoursOnceSync")}</span>
         </Card>
       )}
+      <Card style={{ gap: 12 }}>
+        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+          <IconTile icon="receive" />
+          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-b16sb c-primary">{t("marketMode")}</span>
+            <span className="t-c12 c-secondary">{t("marketCardText")}</span>
+          </div>
+        </div>
+        <Button type="secondary" onClick={() => { market.startedAt = new Date(); market.endedAt = null; market.cash = []; app.go("market") }}>{t("startMarket")}</Button>
+      </Card>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <Button icon="receive" onClick={() => app.go("receive")}>{t("receivePayment")}</Button>
         <Button type="tertiary" onClick={() => { app.setAccount("buyer"); app.root("home") }}>{t("switchBuyerView")}</Button>

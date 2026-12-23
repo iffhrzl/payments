@@ -17,7 +17,7 @@ export type Route =
   | "activity" | "paymentDetails" | "syncDetails" | "waitingLong" | "syncing"
   // seller
   | "sellerSignIn" | "sellerSetup" | "sellerStep1" | "sellerStep2" | "sellerStep3" | "sellerStep4" | "sellerReady"
-  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity"
+  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "market" | "marketSummary"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -199,3 +199,7 @@ export function parseDate(date: string) {
 }
 /** "Today" in this prototype */
 export const TODAY = new Date(2026, 11, 22)
+
+/** Market mode session. Cash sales recorded there are listed alongside digital ones. */
+export const market: { startedAt: Date | null; endedAt: Date | null; cash: { id: string; amount: number; when: string }[] } = { startedAt: null, endedAt: null, cash: [] }
+export function resetMarket() { market.startedAt = null; market.endedAt = null; market.cash = [] }

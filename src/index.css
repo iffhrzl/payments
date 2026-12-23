@@ -224,3 +224,10 @@
 
 /* Chinese text reads better without the tight tracking used for Latin headings */
 html[lang="zh-Hans"] [class*="t-"] { letter-spacing: 0; }
+
+/* Market mode */
+@keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0.5); } 70% { box-shadow: 0 0 0 8px rgb(22 163 74 / 0); } 100% { box-shadow: 0 0 0 0 rgb(22 163 74 / 0); } }
+.live-dot { animation: live-pulse 1.6s ease-out infinite; }
+@keyframes market-flash { 0% { opacity: 0; transform: translateY(8px); } 12% { opacity: 1; transform: none; } 85% { opacity: 1; } 100% { opacity: 0; } }
+.market-flash { animation: market-flash 3s ease forwards; }
+@media (prefers-reduced-motion: reduce) { .live-dot, .market-flash { animation: none; } }
