@@ -22,6 +22,8 @@ export type Route =
   | "festive" | "festiveSent" | "festiveOpen"
   // transport fares
   | "fares" | "farePay" | "fareTicket"
+  // across the border
+  | "border" | "borderScan" | "borderConfirm" | "borderDone"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -52,6 +54,8 @@ export type Tx = {
   gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in" }
   /** Transport fare: route, passengers and ticket number */
   fare?: { route: string; pax: number; ticket: string }
+  /** Paid across the border: the foreign amount and the rate used */
+  cross?: { cur: "IDR"; foreign: number; rate: number; place: string }
 }
 
 export type Demo = {

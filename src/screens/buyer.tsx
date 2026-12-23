@@ -60,7 +60,7 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
   return (
     <TxRow
       name={txName(app, v)}
-      meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`}
+      meta={(withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`) + (v.cross ? ` · Rp ${v.cross.foreign.toLocaleString("id-ID")}` : "")}
       amount={`${sign(v)}${rm(v.amount)}`}
       status={v.status}
       statusLabel={statusLabel(app, v)}
@@ -182,6 +182,12 @@ export function Home() {
               <Icon name="boat" size={24} color="var(--icon-brand)" />
             </span>
             <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("payFare")}</span>
+          </button>
+          <button type="button" onClick={() => app.go("border")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="globe" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("acrossBorder")}</span>
           </button>
         </div>
       </section>
@@ -496,7 +502,7 @@ export function TopUpDone({ online }: { online?: boolean }) {
 
 /* ---------- pay with no internet ---------- */
 
-function CameraView({ height = 516, onTap, status }: { height?: number; onTap?: () => void; status?: ReactNode }) {
+export function CameraView({ height = 516, onTap, status }: { height?: number; onTap?: () => void; status?: ReactNode }) {
   return (
     <button type="button" onClick={onTap} aria-label="camera" style={{ position: "relative", height, borderRadius: 16, background: "var(--bg-inverse)", border: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, overflow: "hidden", flex: "none" }}>
       <span style={{ position: "relative", width: 200, height: 200 }}>
@@ -809,6 +815,7 @@ export function PayPin() {
   const amount = Number(app.params.amount ?? 45)
   const name = String(app.params.name ?? "Kedai Runcit Ah Seng")
   const festive = app.params.festive as { theme: string; message: string } | undefined
+  const cross = app.params.cross as Tx["cross"]
   const [pin, setPin] = useState("")
   const [err, setErr] = useState(false)
   const [shake, setShake] = useState(0)
@@ -822,10 +829,10 @@ export function PayPin() {
     }
     const id = setTimeout(() => {
       const s = nowStamp()
-      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined }
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined, cross }
       app.setBalance(Math.round((app.balance - amount) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
-      app.replace(festive ? "festiveSent" : "paySuccess", { tx })
+      app.replace(festive ? "festiveSent" : cross ? "borderDone" : "paySuccess", { tx })
     }, 500)
     return () => clearTimeout(id)
   }, [pin])
@@ -1056,6 +1063,7 @@ export function PaymentDetails() {
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
           ...(tx.gift ? [[t("messageLabel"), tx.gift.message] as [string, string]] : []),
+          ...(tx.cross ? [[t("priceLabel"), `Rp ${tx.cross.foreign.toLocaleString("id-ID")}`] as [string, string], [t("rateLabel"), `RM1 = Rp ${tx.cross.rate.toLocaleString("id-ID")}`] as [string, string]] : []),
           [t("dateTime"), at(tx.date)],
         ]}
       />

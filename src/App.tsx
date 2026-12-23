@@ -13,6 +13,7 @@ import * as AU from "./screens/auto"
 import * as MK from "./screens/market"
 import * as F from "./screens/festive"
 import * as FA from "./screens/fares"
+import * as BO from "./screens/border"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -95,6 +96,10 @@ const SCREENS: Record<Route, () => ReactNode> = {
   fares: () => <FA.Fares />,
   farePay: () => <FA.FarePay />,
   fareTicket: () => <FA.FareTicket />,
+  border: () => <BO.Border />,
+  borderScan: () => <BO.BorderScan />,
+  borderConfirm: () => <BO.BorderConfirm />,
+  borderDone: () => <BO.BorderDone />,
   receive: () => <S.Receive />,
   receiveCode: () => <S.ReceiveCode />,
   received: () => <S.Received />,
@@ -105,7 +110,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
 
 const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest", "terms", "privacyPolicy"]
 
-const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm", "festiveSent", "fareTicket"]
+const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm", "festiveSent", "fareTicket", "borderDone"]
 const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "marketSummary"]
 
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
@@ -217,6 +222,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Festive money", route: "festive" },
   { label: "Open festive money", route: "festiveOpen" },
   { label: "Pay a fare", route: "fares" },
+  { label: "Pay across the border", route: "border" },
   { label: "Profile", route: "profile" },
   { label: "Contact support", route: "support" },
   { label: "Delete account", route: "deleteAccount" },
