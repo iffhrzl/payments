@@ -92,7 +92,7 @@ export function Intro() {
       actions={
         <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "0 8px" }}>
           <Button onClick={() => (last ? app.go("signupPhone") : setPage(page + 1))}>{last ? t("createAccount") : t("next")}</Button>
-          <Button type="tertiary" onClick={() => app.go("login")}>{last ? t("later") : t("skip")}</Button>
+          <Button type="tertiary" onClick={() => app.go("login")}>{t("skip")}</Button>
         </div>
       }
     >
