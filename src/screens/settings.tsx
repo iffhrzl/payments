@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { POCKET_MAX, deletion, rm, useApp } from "../store"
+import { POCKET_MAX, deletion, pocketRefill, rm, useApp } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, Dialog, Mark, SettingGroup, SettingRow, Tag, TextField } from "../ui"
 import { Icon } from "../icons"
@@ -15,6 +15,8 @@ export function PocketSettings() {
   const [low, setLow] = useState(true)
   const [below, setBelow] = useState(20)
   const [pin, setPin] = useState(true)
+  const [refill, setRefill] = useState({ ...pocketRefill })
+  const setR = (p: Partial<typeof pocketRefill>) => { Object.assign(pocketRefill, p); setRefill({ ...pocketRefill }) }
   const paused = demo.pocketState === "paused"
   const amount = app.pocket
   const moveOut = () => {
@@ -37,6 +39,22 @@ export function PocketSettings() {
             <div style={{ display: "flex", gap: 8 }}>
               {[10, 20, 30].map((v) => <Chip key={v} selected={below === v} onClick={() => setBelow(v)}>RM{v}.00</Chip>)}
             </div>
+          </div>
+        )}
+      </SettingGroup>
+      <SettingGroup>
+        <SettingRow title={t("refillTitle")} text={t("refillText")} toggle={{ on: refill.on, onChange: (v) => setR({ on: v }) }} last={!refill.on} />
+        {refill.on && (
+          <div style={{ display: "flex", flexDirection: "column", gap: 12, padding: "16px 0" }}>
+            <span className="t-c12sb c-primary">{t("refillBelow")}</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[10, 20, 50].map((v) => <Chip key={v} selected={refill.below === v} faded={v >= refill.to} onClick={() => setR({ below: v })}>RM{v}</Chip>)}
+            </div>
+            <span className="t-c12sb c-primary">{t("refillTo")}</span>
+            <div style={{ display: "flex", gap: 8 }}>
+              {[50, 100, POCKET_MAX].map((v) => <Chip key={v} selected={refill.to === v} faded={v <= refill.below} onClick={() => setR({ to: v })}>RM{v}</Chip>)}
+            </div>
+            <span className="t-c12 c-secondary">{t("refillNote")}</span>
           </div>
         )}
       </SettingGroup>

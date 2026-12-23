@@ -2,12 +2,13 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
-import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion } from "./store"
+import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto } from "./store"
 import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
 import * as S from "./screens/seller"
 import * as X from "./screens/settings"
+import * as AU from "./screens/auto"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -38,6 +39,8 @@ const SCREENS: Record<Route, () => ReactNode> = {
   terms: () => <A.TermsPage />,
   privacyPolicy: () => <A.PrivacyPage />,
   offer: () => <B.OfferDetails />,
+  autoTopup: () => <AU.AutoTopup />,
+  autoTopupApprove: () => <AU.AutoTopupApprove />,
   topupRedirect: () => <B.TopupRedirect />,
   topupAgent: () => <B.TopupAgent />,
   pocketSettings: () => <X.PocketSettings />,
@@ -94,7 +97,7 @@ const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "s
 const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm"]
 const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity"]
 
-const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket" }
+const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("bl-lang") === "ms" ? "ms" : "en"))
@@ -151,6 +154,7 @@ export default function App() {
     const a = appRef.current!
     if (demo.online && !wasOnline.current) {
       if (a.account === "buyer" && !AUTH.includes(a.route) && a.txs.some((x) => x.status === "waiting")) a.root("syncing")
+      if (a.account === "buyer" && !AUTH.includes(a.route)) AU.runPocketRefill(a)
       if (a.account === "seller") {
         const waiting = a.sales.list.filter((x) => x.status === "waiting")
         a.setSales({ list: a.sales.list.map((x) => ({ ...x, status: "confirmed" })), ready: a.sales.ready + waiting.reduce((s, x) => s + x.amount, 0) })
@@ -160,7 +164,7 @@ export default function App() {
   }, [demo.online])
 
   const restart = () => {
-    loadedOnce.clear(); readState.updates = false; readState.offers = false; deletion.pending = false
+    loadedOnce.clear(); readState.updates = false; readState.offers = false; deletion.pending = false; resetAuto()
     setStack([{ route: "splash", params: {} }])
     setDemoState(INITIAL_DEMO)
     setAccount("buyer")
@@ -260,6 +264,8 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
       <Seg label={t("demoScan")} value={demo.scan} options={[["ok", t("demoScanOk")], ["expired", t("demoScanExpired")], ["unreadable", t("demoScanUnreadable")]]} onChange={(v) => app.setDemo({ scan: v })} />
       <Seg label={t("demoTap")} value={demo.tap} options={[["ok", t("demoTapOk")], ["fail", t("demoTapFail")]]} onChange={(v) => app.setDemo({ tap: v })} />
       <Seg label={t("demoSync")} value={demo.sync} options={[["ok", t("demoSyncOk")], ["fail", t("demoSyncFail")]]} onChange={(v) => app.setDemo({ sync: v })} />
+      <Seg label={t("demoAuto")} value={demo.autoTopup} options={[["ok", t("demoAutoOk")], ["declined", t("demoAutoDeclined")]]} onChange={(v) => app.setDemo({ autoTopup: v })} />
+      <button type="button" onClick={() => { AU.runAutoTopup(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoAutoRun")}</button>
       <Seg label={t("demoBuyerPays")} value={demo.buyerPays} options={[["pocket", t("noInternetPocket")], ["online", t("onlineBalance")]]} onChange={(v) => app.setDemo({ buyerPays: v })} />
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span className="t-c12sb c-secondary">{t("demoJump")}</span>

@@ -6,7 +6,7 @@ export type Route =
   | "splash" | "intro" | "login" | "loginOtp"
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
-  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest" | "terms" | "privacyPolicy" | "offer" | "topupRedirect" | "topupAgent"
+  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest" | "terms" | "privacyPolicy" | "offer" | "autoTopup" | "autoTopupApprove" | "topupRedirect" | "topupAgent"
   | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
   | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
@@ -39,6 +39,8 @@ export type Tx = {
   bank?: string
   /** Agent shop for a cash top-up */
   agent?: string
+  /** Made by auto top-up or pocket auto-refill */
+  auto?: boolean
   /** Where a top-up went */
   to?: "pocket" | "online"
 }
@@ -50,6 +52,7 @@ export type Demo = {
   tap: "ok" | "fail"
   sync: "ok" | "fail"
   buyerPays: "pocket" | "online"
+  autoTopup: "ok" | "declined"
 }
 
 export type Sale = { id: string; buyer: string; amount: number; when: string; date: string; day: "today" | "yesterday" | "older"; method: "tap" | "scan" | "online"; status: TxStatus; ref?: string }
@@ -168,6 +171,14 @@ export const loadedOnce = new Set<string>()
 export const deletion = { pending: false }
 /** Notifications marked as read this session */
 export const readState = { updates: false, offers: false }
+/** Auto top-up of the online balance from a bank (DuitNow AutoDebit style approval) */
+export const autoTopup = { on: false, paused: false, mode: "schedule" as "schedule" | "low", freq: "monthly" as "weekly" | "monthly", day: 25, weekday: 1, below: 50, amount: 100, bank: 1, lastFailed: false }
+/** Refill the no-internet pocket from the online balance whenever the phone is online */
+export const pocketRefill = { on: false, below: 20, to: 100 }
+export function resetAuto() {
+  Object.assign(autoTopup, { on: false, paused: false, mode: "schedule", freq: "monthly", day: 25, weekday: 1, below: 50, amount: 100, bank: 1, lastFailed: false })
+  Object.assign(pocketRefill, { on: false, below: 20, to: 100 })
+}
 
 export type SupportRequest = { ref: string; topic: string; date: string; status: "checking" | "resolved"; phone: string }
 /** Support requests this account has sent (newest first) */
