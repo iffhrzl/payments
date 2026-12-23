@@ -4,7 +4,7 @@
 
 **Try it:** https://iffhrzl.github.io/payments
 
-**Case study:** https://iffahrezali.framer.website
+**Case study:** [https://iffahrezali.framer.website](https://iffahrezali.framer.website/works/borneolink-payments-that-work-without-signal)
 
 BorneoLink started at Make-a-thon FofKL 2026 as a 15-minute prototype. I then took it through research, low-fidelity wireframes, flows, a design system and high-fidelity screens in Figma, and rebuilt this prototype to match them.
 
