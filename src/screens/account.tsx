@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { deletion, shiftDate, splitDate, supportRequests, useApp } from "../store"
+import { autoTopup, deletion, shiftDate, splitDate, supportRequests, useApp } from "../store"
 import type { SupportRequest } from "../store"
 import type { StringKey } from "../strings"
 import { Centered, Heading, Screen } from "../layout"
@@ -515,7 +515,7 @@ export function Profile() {
     seller
       ? { icon: "home", label: t("switchBuyer"), brand: true, onClick: () => { app.setAccount("buyer"); app.root("home") } }
       : { icon: "briefcase", label: t("switchSeller"), brand: true, onClick: () => (app.sellerReady ? (app.setAccount("seller"), app.root("sellerHome")) : app.go("sellerSignIn")) },
-    ...(seller ? [] : [{ icon: "wallet" as IconName, label: t("pocketSettings"), onClick: () => app.go("pocketSettings") }]),
+    ...(seller ? [] : [{ icon: "wallet" as IconName, label: t("pocketSettings"), onClick: () => app.go("pocketSettings") }, { icon: "topUp" as IconName, label: t("autoTopup"), value: autoTopup.on ? (autoTopup.paused ? t("autoPaused") : t("autoOn")) : t("autoOff"), onClick: () => app.go("autoTopup") }]),
     { icon: "bell", label: t("notifications"), onClick: () => app.go("notifSettings") },
     { icon: "globe", label: t("language"), value: t("langName"), onClick: () => app.go("language") },
     { icon: "lock", label: t("privacy"), onClick: () => app.go("privacy") },

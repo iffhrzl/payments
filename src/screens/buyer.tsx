@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 import type { ReactNode } from "react"
-import { OFFLINE_LIMIT, POCKET_MAX, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
+import { OFFLINE_LIMIT, POCKET_MAX, pocketRefill, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, DateFilter, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
@@ -9,6 +9,7 @@ import { inRange } from "../ui"
 import { Icon } from "../icons"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
+import { autoRowText } from "./auto"
 
 const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 
@@ -44,7 +45,7 @@ function openTx(app: AppState, tx: Tx) {
   if (tx.waitingDays && tx.waitingDays > 4) return app.go("waitingLong", { tx })
   app.go("paymentDetails", { tx })
 }
-function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean }) {
+export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean }) {
   const app = useApp()
   const v = viewTx(app, tx)
   const when = v.day === "today" && withSource && !v.when.startsWith("Today") ? `${app.t("today")}, ${v.when}` : v.when
@@ -64,7 +65,7 @@ function localWhen(app: AppState, s: string) {
   return s.replace("Today", app.t("today")).replace("Yesterday", app.t("yesterday")).replace(/ AM/g, " PG").replace(/ PM/g, " PTG")
 }
 
-function nowStamp() {
+export function nowStamp() {
   const d = new Date()
   const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
   return { when: `Today, ${time}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}` }
@@ -291,6 +292,16 @@ export function TopUp() {
   const off = !demo.online
   const a = parseAmount(pocketAmt)
   const pocketErr = a > room ? t("pocketFull", { a: rm(room) }) : a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : ""
+  const autoLink = (title: string, value: string, onClick: () => void) => (
+    <button type="button" onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", textAlign: "left", width: "100%" }}>
+      <Icon name="calendar" size={20} color="var(--icon-brand)" />
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className="t-b14sb c-primary">{title}</span>
+        <span className="t-c12 c-secondary">{value}</span>
+      </span>
+      <Icon name="chevron" size={20} color="var(--icon-secondary)" stroke={1.67} />
+    </button>
+  )
   const offlineAlert = <Alert type="offline" title={t("needInternetTopUp")}>{t("needInternetTopUpText", { a: rm(app.pocket) })}</Alert>
 
   const head = (title: string, text: string) => (
@@ -343,6 +354,7 @@ export function TopUp() {
           <span className="t-b16sb c-brand">RM{rm(app.pocket + (pocketErr ? 0 : a))}</span>
         </div>
       )}
+      {autoLink(t("refillTitle"), pocketRefill.on ? t("refillRowOn", { a: rm(pocketRefill.below) }) : t("refillRowOff"), () => app.go("pocketSettings"))}
     </>
   )
 
@@ -380,6 +392,7 @@ export function TopUp() {
           )}
         </ExpandOption>
       </div>
+      {!off && autoLink(t("autoTopup"), autoRowText(app), () => app.go("autoTopup"))}
     </>
   )
 
@@ -1119,7 +1132,7 @@ export function Syncing() {
 /* ---------- top up online: bank and agent ---------- */
 
 /** Bank tiles use each bank's colours. Drop a real logo at public/img/banks/<id>.png and it shows instead. */
-const BANKS = [
+export const BANKS = [
   { id: "maybank", name: "Maybank", app: "Maybank2u", bg: "#FFC72C", fg: "#000000", mark: "M" },
   { id: "cimb", name: "CIMB", app: "CIMB Clicks", bg: "#EC1C24", fg: "#FFFFFF", mark: "C" },
   { id: "publicbank", name: "Public Bank", app: "PBe", bg: "#D71920", fg: "#FFFFFF", mark: "PB" },
@@ -1130,7 +1143,7 @@ const BANKS = [
   { id: "ambank", name: "AmBank", app: "AmOnline", bg: "#E21836", fg: "#FFDD00", mark: "Am" },
 ] as const
 
-function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
+export function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
   const [img, setImg] = useState(true)
   return img ? (
     <img src={`${import.meta.env.BASE_URL}img/banks/${b.id}.png`} alt="" onError={() => setImg(false)} style={{ width: 32, height: 32, borderRadius: 8, objectFit: "contain", flex: "none", border: "1px solid var(--border-subtle)", boxSizing: "border-box" }} />
@@ -1151,7 +1164,7 @@ const AGENTS = [
 const NEARBY = 2
 
 /** A payment method that opens to show its choices, e.g. banks or agents */
-function ExpandOption({ icon, whiteIcon, title, description, picked, open, disabled, onToggle, children }: { icon: IconName; whiteIcon?: boolean; title: ReactNode; description: ReactNode; picked?: string; open: boolean; disabled?: boolean; onToggle: () => void; children: ReactNode }) {
+export function ExpandOption({ icon, whiteIcon, title, description, picked, open, disabled, onToggle, children }: { icon: IconName; whiteIcon?: boolean; title: ReactNode; description: ReactNode; picked?: string; open: boolean; disabled?: boolean; onToggle: () => void; children: ReactNode }) {
   const active = !!picked && !disabled
   return (
     <div style={{ borderRadius: 12, background: disabled ? "var(--bg-disabled)" : active ? "var(--bg-brand-subtle)" : "var(--bg-surface)", border: disabled ? "1px solid var(--border-subtle)" : active ? "2px solid var(--border-brand)" : "1px solid var(--border-default)", overflow: "hidden" }}>
@@ -1172,7 +1185,7 @@ function ExpandOption({ icon, whiteIcon, title, description, picked, open, disab
   )
 }
 
-function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode; name: ReactNode; meta?: ReactNode; picked: boolean; onClick: () => void }) {
+export function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode; name: ReactNode; meta?: ReactNode; picked: boolean; onClick: () => void }) {
   return (
     <button type="button" aria-pressed={picked} onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", background: "none", border: 0, borderBottom: "1px solid var(--border-subtle)", textAlign: "left", width: "100%" }}>
       {lead}
