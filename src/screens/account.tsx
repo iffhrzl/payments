@@ -134,7 +134,7 @@ function BrandTop() {
           <Icon name="help" size={16} />
           {app.t("help")}
         </button>
-        <button type="button" onClick={() => app.setLang(app.lang === "en" ? "ms" : "en")} className="t-c12sb c-brand" style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: 0, padding: "8px 0" }}>
+        <button type="button" onClick={() => app.setLang(app.lang === "en" ? "ms" : app.lang === "ms" ? "zh" : "en")} className="t-c12sb c-brand" style={{ display: "flex", alignItems: "center", gap: 8, background: "none", border: 0, padding: "8px 0" }}>
           <Icon name="globe" size={16} />
           {app.t("langName")}
         </button>

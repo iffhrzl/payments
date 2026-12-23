@@ -36,7 +36,7 @@ function nextDate(app: AppState) {
     do d.setDate(d.getDate() + 1)
     while (d.getDay() !== want)
   }
-  return d.toLocaleDateString(app.lang === "ms" ? "ms-MY" : "en-GB", { day: "numeric", month: "short", year: "numeric" })
+  return d.toLocaleDateString(app.lang === "ms" ? "ms-MY" : app.lang === "zh" ? "zh-CN" : "en-GB", { day: "numeric", month: "short", year: "numeric" })
 }
 
 /** What the server does on schedule. The demo panel calls this to show it happening. */

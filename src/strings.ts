@@ -1,3 +1,5 @@
+import { ZH } from "./strings.zh"
+
 /* All copy, English first (from the Figma hi-fi screens), then Bahasa Melayu.
    Use {name} placeholders for values. */
 const S = {
@@ -811,11 +813,16 @@ const S = {
 } as const
 
 export type StringKey = keyof typeof S
-export type Lang = "en" | "ms"
+export type Lang = "en" | "ms" | "zh"
+export const LANGS: [Lang, string][] = [["en", "English"], ["ms", "Bahasa Melayu"], ["zh", "中文"]]
+/** 10:12 AM -> 上午10:12 */
+export function zhTime(s: string) {
+  return s.replace(/(\d+:\d+) AM/g, "上午$1").replace(/(\d+:\d+) PM/g, "下午$1")
+}
 
 export function makeT(lang: Lang) {
   return (key: StringKey, vars?: Record<string, string | number>) => {
-    let s: string = S[key][lang === "en" ? 0 : 1]
+    let s: string = lang === "zh" ? ZH[key] : S[key][lang === "en" ? 0 : 1]
     if (vars) for (const [k, v] of Object.entries(vars)) s = s.split(`{${k}}`).join(String(v))
     return s
   }

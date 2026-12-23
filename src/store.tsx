@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react"
 import type { Lang, T } from "./strings"
+import { zhTime } from "./strings"
 
 export type Route =
   // account
@@ -148,6 +149,10 @@ const MONTHS: Record<string, [string, string]> = {
 export function splitDate(date: string, lang: Lang) {
   const m = date.match(/^(\d+) (\w{3})(?: \d{4})?,? ?(.*)$/)
   if (!m) return { day: date, time: "" }
+  if (lang === "zh") {
+    const mi = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2]) + 1
+    return { day: `${mi}月${m[1]}日`, time: zhTime(m[3]) }
+  }
   const month = MONTHS[m[2]]?.[lang === "en" ? 0 : 1] ?? m[2]
   const time = lang === "en" ? m[3] : m[3].replace(" AM", " PG").replace(" PM", " PTG")
   return { day: `${m[1]} ${month}`, time }

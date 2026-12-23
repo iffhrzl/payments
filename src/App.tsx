@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
+import { LANGS } from "./strings"
 import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto } from "./store"
 import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
@@ -100,7 +101,7 @@ const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "receive
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
 
 export default function App() {
-  const [lang, setLang] = useState<Lang>(() => (localStorage.getItem("bl-lang") === "ms" ? "ms" : "en"))
+  const [lang, setLang] = useState<Lang>(() => { const l = localStorage.getItem("bl-lang"); return l === "ms" || l === "zh" ? l : "en" })
   // A screen can be opened directly with a link such as …/payments/#topup
   const start = (() => {
     const h = location.hash.slice(1) as Route
@@ -124,7 +125,7 @@ export default function App() {
 
   useEffect(() => {
     try { localStorage.setItem("bl-lang", lang) } catch {}
-    document.documentElement.lang = lang
+    document.documentElement.lang = lang === "zh" ? "zh-Hans" : lang
   }, [lang])
 
   const appRef = useRef<AppState | null>(null)
@@ -250,7 +251,7 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
           </div>
         ))}
       </div>
-      <Seg label={t("language")} value={app.lang} options={[["en", "English"], ["ms", "Bahasa Melayu"]]} onChange={app.setLang} />
+      <Seg label={t("language")} value={app.lang} options={LANGS} onChange={app.setLang} />
       <Seg label={t("demoInternet")} value={demo.online} options={[[true, t("online")], [false, t("noInternet")]]} onChange={(v) => app.setDemo({ online: v })} />
       <Seg
         label={t("demoPocket")}

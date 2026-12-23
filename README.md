@@ -27,7 +27,7 @@ People keep a small **no-internet pocket** on their phone: up to RM250, set asid
 | Profile | No-internet pocket settings, notification settings, language, privacy and security (password, phone number, PIN, fingerprint, delete account with a 30-day window), help and support with request tracking |
 | Edge cases | Over the RM50 limit, not enough in the pocket, phones did not connect, expired or unreadable code, only some payments synced, waiting more than 4 days |
 
-Every screen is in **English and Bahasa Melayu**. Switch with the language button on Log in or in Profile.
+Every screen is in **English, Bahasa Melayu and Simplified Chinese (中文)**. Switch with the language button on Log in, in Profile > Language, or in the demo panel.
 
 ## Demo panel
 
@@ -64,6 +64,7 @@ src/
   App.tsx            screens, navigation and the demo panel
   store.tsx          app state, sample payments and helpers
   strings.ts         every piece of text, in English and Bahasa Melayu
+  strings.zh.ts      the same text in Simplified Chinese
   ui.tsx             shared components (buttons, fields, tabs, timeline, sheets…)
   icons.tsx          icon paths from the Figma design system
   layout.tsx         the phone screen shell

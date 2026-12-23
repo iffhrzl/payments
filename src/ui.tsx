@@ -655,23 +655,24 @@ export function inRange(r: DateRange, d: Date) {
 }
 
 const MONTHS_EN = ["January","February","March","April","May","June","July","August","September","October","November","December"]
+const MONTHS_ZH = ["1月","2月","3月","4月","5月","6月","7月","8月","9月","10月","11月","12月"]
 const MONTHS_MS = ["Januari","Februari","Mac","April","Mei","Jun","Julai","Ogos","September","Oktober","November","Disember"]
 
 function Calendar({ from, to, onPick }: { from?: Date; to?: Date; onPick: (d: Date) => void }) {
   const app = useApp()
   const [view, setView] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1))
-  const months = app.lang === "en" ? MONTHS_EN : MONTHS_MS
+  const months = app.lang === "en" ? MONTHS_EN : app.lang === "zh" ? MONTHS_ZH : MONTHS_MS
   const first = (view.getDay() + 6) % 7
   const days = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate()
   const cells = [...Array(first).fill(null), ...Array.from({ length: days }, (_, i) => new Date(view.getFullYear(), view.getMonth(), i + 1))]
   const same = (a?: Date, b?: Date) => !!a && !!b && a.getTime() === b.getTime()
   const atLast = view.getFullYear() === TODAY.getFullYear() && view.getMonth() === TODAY.getMonth()
-  const wk = app.lang === "en" ? ["M","T","W","T","F","S","S"] : ["I","S","R","K","J","S","A"]
+  const wk = app.lang === "en" ? ["M","T","W","T","F","S","S"] : app.lang === "zh" ? ["一","二","三","四","五","六","日"] : ["I","S","R","K","J","S","A"]
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
         <button type="button" aria-label="Previous month" onClick={() => setView(new Date(view.getFullYear(), view.getMonth() - 1, 1))} style={{ display: "flex", background: "none", border: 0, padding: 8 }}><Icon name="back" size={20} /></button>
-        <span className="t-b14sb c-primary">{months[view.getMonth()]} {view.getFullYear()}</span>
+        <span className="t-b14sb c-primary">{app.lang === "zh" ? `${view.getFullYear()}年${months[view.getMonth()]}` : `${months[view.getMonth()]} ${view.getFullYear()}`}</span>
         <button type="button" aria-label="Next month" disabled={atLast} onClick={() => setView(new Date(view.getFullYear(), view.getMonth() + 1, 1))} style={{ display: "flex", background: "none", border: 0, padding: 8, opacity: atLast ? 0.3 : 1, transform: "scaleX(-1)" }}><Icon name="back" size={20} /></button>
       </div>
       <div style={{ display: "grid", gridTemplateColumns: "repeat(7, 1fr)", rowGap: 4 }}>
@@ -699,7 +700,7 @@ export function DateFilter({ value, onChange }: { value: DateRange; onChange: (r
   const [open, setOpen] = useState<"list" | "cal" | null>(null)
   const [from, setFrom] = useState<Date | undefined>(value.from)
   const [to, setTo] = useState<Date | undefined>(value.to)
-  const fmt = (d: Date) => `${d.getDate()} ${(app.lang === "en" ? MONTHS_EN : MONTHS_MS)[d.getMonth()].slice(0, 3)}`
+  const fmt = (d: Date) => (app.lang === "zh" ? `${d.getMonth() + 1}月${d.getDate()}日` : `${d.getDate()} ${(app.lang === "en" ? MONTHS_EN : MONTHS_MS)[d.getMonth()].slice(0, 3)}`)
   const label = value.kind === "custom" && value.from && value.to ? `${fmt(value.from)} – ${fmt(value.to)}` : t(({ thisMonth: "thisMonth", lastWeek: "lastWeek", last2: "last2Weeks", lastMonth: "lastMonth", custom: "customRange" } as const)[value.kind])
   const opts: [DateRange["kind"], string][] = [["lastWeek", t("lastWeek")], ["last2", t("last2Weeks")], ["thisMonth", t("thisMonth")], ["lastMonth", t("lastMonth")], ["custom", t("customRange")]]
   const pick = (d: Date) => { if (!from || to) { setFrom(d); setTo(undefined) } else if (d < from) { setTo(from); setFrom(d) } else setTo(d) }

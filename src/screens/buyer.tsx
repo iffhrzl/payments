@@ -10,6 +10,7 @@ import { Icon } from "../icons"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
 import { autoRowText } from "./auto"
+import { zhTime } from "../strings"
 
 const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 
@@ -28,6 +29,12 @@ export function methodLabel(app: AppState, m: Tx["method"], bank?: string) {
   return bank ? `${t("onlineBanking")} – ${bank}` : t("onlineBanking")
 }
 /** The demo "paused" state shows one payment that has waited 5 days */
+/** Top-up names follow the chosen language; seller names stay as they are */
+export function txName(app: AppState, tx: Tx) {
+  if (tx.kind !== "topup") return tx.name
+  if (tx.to === "online") return tx.auto ? app.t("autoTopupName") : app.t("topUpOnlineName")
+  return tx.auto ? app.t("refillName") : app.t("topUpPocket")
+}
 export function viewTx(app: AppState, tx: Tx): Tx {
   if (tx.id === "w3" && tx.status === "waiting" && app.demo.pocketState === "paused") return { ...tx, when: "18 Dec, 7:40 AM", waitingDays: 5 }
   return tx
@@ -51,7 +58,7 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
   const when = v.day === "today" && withSource && !v.when.startsWith("Today") ? `${app.t("today")}, ${v.when}` : v.when
   return (
     <TxRow
-      name={v.name}
+      name={txName(app, v)}
       meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`}
       amount={`${sign(v)}${rm(v.amount)}`}
       status={v.status}
@@ -62,6 +69,7 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
 }
 function localWhen(app: AppState, s: string) {
   if (app.lang === "en") return s
+  if (app.lang === "zh") return zhTime(s.replace("Today, ", app.t("today") + " ").replace("Yesterday, ", app.t("yesterday") + " "))
   return s.replace("Today", app.t("today")).replace("Yesterday", app.t("yesterday")).replace(/ AM/g, " PG").replace(/ PM/g, " PTG")
 }
 
@@ -957,7 +965,7 @@ function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
             {g.items.map((x) => {
               const d = splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang)
               return (
-                <TxRow key={x.id} name={x.name} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
+                <TxRow key={x.id} name={txName(app, x)} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
               )
             })}
           </List>
@@ -1153,13 +1161,13 @@ export function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
 }
 
 const AGENTS = [
-  { name: "Kedai Runcit Ah Seng", town: "Kapit", meta: ["BSN agent · 350 m · Open until 10 PM", "Ejen BSN · 350 m · Buka sehingga 10 mlm"] },
-  { name: "Pos Malaysia Kapit", town: "Kapit", meta: ["1.2 km · Open until 5 PM", "1.2 km · Buka sehingga 5 ptg"] },
-  { name: "Kedai Kopi Lim", town: "Kapit", meta: ["1.6 km · Open until 6 PM", "1.6 km · Buka sehingga 6 ptg"] },
-  { name: "Kapit Mini Market", town: "Kapit", meta: ["2.1 km · Open until 9 PM", "2.1 km · Buka sehingga 9 mlm"] },
-  { name: "Kedai Telefon Song", town: "Song", meta: ["38 km · Open until 8 PM", "38 km · Buka sehingga 8 mlm"] },
-  { name: "Pos Malaysia Sibu", town: "Sibu", meta: ["140 km · Open until 5 PM", "140 km · Buka sehingga 5 ptg"] },
-  { name: "Kedai Runcit Belaga", town: "Belaga", meta: ["160 km · Open until 9 PM", "160 km · Buka sehingga 9 mlm"] },
+  { name: "Kedai Runcit Ah Seng", town: "Kapit", meta: ["BSN agent · 350 m · Open until 10 PM", "Ejen BSN · 350 m · Buka sehingga 10 mlm", "BSN 代理 · 350 米 · 营业至晚上 10 点"] },
+  { name: "Pos Malaysia Kapit", town: "Kapit", meta: ["1.2 km · Open until 5 PM", "1.2 km · Buka sehingga 5 ptg", "1.2 公里 · 营业至下午 5 点"] },
+  { name: "Kedai Kopi Lim", town: "Kapit", meta: ["1.6 km · Open until 6 PM", "1.6 km · Buka sehingga 6 ptg", "1.6 公里 · 营业至下午 6 点"] },
+  { name: "Kapit Mini Market", town: "Kapit", meta: ["2.1 km · Open until 9 PM", "2.1 km · Buka sehingga 9 mlm", "2.1 公里 · 营业至晚上 9 点"] },
+  { name: "Kedai Telefon Song", town: "Song", meta: ["38 km · Open until 8 PM", "38 km · Buka sehingga 8 mlm", "38 公里 · 营业至晚上 8 点"] },
+  { name: "Pos Malaysia Sibu", town: "Sibu", meta: ["140 km · Open until 5 PM", "140 km · Buka sehingga 5 ptg", "140 公里 · 营业至下午 5 点"] },
+  { name: "Kedai Runcit Belaga", town: "Belaga", meta: ["160 km · Open until 9 PM", "160 km · Buka sehingga 9 mlm", "160 公里 · 营业至晚上 9 点"] },
 ] as const
 const NEARBY = 2
 
@@ -1201,7 +1209,7 @@ export function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode
 function AgentRow({ i, picked, onClick }: { i: number; picked: boolean; onClick: () => void }) {
   const app = useApp()
   const g = AGENTS[i]
-  return <PickRow lead={<IconTile icon="payout" iconSize={18} />} name={g.name} meta={g.meta[app.lang === "en" ? 0 : 1]} picked={picked} onClick={onClick} />
+  return <PickRow lead={<IconTile icon="payout" iconSize={18} />} name={g.name} meta={g.meta[app.lang === "en" ? 0 : app.lang === "ms" ? 1 : 2]} picked={picked} onClick={onClick} />
 }
 
 export function TopupRedirect() {
@@ -1267,7 +1275,7 @@ export function TopupAgent() {
           <IconTile icon="payout" iconSize={20} />
           <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span className="t-b14sb c-primary">{ag.name}</span>
-            <span className="t-c12 c-secondary">{ag.meta[app.lang === "en" ? 0 : 1]}</span>
+            <span className="t-c12 c-secondary">{ag.meta[app.lang === "en" ? 0 : app.lang === "ms" ? 1 : 2]}</span>
           </span>
         </div>
       </div>

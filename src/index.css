@@ -76,7 +76,7 @@
   body {
     background: #e9ecec;
     color: var(--text-primary);
-    font-family: "Manrope Variable", "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: "Manrope Variable", "Manrope", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, -apple-system, "Segoe UI", sans-serif;
     font-size: 14px;
     line-height: 20px;
     font-feature-settings: "tnum" 0;
@@ -221,3 +221,6 @@
 
 .spin { animation: spin 0.9s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Chinese text reads better without the tight tracking used for Latin headings */
+html[lang="zh-Hans"] [class*="t-"] { letter-spacing: 0; }
