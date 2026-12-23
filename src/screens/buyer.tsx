@@ -156,8 +156,8 @@ export function Home() {
           <Link small onClick={() => app.go("notifications", { tab: 1 })}>{t("viewAll")}</Link>
         </div>
         <div className="h-scroll">
-          {["promo-first-tap", "promo-tamu", "promo-topup"].map((p) => (
-            <button key={p} type="button" onClick={() => app.go("notifications", { tab: 1 })} style={{ width: 196, height: 110, borderRadius: 12, overflow: "hidden", border: 0, padding: 0 }}>
+          {["promo-first-tap", "promo-tamu", "promo-topup"].map((p, i) => (
+            <button key={p} type="button" aria-label={t(OFFERS[i].title)} onClick={() => app.go("offer", { id: i })} style={{ width: 196, height: 110, borderRadius: 12, overflow: "hidden", border: 0, padding: 0 }}>
               <img src={img(`${p}.jpg`)} alt="" style={{ width: "100%", height: "100%", objectFit: "cover" }} />
             </button>
           ))}
@@ -233,8 +233,8 @@ export function Notifications() {
         </div>
       ) : (
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {offers.map(([p, title, text, meta, isNew]) => (
-            <div key={p} style={{ display: "flex", gap: 12, padding: 12, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
+          {offers.map(([p, title, text, meta, isNew], i) => (
+            <div key={p} onClick={() => app.go("offer", { id: i })} style={{ display: "flex", gap: 12, padding: 12, borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", cursor: "pointer" }}>
               <img src={img(`${p}.jpg`)} alt="" style={{ width: 120, height: 67, borderRadius: 8, objectFit: "cover", flex: "none" }} />
               <div style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1, minWidth: 0 }}>
                 <div style={{ display: "flex", gap: 6, alignItems: "center", flexWrap: "wrap" }}>
@@ -244,7 +244,7 @@ export function Notifications() {
                 <span className="t-c12 c-secondary">{text}</span>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                   <span className="t-c10 c-tertiary">{meta}</span>
-                  <Link small>{t("seeDetails")}</Link>
+                  <Link small onClick={() => app.go("offer", { id: i })}>{t("seeDetails")}</Link>
                 </div>
               </div>
             </div>
@@ -268,7 +268,18 @@ export function TopUp() {
   const [onlineStr, setOnlineStr] = useState("50.00")
   const onlineAmt = parseAmount(onlineStr)
   const onlineErr = onlineStr && onlineAmt < 10 ? t("onlineMin") : onlineAmt > 1000 ? t("onlineMax") : ""
-  const [via, setVia] = useState<"fpx" | "agent">("fpx")
+  const [via, setVia] = useState<"fpx" | "agent" | null>(null)
+  const [bank, setBank] = useState<number | null>(null)
+  const [agent, setAgent] = useState<number | null>(null)
+  const [open, setOpen] = useState<"fpx" | "agent" | null>(null)
+  const [searching, setSearching] = useState(false)
+  const [q, setQ] = useState("")
+  const pickBank = (i: number) => { setBank(i); setAgent(null); setVia("fpx") }
+  const pickAgent = (i: number) => { setAgent(i); setBank(null); setVia("agent"); setSearching(false); setQ("") }
+  const toggle = (k: "fpx" | "agent") => setOpen(open === k ? null : k)
+  const shown = agent !== null && agent >= NEARBY ? [agent, ...AGENTS.slice(0, NEARBY).map((_, i) => i)] : AGENTS.slice(0, NEARBY).map((_, i) => i)
+  const ql = q.trim().toLowerCase()
+  const results = AGENTS.map((g, i) => [g, i] as const).filter(([g, i]) => (ql ? `${g.name} ${g.town}`.toLowerCase().includes(ql) : i >= NEARBY))
   const off = !demo.online
   const a = parseAmount(pocketAmt)
   const pocketErr = a > room ? t("pocketFull", { a: rm(room) }) : a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : ""
@@ -342,8 +353,24 @@ export function TopUp() {
       <TextField label={t("orType")} prefix="RM" value={onlineStr} onChange={(v) => setOnlineStr(cleanAmount(v))} inputMode="numeric" disabled={off} error={onlineErr || undefined} helper={onlineErr ? undefined : t("onlineAmountHint")} />
       <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className={`t-c12sb ${off ? "c-disabled" : "c-primary"}`}>{t("payWith")}</span>
-        <PaymentOption icon="fpx" whiteIcon title={t("onlineBanking")} description={t("onlineBankingText")} selected={!off && via === "fpx"} disabled={off} onClick={() => setVia("fpx")} />
-        <PaymentOption icon="payout" title={t("cashAgent")} description={t("cashAgentText")} selected={!off && via === "agent"} disabled={off} onClick={() => setVia("agent")} />
+        <ExpandOption icon="fpx" whiteIcon title={t("onlineBanking")} description={t("onlineBankingText")} picked={via === "fpx" && bank !== null ? BANKS[bank].name : undefined} open={!off && open === "fpx"} disabled={off} onToggle={() => toggle("fpx")}>
+          {BANKS.map((b, i) => <PickRow key={b.id} lead={<BankLogo b={b} />} name={b.name} picked={bank === i} onClick={() => pickBank(i)} />)}
+        </ExpandOption>
+        <ExpandOption icon="payout" title={t("cashAgent")} description={t("cashAgentText")} picked={via === "agent" && agent !== null ? AGENTS[agent].name : undefined} open={!off && open === "agent"} disabled={off} onToggle={() => toggle("agent")}>
+          <span className="t-c12sb c-secondary" style={{ paddingTop: 12 }}>{t("nearbyAgents")}</span>
+          {shown.map((i) => <AgentRow key={i} i={i} picked={agent === i} onClick={() => pickAgent(i)} />)}
+          {!searching ? (
+            <button type="button" onClick={() => setSearching(true)} className="t-c12sb c-link" style={{ display: "flex", alignItems: "center", gap: 6, background: "none", border: 0, padding: "12px 0" }}>
+              <Icon name="search" size={16} />
+              {t("searchAgent")}
+            </button>
+          ) : (
+            <div style={{ display: "flex", flexDirection: "column", paddingTop: 12 }}>
+              <TextField label={t("searchAgentLabel")} value={q} onChange={setQ} placeholder={t("searchAgentPlaceholder")} trailing={q ? "close" : "search"} onTrailing={() => (q ? setQ("") : setSearching(false))} autoFocus />
+              {results.length ? results.map(([, i]) => <AgentRow key={i} i={i} picked={agent === i} onClick={() => pickAgent(i)} />) : <span className="t-c12 c-secondary" style={{ padding: "12px 0" }}>{t("noAgents", { q })}</span>}
+            </div>
+          )}
+        </ExpandOption>
       </div>
     </>
   )
@@ -368,8 +395,11 @@ export function TopUp() {
           <span className="t-b14 c-secondary">{t("total")}</span>
           <span className="t-amount c-primary">RM{rm(onlineAmt)}</span>
         </div>
-        <Button disabled={off || !onlineAmt || !!onlineErr} onClick={() => app.go(via === "fpx" ? "topupBank" : "topupAgent", { amount: onlineAmt })}>
-          {t("continue")}
+        <Button
+          disabled={off || !onlineAmt || !!onlineErr || via === null}
+          onClick={() => (via === "fpx" && bank !== null ? app.go("topupRedirect", { amount: onlineAmt, bank: BANKS[bank].app, bankName: BANKS[bank].name }) : agent !== null && app.go("topupAgent", { amount: onlineAmt, agent: AGENTS[agent].name }))}
+        >
+          {via === "fpx" && bank !== null ? t("payAmountBank", { a: rm(onlineAmt), bank: BANKS[bank].name }) : t("continue")}
         </Button>
       </>
     )
@@ -386,28 +416,33 @@ export function TopUpDone({ online }: { online?: boolean }) {
   const app = useApp()
   const { t } = app
   const amount = Number(app.params.amount ?? 50)
+  const agentTx = online && app.params.via === "agent"
+  useEffect(() => {
+    app.notify({ title: t("topUpSuccess"), body: online ? t("topUpOnlineNote", { a: rm(amount) }) : t("topUpPocketNote", { a: rm(amount) }) })
+  }, [])
   return (
-    <Centered actions={<Button onClick={() => app.root("home")}>{online ? t("done") : t("ok")}</Button>}>
-      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 16, textAlign: "center" }}>
-        <Mark />
-        <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-          <span className="t-h3 c-primary">{t("topUpSuccess")}</span>
-          {!online && <span className="t-c12 c-tertiary">{t("topUpSuccessPocket")}</span>}
-        </div>
+    <Screen title={t("topUpDetails")} actions={<Button onClick={() => app.root("home")}>{online ? t("done") : t("ok")}</Button>}>
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center", paddingTop: 8 }}>
+        <span className="t-c12 c-secondary">{t("addedTo")}</span>
+        <span className="t-amount-lg c-primary">RM{rm(amount)}</span>
+        <span className="t-b14 c-secondary">{online ? t("onlineBalance") : t("noInternetPocket")}</span>
       </div>
-      <div style={{ paddingTop: 16 }}>
-        <Details
-          rows={[
-            [t("transactionId"), online ? "BL-TU-8303" : "BL-TU-8302"],
-            [t("dateTime"), String(app.params.date ?? "21 Dec 2026, 10:42 AM")],
-            [t("amount"), `RM${rm(amount)}`],
-            ...(online
-              ? ([[t("paidWith"), app.params.via === "agent" ? t("cashAgent") : app.params.bank ? `${t("onlineBanking")} – ${app.params.bank}` : t("onlineBanking")], [t("addedTo"), t("onlineBalance")], [t("balanceNow"), <span className="t-amount c-brand">RM{rm(app.balance)}</span>]] as [ReactNode, ReactNode][])
-              : ([[t("from"), t("onlineBalance")], [t("addedTo"), t("noInternetPocket")], [t("pocketNow"), <span className="t-amount c-brand">RM{rm(app.pocket)}</span>]] as [ReactNode, ReactNode][])),
-          ]}
-        />
-      </div>
-    </Centered>
+      <Details
+        rows={[
+          [t("transactionId"), online ? (agentTx ? "BL-TU-8304" : "BL-TU-8303") : "BL-TU-8302"],
+          [t("dateTime"), String(app.params.date ?? "21 Dec 2026, 10:42 AM")],
+          [t("amount"), `RM${rm(amount)}`],
+          ...(online
+            ? ([
+                [t("paidWith"), agentTx ? t("cashAgent") : app.params.bank ? `${t("onlineBanking")} – ${app.params.bank}` : t("onlineBanking")],
+                ...(agentTx ? [[t("paidTo"), String(app.params.agent ?? AGENTS[0].name)]] : []),
+                [t("addedTo"), t("onlineBalance")],
+                [t("balanceNow"), <span className="t-amount c-brand">RM{rm(app.balance)}</span>],
+              ] as [ReactNode, ReactNode][])
+            : ([[t("from"), t("onlineBalance")], [t("addedTo"), t("noInternetPocket")], [t("pocketNow"), <span className="t-amount c-brand">RM{rm(app.pocket)}</span>]] as [ReactNode, ReactNode][])),
+        ]}
+      />
+    </Screen>
   )
 }
 
@@ -956,7 +991,8 @@ export function PaymentDetails() {
         amount={tx.amount}
         rows={[
           [t("receiptNo"), tx.ref],
-          [t("paidFrom"), toOnline ? (tx.method === "agent" ? t("cashAgent") : tx.bank || t("onlineBanking")) : isTopUp ? t("onlineBalance") : source(app, tx)],
+          [t("paidFrom"), toOnline ? (tx.method === "agent" ? t("cashWord") : tx.bank || t("onlineBanking")) : isTopUp ? t("onlineBalance") : source(app, tx)],
+          ...(tx.agent ? [[t("paidTo"), tx.agent] as [string, string]] : []),
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
           [t("dateTime"), at(tx.date)],
@@ -1086,25 +1122,56 @@ function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
   )
 }
 
-export function TopupBank() {
-  const app = useApp()
-  const { t } = app
-  const amount = Number(app.params.amount ?? 50)
-  const [pick, setPick] = useState(0)
+const AGENTS = [
+  { name: "Kedai Runcit Ah Seng", town: "Kapit", meta: ["BSN agent · 350 m · Open until 10 PM", "Ejen BSN · 350 m · Buka sehingga 10 mlm"] },
+  { name: "Pos Malaysia Kapit", town: "Kapit", meta: ["1.2 km · Open until 5 PM", "1.2 km · Buka sehingga 5 ptg"] },
+  { name: "Kedai Kopi Lim", town: "Kapit", meta: ["1.6 km · Open until 6 PM", "1.6 km · Buka sehingga 6 ptg"] },
+  { name: "Kapit Mini Market", town: "Kapit", meta: ["2.1 km · Open until 9 PM", "2.1 km · Buka sehingga 9 mlm"] },
+  { name: "Kedai Telefon Song", town: "Song", meta: ["38 km · Open until 8 PM", "38 km · Buka sehingga 8 mlm"] },
+  { name: "Pos Malaysia Sibu", town: "Sibu", meta: ["140 km · Open until 5 PM", "140 km · Buka sehingga 5 ptg"] },
+  { name: "Kedai Runcit Belaga", town: "Belaga", meta: ["160 km · Open until 9 PM", "160 km · Buka sehingga 9 mlm"] },
+] as const
+const NEARBY = 2
+
+/** A payment method that opens to show its choices, e.g. banks or agents */
+function ExpandOption({ icon, whiteIcon, title, description, picked, open, disabled, onToggle, children }: { icon: IconName; whiteIcon?: boolean; title: ReactNode; description: ReactNode; picked?: string; open: boolean; disabled?: boolean; onToggle: () => void; children: ReactNode }) {
+  const active = !!picked && !disabled
   return (
-    <Screen back title={t("onlineBanking")} actions={<Button onClick={() => app.replace("topupRedirect", { amount, bank: BANKS[pick].app, bankName: BANKS[pick].name })}>{t("payAmountBank", { a: rm(amount), bank: BANKS[pick].name })}</Button>}>
-      <Heading title={t("chooseBank")} text={t("chooseBankText", { a: rm(amount) })} />
-      <div style={{ display: "flex", flexDirection: "column", padding: "0 16px", borderRadius: 12, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)" }}>
-        {BANKS.map((b, i) => (
-          <button key={b.id} type="button" onClick={() => setPick(i)} style={{ display: "flex", alignItems: "center", gap: 12, padding: "14px 0", background: "none", border: 0, borderBottom: i < BANKS.length - 1 ? "1px solid var(--border-subtle)" : 0, textAlign: "left" }}>
-            <BankLogo b={b} />
-            <span className="t-b14 c-primary" style={{ flex: 1 }}>{b.name}</span>
-            <span style={{ width: 20, height: 20, borderRadius: 10, border: pick === i ? "6px solid var(--action-primary)" : "2px solid var(--border-default)", flex: "none" }} />
-          </button>
-        ))}
-      </div>
-    </Screen>
+    <div style={{ borderRadius: 12, background: disabled ? "var(--bg-disabled)" : active ? "var(--bg-brand-subtle)" : "var(--bg-surface)", border: disabled ? "1px solid var(--border-subtle)" : active ? "2px solid var(--border-brand)" : "1px solid var(--border-default)", overflow: "hidden" }}>
+      <button type="button" aria-expanded={open} disabled={disabled} onClick={onToggle} style={{ display: "flex", alignItems: "center", gap: 12, padding: 16, width: "100%", textAlign: "left", background: "none", border: 0 }}>
+        <span style={{ width: 44, height: 44, borderRadius: 8, flex: "none", display: "flex", alignItems: "center", justifyContent: "center", background: whiteIcon ? "#fff" : disabled ? "var(--bg-subtle)" : active ? "var(--bg-brand)" : "var(--bg-brand-subtle)", border: whiteIcon ? "1px solid var(--border-default)" : 0 }}>
+          <Icon name={icon} size={icon === "fpx" ? 36 : 24} color={disabled ? "var(--icon-disabled)" : active ? "var(--icon-on-brand)" : "var(--icon-brand)"} />
+        </span>
+        <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+          <span className="t-b16sb" style={{ color: disabled ? "var(--text-disabled)" : "var(--text-primary)" }}>{title}</span>
+          {active ? <span className="t-c12sb c-brand">{picked}</span> : <span className="t-c12" style={{ color: disabled ? "var(--text-disabled)" : "var(--text-secondary)" }}>{description}</span>}
+        </span>
+        <span style={{ display: "flex", transform: open ? "rotate(180deg)" : "none", transition: "transform 200ms" }}>
+          <Icon name="chevronDown" size={20} color={disabled ? "var(--icon-disabled)" : "var(--icon-secondary)"} stroke={1.67} />
+        </span>
+      </button>
+      {open && <div style={{ display: "flex", flexDirection: "column", margin: "0 16px", paddingBottom: 4, borderTop: "1px solid var(--border-subtle)" }}>{children}</div>}
+    </div>
   )
+}
+
+function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode; name: ReactNode; meta?: ReactNode; picked: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={picked} onClick={onClick} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", background: "none", border: 0, borderBottom: "1px solid var(--border-subtle)", textAlign: "left", width: "100%" }}>
+      {lead}
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className={picked ? "t-b14sb c-primary" : "t-b14 c-primary"}>{name}</span>
+        {meta && <span className="t-c12 c-secondary">{meta}</span>}
+      </span>
+      {picked && <Icon name="check" size={20} color="var(--icon-brand)" />}
+    </button>
+  )
+}
+
+function AgentRow({ i, picked, onClick }: { i: number; picked: boolean; onClick: () => void }) {
+  const app = useApp()
+  const g = AGENTS[i]
+  return <PickRow lead={<IconTile icon="payout" iconSize={18} />} name={g.name} meta={g.meta[app.lang === "en" ? 0 : 1]} picked={picked} onClick={onClick} />
 }
 
 export function TopupRedirect() {
@@ -1138,18 +1205,20 @@ export function TopupAgent() {
   const app = useApp()
   const { t } = app
   const amount = Number(app.params.amount ?? 50)
+  const agentName = String(app.params.agent ?? AGENTS[0].name)
+  const ag = AGENTS.find((g) => g.name === agentName) ?? AGENTS[0]
   const [left, label] = useCountdown(30 * 60)
   useEffect(() => {
     const id = setTimeout(() => {
       app.setBalance(Math.round((app.balance + amount) * 100) / 100)
       const s = nowStamp()
-      app.setTxs((txs) => [{ id: `o${Date.now()}`, kind: "topup", name: t("topUpOnlineName"), amount, when: s.when.replace("Today, ", ""), day: "today", method: "agent", from: "online", to: "online", status: "confirmed", ref: "BL-TU-8304", date: s.date }, ...txs])
-      app.replace("topupDoneOnline", { amount, via: "agent", date: s.date })
+      app.setTxs((txs) => [{ id: `o${Date.now()}`, kind: "topup", name: t("topUpOnlineName"), amount, when: s.when.replace("Today, ", ""), day: "today", method: "agent", agent: agentName, from: "online", to: "online", status: "confirmed", ref: "BL-TU-8304", date: s.date }, ...txs])
+      app.replace("topupDoneOnline", { amount, via: "agent", agent: agentName, date: s.date })
     }, 9000)
     return () => clearTimeout(id)
   }, [])
   return (
-    <Screen back title={t("cashAgent")} actions={<><Button type="secondary">{t("findAgent")}</Button><Button type="tertiary" onClick={() => app.back()}>{t("cancelCode")}</Button></>}>
+    <Screen back title={t("cashAgent")} actions={<><Button type="secondary" onClick={() => app.back()}>{t("findAgent")}</Button><Button type="tertiary" onClick={() => app.back()}>{t("cancelCode")}</Button></>}>
       <Heading title={t("agentTitle")} text={t("agentText")} />
       <Card style={{ alignItems: "center", gap: 8 }}>
         <FakeQr size={160} seed={11} />
@@ -1163,18 +1232,51 @@ export function TopupAgent() {
         <span className="t-amount c-primary">RM{rm(amount)}</span>
       </div>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        <span className="t-c12sb c-secondary">{t("nearbyAgents")}</span>
-        <List>
-          {[[t("agent1"), t("agent1Meta")], [t("agent2"), t("agent2Meta")]].map(([a, b]) => (
-            <div key={a} style={{ display: "flex", alignItems: "center", gap: 12, padding: "12px 0", borderBottom: "1px solid var(--border-subtle)" }}>
-              <IconTile icon="payout" iconSize={20} />
-              <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-                <span className="t-b14sb c-primary">{a}</span>
-                <span className="t-c12 c-secondary">{b}</span>
-              </span>
-            </div>
-          ))}
-        </List>
+        <span className="t-c12sb c-secondary">{t("payAt")}</span>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)" }}>
+          <IconTile icon="payout" iconSize={20} />
+          <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-b14sb c-primary">{ag.name}</span>
+            <span className="t-c12 c-secondary">{ag.meta[app.lang === "en" ? 0 : 1]}</span>
+          </span>
+        </div>
+      </div>
+    </Screen>
+  )
+}
+
+/* ---------- offers ---------- */
+
+const OFFERS = [
+  { img: "promo-first-tap", title: "o1Title", meta: "o1Meta", long: "o1Long", steps: ["o1Step1", "o1Step2", "o1Step3"], terms: "o1Terms", cta: "o1Cta", go: "pay" },
+  { img: "promo-tamu", title: "o2Title", meta: "o2Meta", long: "o2Long", steps: ["o2Step1", "o2Step2", "o2Step3"], terms: "o2Terms", cta: "o1Cta", go: "pay" },
+  { img: "promo-topup", title: "o3Title", meta: "o3Meta", long: "o3Long", steps: ["o3Step1", "o3Step2", "o3Step3"], terms: "o3Terms", cta: "o3Cta", go: "topup" },
+] as const
+
+export function OfferDetails() {
+  const app = useApp()
+  const { t } = app
+  const o = OFFERS[Number(app.params.id ?? 0)] ?? OFFERS[0]
+  return (
+    <Screen back title={t("offerDetails")} actions={<Button onClick={() => (o.go === "pay" ? app.go("pay") : app.root("topup", { tab: 1 }))}>{t(o.cta)}</Button>}>
+      <img src={img(`${o.img}.jpg`)} alt="" style={{ width: "100%", aspectRatio: "16 / 9", objectFit: "cover", borderRadius: 12 }} />
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-h3 c-primary">{t(o.title)}</span>
+        <div><Tag status="info">{t(o.meta)}</Tag></div>
+        <span className="t-b14 c-secondary">{t(o.long)}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <span className="t-b16sb c-primary">{t("howItWorks")}</span>
+        {o.steps.map((k, i) => (
+          <div key={k} style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
+            <span className="t-c12sb c-brand" style={{ width: 24, height: 24, borderRadius: 12, background: "var(--bg-brand-subtle)", display: "flex", alignItems: "center", justifyContent: "center", flex: "none" }}>{i + 1}</span>
+            <span className="t-b14 c-primary" style={{ paddingTop: 2 }}>{t(k)}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 4, padding: 12, borderRadius: 8, background: "var(--bg-subtle)" }}>
+        <span className="t-c12sb c-primary">{t("termsShort")}</span>
+        <span className="t-c12 c-secondary">{t(o.terms)}</span>
       </div>
     </Screen>
   )

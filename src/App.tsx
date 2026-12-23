@@ -37,7 +37,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
   supportRequest: () => <A.SupportRequestScreen />,
   terms: () => <A.TermsPage />,
   privacyPolicy: () => <A.PrivacyPage />,
-  topupBank: () => <B.TopupBank />,
+  offer: () => <B.OfferDetails />,
   topupRedirect: () => <B.TopupRedirect />,
   topupAgent: () => <B.TopupAgent />,
   pocketSettings: () => <X.PocketSettings />,
