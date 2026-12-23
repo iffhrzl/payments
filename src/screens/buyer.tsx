@@ -31,6 +31,7 @@ export function methodLabel(app: AppState, m: Tx["method"], bank?: string) {
 /** The demo "paused" state shows one payment that has waited 5 days */
 /** Top-up names follow the chosen language; seller names stay as they are */
 export function txName(app: AppState, tx: Tx) {
+  if (tx.gift) return tx.gift.dir === "out" ? app.t("festiveTo", { name: tx.gift.to }) : app.t("festiveFrom", { name: tx.gift.from ?? tx.name })
   if (tx.kind !== "topup") return tx.name
   if (tx.to === "online") return tx.auto ? app.t("autoTopupName") : app.t("topUpOnlineName")
   return tx.auto ? app.t("refillName") : app.t("topUpPocket")
@@ -166,6 +167,18 @@ export function Home() {
           <Button icon="pay" disabled={paused} onClick={() => app.go("pay")} style={{ flex: 1 }}>{t("pay")}</Button>
         </div>
       </div>
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-b16sb c-primary">{t("services")}</span>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+          <button type="button" onClick={() => app.go("festive")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="envelope" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("festiveMoney")}</span>
+          </button>
+        </div>
+      </section>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -788,6 +801,8 @@ export function PayPin() {
   const app = useApp()
   const { t } = app
   const amount = Number(app.params.amount ?? 45)
+  const name = String(app.params.name ?? "Kedai Runcit Ah Seng")
+  const festive = app.params.festive as { theme: string; message: string } | undefined
   const [pin, setPin] = useState("")
   const [err, setErr] = useState(false)
   const [shake, setShake] = useState(0)
@@ -801,10 +816,10 @@ export function PayPin() {
     }
     const id = setTimeout(() => {
       const s = nowStamp()
-      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount, when: s.when, day: "today", method: "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date }
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined }
       app.setBalance(Math.round((app.balance - amount) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
-      app.replace("paySuccess", { tx })
+      app.replace(festive ? "festiveSent" : "paySuccess", { tx })
     }, 500)
     return () => clearTimeout(id)
   }, [pin])
@@ -830,7 +845,7 @@ export function PayPin() {
         </>
       }
     >
-      <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{t("payingTo", { a: rm(amount), name: "Kedai Runcit Ah Seng" })}</p>
+      <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{festive ? t("sendingTo", { a: rm(amount), name }) : t("payingTo", { a: rm(amount), name })}</p>
       <div key={shake} className={shake ? "shake" : undefined} style={{ display: "flex", gap: 16 }}>
         {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: err && pin.length === 6 ? "var(--icon-danger)" : i < pin.length ? "var(--action-primary)" : "var(--bg-subtle)" }} />)}
       </div>
@@ -1033,6 +1048,7 @@ export function PaymentDetails() {
           ...(tx.agent ? [[t("paidTo"), tx.agent] as [string, string]] : []),
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
+          ...(tx.gift ? [[t("messageLabel"), tx.gift.message] as [string, string]] : []),
           [t("dateTime"), at(tx.date)],
         ]}
       />

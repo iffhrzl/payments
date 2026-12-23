@@ -1,0 +1,248 @@
+import { useEffect, useRef, useState } from "react"
+import { cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
+import type { Tx } from "../store"
+import type { StringKey } from "../strings"
+import { Screen } from "../layout"
+import { Alert, Button, Chip, Details, TextField } from "../ui"
+
+/* ---------- festive envelopes ---------- */
+
+export type ThemeId = "raya" | "cny" | "gawai" | "kaamatan" | "deepavali" | "christmas"
+type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string }
+export const THEMES: Theme[] = [
+  { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#0f6b3a", dark: "#0a4f2a", accent: "#e0b04a" },
+  { id: "cny", name: "themeCny", greet: "greetCny", bg: "#c8102e", dark: "#9c0c23", accent: "#f4c34f" },
+  { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#8a3b12", dark: "#6b2c0c", accent: "#f0a53a" },
+  { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#2e5e3a", dark: "#234a2d", accent: "#e7c85a" },
+  { id: "deepavali", name: "themeDeepavali", greet: "greetDeepavali", bg: "#5b2a86", dark: "#45206a", accent: "#ffb02e" },
+  { id: "christmas", name: "themeChristmas", greet: "greetChristmas", bg: "#1f5f3b", dark: "#174a2e", accent: "#f5d76e" },
+]
+export const themeOf = (id?: string) => THEMES.find((x) => x.id === id) ?? THEMES[0]
+
+/** Simple motif for each festival, drawn in the lower half of the envelope. */
+function Motif({ id, c }: { id: ThemeId; c: string }) {
+  const o = { fill: "none", stroke: c, strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const }
+  if (id === "raya")
+    return (
+      <g {...o}>
+        <path d="M60 94 L80 118 L60 142 L40 118 Z" /><path d="M50 106 L70 130 M70 106 L50 130" />
+        <path d="M24 124 L32 134 L24 144 L16 134 Z" /><path d="M96 124 L104 134 L96 144 L88 134 Z" />
+        <path d="M60 142 L60 156" />
+      </g>
+    )
+  if (id === "cny")
+    return (
+      <g {...o}>
+        <circle cx="60" cy="122" r="20" /><rect x="53" y="115" width="14" height="14" />
+        <circle cx="26" cy="146" r="8" /><circle cx="94" cy="146" r="8" /><circle cx="26" cy="102" r="3" fill={c} /><circle cx="94" cy="102" r="3" fill={c} />
+      </g>
+    )
+  if (id === "gawai")
+    return (
+      <g {...o}>
+        <path d="M12 104 L24 94 L36 104 L48 94 L60 104 L72 94 L84 104 L96 94 L108 104" />
+        <path d="M12 124 L24 114 L36 124 L48 114 L60 124 L72 114 L84 124 L96 114 L108 124" />
+        <path d="M12 144 L24 134 L36 144 L48 134 L60 144 L72 134 L84 144 L96 134 L108 144" />
+        <circle cx="60" cy="114" r="3" fill={c} /><circle cx="36" cy="134" r="3" fill={c} /><circle cx="84" cy="134" r="3" fill={c} />
+      </g>
+    )
+  if (id === "kaamatan")
+    return (
+      <g {...o}>
+        <path d="M60 156 C60 130 56 112 44 96" /><path d="M60 156 C60 132 66 114 80 100" />
+        {[[44, 104], [49, 114], [53, 124], [74, 108], [69, 118], [65, 128]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="3.5" ry="6" fill={c} stroke="none" transform={`rotate(${i < 3 ? -30 : 30} ${x} ${y})`} />)}
+        <path d="M20 156 C20 140 18 130 12 122" /><path d="M100 156 C100 140 102 130 108 122" />
+      </g>
+    )
+  if (id === "deepavali")
+    return (
+      <g {...o}>
+        <path d="M36 128 Q60 156 84 128 Z" /><path d="M60 98 Q70 112 60 124 Q50 112 60 98 Z" fill={c} />
+        <circle cx="20" cy="104" r="3" fill={c} /><circle cx="100" cy="104" r="3" fill={c} /><circle cx="24" cy="146" r="3" fill={c} /><circle cx="96" cy="146" r="3" fill={c} />
+      </g>
+    )
+  return (
+    <g {...o}>
+      <path d="M60 96 L65 110 L80 110 L68 119 L72 134 L60 125 L48 134 L52 119 L40 110 L55 110 Z" fill={c} />
+      {[[22, 100], [98, 104], [30, 140], [92, 144], [60, 150]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#ffffff" stroke="none" />)}
+    </g>
+  )
+}
+
+export function Envelope({ theme, width = 120, open = false }: { theme: Theme; width?: number; open?: boolean }) {
+  return (
+    <svg viewBox="0 0 120 168" width={width} height={(width * 168) / 120} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
+      <rect x="0" y="0" width="120" height="168" rx="10" fill={theme.bg} />
+      <g opacity="0.85"><Motif id={theme.id} c={theme.accent} /></g>
+      <g className={`env-flap${open ? " is-open" : ""}`}>
+        <path d="M0 10 Q0 0 10 0 H110 Q120 0 120 10 V40 L60 74 L0 40 Z" fill={theme.dark} />
+        <circle cx="60" cy="70" r="11" fill={theme.accent} />
+      </g>
+    </svg>
+  )
+}
+
+/* ---------- compose ---------- */
+
+const PEOPLE = [
+  { name: "Mei Ling", phone: "13-555 0188" },
+  { name: "Ah Kow", phone: "16-882 1043" },
+  { name: "Mak Cik Rosnah", phone: "19-845 2210" },
+  { name: "Jimmy Lajim", phone: "11-2345 6602" },
+]
+
+export function Festive() {
+  const app = useApp()
+  const { t, demo } = app
+  const [themeId, setThemeId] = useState<ThemeId>((app.params.theme as ThemeId) ?? "raya")
+  const theme = themeOf(themeId)
+  const [value, setValue] = useState("20.00")
+  const [person, setPerson] = useState<number | null>(0)
+  const [phone, setPhone] = useState(PEOPLE[0].phone)
+  const [message, setMessage] = useState(t(theme.greet))
+  const [edited, setEdited] = useState(false)
+  const a = parseAmount(value)
+  const over = a > app.balance
+  const digits = phone.replace(/\D/g, "")
+  const phoneOk = digits.length >= 9 && digits.length <= 10
+  const name = person !== null ? PEOPLE[person].name : `+60 ${phone}`
+  const ok = demo.online && a >= 1 && !over && phoneOk
+  const pick = (id: ThemeId) => { setThemeId(id); if (!edited) setMessage(t(themeOf(id).greet)) }
+  return (
+    <Screen
+      back
+      title={t("festiveTitle")}
+      contentStyle={{ gap: 20 }}
+      actions={<Button disabled={!ok} onClick={() => app.go("payPin", { amount: a, name, festive: { theme: themeId, message, phone } })}>{t("sendRm", { a: rm(a || 0) })}</Button>}
+    >
+      {!demo.online && <Alert type="offline" title={t("festiveNeedsNet")}>{t("festiveNeedsNetText")}</Alert>}
+      <div style={{ display: "flex", alignItems: "center", gap: 16, padding: 16, borderRadius: 12, background: "var(--bg-subtle)" }}>
+        <Envelope theme={theme} width={84} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 4, minWidth: 0 }}>
+          <span className="t-amount c-primary">RM{rm(a || 0)}</span>
+          <span className="t-b14sb c-primary">{t("toName", { name })}</span>
+          <span className="t-c12 c-secondary" style={{ overflow: "hidden", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical" }}>{message}</span>
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("chooseEnvelope")}</span>
+        <div className="h-scroll" role="radiogroup" aria-label={t("chooseEnvelope")} style={{ gap: 8 }}>
+          {THEMES.map((th) => (
+            <button key={th.id} type="button" role="radio" aria-checked={th.id === themeId} onClick={() => pick(th.id)} style={{ flex: "none", width: 88, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: 8, borderRadius: 12, background: "var(--bg-surface)", border: th.id === themeId ? "2px solid var(--border-brand)" : "1px solid var(--border-subtle)" }}>
+              <Envelope theme={th} width={52} />
+              <span className={th.id === themeId ? "t-c12sb c-primary" : "t-c12 c-secondary"} style={{ textAlign: "center" }}>{t(th.name)}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("amount")}</span>
+        <div style={{ display: "flex", gap: 8 }}>
+          {[10, 20, 50, 88].map((v) => <Chip key={v} selected={a === v} onClick={() => setValue(v.toFixed(2))}>RM{v}</Chip>)}
+        </div>
+        <TextField label={t("orType")} prefix="RM" value={value} onChange={(v) => setValue(cleanAmount(v))} onBlur={() => setValue(padAmount(value))} inputMode="decimal" helper={t("fromOnlineAvail", { a: rm(app.balance) })} error={over ? t("festiveOver", { a: rm(app.balance) }) : value && a < 1 ? t("festiveMin") : undefined} />
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("sendTo")}</span>
+        <div className="h-scroll" style={{ gap: 8 }}>
+          {PEOPLE.map((p, i) => <Chip key={p.name} grow={false} selected={person === i} onClick={() => { setPerson(i); setPhone(p.phone) }}>{p.name}</Chip>)}
+        </div>
+        <TextField label={t("orPhone")} prefix="+60" value={phone} onChange={(v) => { setPerson(null); setPhone(v.replace(/[^\d -]/g, "")) }} inputMode="tel" error={phone && !phoneOk ? t("phoneError") : undefined} />
+      </div>
+      <label style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-c12sb c-primary">{t("messageLabel")}</span>
+        <textarea className="t-b14" value={message} maxLength={80} rows={3} onChange={(e) => { setEdited(true); setMessage(e.target.value) }} style={{ resize: "none", padding: "12px 16px", borderRadius: 8, border: "1px solid var(--border-default)", background: "var(--bg-surface)", color: "var(--text-primary)", font: "inherit" }} />
+        <span className="t-c12 c-secondary" style={{ alignSelf: "flex-end" }}>{message.length}/80</span>
+      </label>
+    </Screen>
+  )
+}
+
+/* ---------- sent ---------- */
+
+export function FestiveSent() {
+  const app = useApp()
+  const { t } = app
+  const tx = app.params.tx as Tx
+  const g = tx.gift!
+  const theme = themeOf(g.theme)
+  return (
+    <Screen
+      bar={false}
+      contentStyle={{ padding: "48px 16px 8px", gap: 20 }}
+      actions={
+        <>
+          <Button onClick={() => app.root("home")}>{t("done")}</Button>
+          <Button type="secondary" onClick={() => app.go("festiveOpen", { from: "Iffah", amount: tx.amount, theme: g.theme, message: g.message, preview: g.to })}>{t("seeTheirView", { name: g.to })}</Button>
+        </>
+      }
+    >
+      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, textAlign: "center" }}>
+        <div className="env-send"><Envelope theme={theme} width={96} /></div>
+        <span className="t-h2 c-primary">{t("festiveSent")}</span>
+        <span className="t-b14 c-secondary">{t("festiveSentText", { name: g.to })}</span>
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", background: "var(--bg-surface)", borderRadius: 12, padding: "4px 16px", border: "1px solid var(--border-subtle)" }}>
+        <Details
+          tight
+          rows={[
+            [t("receiptNo"), tx.ref],
+            [t("sendTo"), g.to],
+            [t("chooseEnvelope"), t(theme.name)],
+            [t("messageLabel"), <span style={{ textAlign: "right" }}>{g.message}</span>],
+            [t("paidFrom"), t("onlineBalance")],
+            [t("amount"), <span className="t-amount c-brand">RM{rm(tx.amount)}</span>],
+          ]}
+        />
+      </div>
+    </Screen>
+  )
+}
+
+/* ---------- open (what the recipient sees) ---------- */
+
+export function FestiveOpen() {
+  const app = useApp()
+  const { t } = app
+  const from = String(app.params.from ?? "Mak Cik Rosnah")
+  const amount = Number(app.params.amount ?? 50)
+  const theme = themeOf(app.params.theme as string | undefined)
+  const message = String(app.params.message ?? t(theme.greet))
+  const preview = app.params.preview as string | undefined
+  const [open, setOpen] = useState(false)
+  const credited = useRef(false)
+  useEffect(() => {
+    if (!open || preview || credited.current) return
+    credited.current = true
+    const d = new Date()
+    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+    const tx: Tx = { id: `g${Date.now()}`, kind: "topup", to: "online", name: from, amount, when: `Today, ${time}`, day: "today", method: "balance", from: "online", status: "confirmed", ref: `#BL-G${Math.floor(1000 + Math.random() * 8999)}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}`, gift: { theme: theme.id, message, to: "Iffah", from, dir: "in" } }
+    app.setBalance(Math.round((app.balance + amount) * 100) / 100)
+    app.setTxs((txs) => [tx, ...txs])
+  }, [open])
+  return (
+    <Screen
+      back
+      title={t("festiveMoney")}
+      contentStyle={{ gap: 20, alignItems: "center", textAlign: "center" }}
+      actions={open ? (
+        <>
+          <Button onClick={() => (preview ? app.back() : app.root("home"))}>{t("done")}</Button>
+          {!preview && <Button type="secondary" onClick={() => app.notify({ title: t("thanksSent"), body: from, tone: "success" })}>{t("sayThanks")}</Button>}
+        </>
+      ) : <Button onClick={() => setOpen(true)}>{t("openEnvelope")}</Button>}
+    >
+      {preview && <div style={{ alignSelf: "stretch", textAlign: "left" }}><Alert type="info">{t("previewNote", { name: preview })}</Alert></div>}
+      <span className="t-h4 c-primary">{t("youGotEnvelope", { name: from })}</span>
+      <button type="button" aria-label={t("openEnvelope")} onClick={() => setOpen(true)} disabled={open} className={`env-stage${open ? " is-open" : ""}`} style={{ position: "relative", border: 0, background: "none", padding: "120px 0 0", cursor: open ? "default" : "pointer" }}>
+        <div className="env-card" style={{ position: "absolute", left: 10, right: 10, top: 130, padding: "16px 12px", borderRadius: 10, background: "var(--bg-surface)", boxShadow: "var(--shadow-medium)", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
+          <span className="t-amount-lg c-primary">RM{rm(amount)}</span>
+          <span className="t-c12 c-secondary">{message}</span>
+        </div>
+        <div className="env-body"><Envelope theme={theme} width={180} open={open} /></div>
+        {open && <span className="env-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${8 + i * 7.5}%`, background: i % 3 === 0 ? theme.accent : i % 3 === 1 ? theme.bg : "var(--action-primary)", animationDelay: `${(i % 4) * 60}ms` }} />)}</span>}
+      </button>
+      <span role="status" className="t-b14 c-secondary" style={{ minHeight: 20 }}>{open ? (preview ? "" : t("festiveAdded", { a: rm(amount) })) : t("tapToOpen")}</span>
+    </Screen>
+  )
+}

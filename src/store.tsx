@@ -18,6 +18,8 @@ export type Route =
   // seller
   | "sellerSignIn" | "sellerSetup" | "sellerStep1" | "sellerStep2" | "sellerStep3" | "sellerStep4" | "sellerReady"
   | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "marketSummary"
+  // festive money
+  | "festive" | "festiveSent" | "festiveOpen"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -44,6 +46,8 @@ export type Tx = {
   auto?: boolean
   /** Where a top-up went */
   to?: "pocket" | "online"
+  /** Festive money sent or received */
+  gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in" }
 }
 
 export type Demo = {
