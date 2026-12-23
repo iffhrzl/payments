@@ -17,7 +17,7 @@ export type Route =
   | "activity" | "paymentDetails" | "syncDetails" | "waitingLong" | "syncing"
   // seller
   | "sellerSignIn" | "sellerSetup" | "sellerStep1" | "sellerStep2" | "sellerStep3" | "sellerStep4" | "sellerReady"
-  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "market" | "marketSummary"
+  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "marketSummary"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"

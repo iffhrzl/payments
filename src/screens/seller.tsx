@@ -1,13 +1,14 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { OFFLINE_LIMIT, cleanAmount, market, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { Sale } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, IconTile, CheckList, Chip, CodeBoxes, DateFilter, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import { Alert, Button, Card, CheckList, Chip, CodeBoxes, DateFilter, Details, List, Mark, Segmented, HomeSkeleton, ListSkeleton, Steps, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
 import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
 import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
 import { FakeQr, newRef } from "./buyer"
+import { CashSheet, stampNow, useSaleRows } from "./market"
 
 export function useSales() {
   const app = useApp()
@@ -232,16 +233,6 @@ export function SellerHome() {
           <span className="t-c12 c-secondary">{t("yoursOnceSync")}</span>
         </Card>
       )}
-      <Card style={{ gap: 12 }}>
-        <div style={{ display: "flex", gap: 12, alignItems: "flex-start" }}>
-          <IconTile icon="receive" />
-          <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
-            <span className="t-b16sb c-primary">{t("marketMode")}</span>
-            <span className="t-c12 c-secondary">{t("marketCardText")}</span>
-          </div>
-        </div>
-        <Button type="secondary" onClick={() => { market.startedAt = new Date(); market.endedAt = null; market.cash = []; app.go("market") }}>{t("startMarket")}</Button>
-      </Card>
       <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
         <Button icon="receive" onClick={() => app.go("receive")}>{t("receivePayment")}</Button>
         <Button type="tertiary" onClick={() => { app.setAccount("buyer"); app.root("home") }}>{t("switchBuyerView")}</Button>
@@ -280,38 +271,59 @@ export function ReceiveCode() {
   const [n, setN] = useState(0)
   const [left, label] = useCountdown(fixed ? 120 : 0, n)
   const [paid, setPaid] = useState(false)
+  const [cashOpen, setCashOpen] = useState(false)
+  const rows = useSaleRows()
   const expired = fixed && left <= 0 && !paid
-  // The demo buyer pays a few seconds after the code shows. The seller stays on this screen and gets a pop-down notification.
+  if (!fixed && !market.startedAt) market.startedAt = new Date()
+  const appRef = useRef(app)
+  appRef.current = app
+  // Demo buyers pay a few seconds after the code shows. A one-time code is paid once; the shop code keeps
+  // taking payments, like a market day. The seller stays on this screen and gets a pop-down notification.
   useEffect(() => {
     if (expired || paid) return
-    const id = setTimeout(() => {
-      const value = fixed ? amount : 18
-      const now = new Date()
-      const time = now.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-      const date = `${now.getDate()} ${now.toLocaleString("en-US", { month: "short" })} ${now.getFullYear()}, ${time}`
-      const sale: Sale = { id: `s${Date.now()}`, buyer: "Aminah", amount: value, when: time, date, day: "today", method: demo.buyerPays === "online" ? "online" : "tap", status: demo.buyerPays === "online" || demo.online ? "confirmed" : "waiting", ref: newRef() }
-      app.setSales({ list: [sale, ...app.sales.list], ready: app.sales.ready + (sale.status === "confirmed" ? value : 0) })
-      setPaid(true)
-      app.notify({
-        title: t("paymentReceived"),
-        body: `${t("receivedNote", { a: rm(value), name: sale.buyer, status: sale.status === "confirmed" ? t("paid") : t("waitingToSync") })}. ${t("tapToView")}`,
-        onClick: () => app.go("received", { sale }),
+    const amounts = [18, 6, 3.5, 12, 8, 4.5]
+    let i = 0
+    const pay = () => {
+      const a = appRef.current
+      const value = fixed ? amount : amounts[i++ % amounts.length]
+      const { time, date } = stampNow()
+      const online = a.demo.buyerPays === "online"
+      const sale: Sale = { id: `s${Date.now()}`, buyer: fixed ? "Aminah" : String(10 + Math.floor(Math.random() * 89)), amount: value, when: time, date, day: "today", method: online ? "online" : fixed || i % 2 ? "tap" : "scan", status: online || a.demo.online ? "confirmed" : "waiting", ref: newRef() }
+      a.setSales({ list: [sale, ...a.sales.list], ready: a.sales.ready + (sale.status === "confirmed" ? value : 0) })
+      if (fixed) setPaid(true)
+      const who = sale.buyer.length <= 2 ? a.t("buyerMasked", { n: sale.buyer }) : sale.buyer
+      a.notify({
+        title: a.t("paymentReceived"),
+        body: `${a.t("receivedNote", { a: rm(value), name: who, status: sale.status === "confirmed" ? a.t("paid") : a.t("waitingToSync") })}. ${a.t("tapToView")}`,
+        onClick: () => a.go("received", { sale }),
       })
-    }, 5000)
-    return () => clearTimeout(id)
+    }
+    if (fixed) { const id = setTimeout(pay, 5000); return () => clearTimeout(id) }
+    const first = setTimeout(pay, 5000)
+    const id = setInterval(pay, 12000)
+    return () => { clearTimeout(first); clearInterval(id) }
   }, [n, expired])
+  // Keep the screen on while the shop code is showing.
+  useEffect(() => {
+    if (fixed) return
+    let lock: { release: () => Promise<void> } | null = null
+    const nav = navigator as Navigator & { wakeLock?: { request: (k: "screen") => Promise<{ release: () => Promise<void> }> } }
+    nav.wakeLock?.request("screen").then((l) => { lock = l }).catch(() => {})
+    return () => { lock?.release().catch(() => {}) }
+  }, [])
   return (
     <Screen
       back
-      title={t("receive")}
+      title={fixed ? t("receive") : t("myShopCodeTitle")}
       nav="home"
       contentStyle={{ padding: "24px 16px", gap: 20, alignItems: "center" }}
       actions={expired ? <Button onClick={() => setN(n + 1)}>{t("newCode")}</Button> : fixed ? <Button type="secondary" onClick={app.back}>{t("changeAmount")}</Button> : <Button type="secondary" onClick={() => app.root("sellerHome")}>{t("done")}</Button>}
     >
-      <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: "24px 16px", borderRadius: 12, opacity: expired ? 0.35 : 1 }}>
+      {!fixed && !demo.online && <div style={{ alignSelf: "stretch" }}><Alert type="offline">{t("marketOffline")}</Alert></div>}
+      <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", alignItems: "center", gap: 12, padding: fixed ? "24px 16px" : "20px 16px", borderRadius: 12, opacity: expired ? 0.35 : 1, border: fixed ? undefined : "1px solid var(--border-subtle)" }}>
         <span className="t-b14sb c-primary">{t("qrFor", { name: "Tamu Segar" })}</span>
-        <FakeQr size={200} seed={n + 11} />
-        {fixed && <span className="t-amount-lg c-primary">RM{rm(amount)}</span>}
+        <FakeQr size={fixed ? 200 : 220} seed={n + 11} />
+        {fixed ? <span className="t-amount-lg c-primary">RM{rm(amount)}</span> : <span className="t-c12 c-secondary" style={{ textAlign: "center" }}>{t("scanToPayType")}</span>}
       </div>
       {expired ? (
         <Alert type="error">{t("codeExpiredSeller")}</Alert>
@@ -321,7 +333,38 @@ export function ReceiveCode() {
           {t("codeValid", { t: label })}
         </span>
       ) : null}
-      <span className="t-c12 c-secondary">{fixed ? t("oneUse") : t("noExpiry")}</span>
+      {fixed && <span className="t-c12 c-secondary">{t("oneUse")}</span>}
+      {!fixed && (
+        <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 16 }}>
+          <Button type="secondary" icon="topUp" onClick={() => setCashOpen(true)}>{t("addCashSale")}</Button>
+          <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
+              <span className="t-c12sb c-secondary">{t("todaysSalesN", { n: rows.length })}</span>
+              <span className="t-b14sb c-primary">RM{rm(rows.reduce((x, r) => x + r.amount, 0))}</span>
+            </div>
+            {rows.length ? (
+              <List>
+                {rows.map((r) => (
+                  <TxRow
+                    key={r.id}
+                    name={r.name}
+                    meta={splitDate(r.date, app.lang).time}
+                    amount={`+ RM${rm(r.amount)}`}
+                    status={r.status === "cash" ? "confirmed" : r.status}
+                    statusLabel={r.status === "cash" ? t("cash") : r.status === "confirmed" ? t("paid") : t("waitingToSync")}
+                    onClick={r.sale ? () => app.go("received", { sale: r.sale }) : undefined}
+                  />
+                ))}
+              </List>
+            ) : (
+              <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("noSalesYet")}</p>
+            )}
+          </div>
+          <Button type="tertiary" onClick={() => app.go("marketSummary")}>{t("seeTodaySummary")}</Button>
+          <span className="t-c12 c-secondary" style={{ textAlign: "center" }}>{t("noExpiry")} {t("screenStaysOn")}</span>
+        </div>
+      )}
+      {cashOpen && <CashSheet onClose={() => setCashOpen(false)} />}
     </Screen>
   )
 }

@@ -86,7 +86,6 @@ const SCREENS: Record<Route, () => ReactNode> = {
   sellerStep4: () => <S.SellerStep4 />,
   sellerReady: () => <S.SellerReady />,
   sellerHome: () => <S.SellerHome />,
-  market: () => <MK.Market />,
   marketSummary: () => <MK.MarketSummary />,
   receive: () => <S.Receive />,
   receiveCode: () => <S.ReceiveCode />,
@@ -99,7 +98,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
 const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest", "terms", "privacyPolicy"]
 
 const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm"]
-const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "market", "marketSummary"]
+const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "marketSummary"]
 
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
 
@@ -213,7 +212,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Seller set-up", route: "sellerSignIn" },
   { label: "Seller home", route: "sellerHome", seller: true },
   { label: "Receive", route: "receive", seller: true },
-  { label: "Market mode", route: "market", seller: true },
+  { label: "Shop code and today’s sales", route: "receiveCode", params: { amount: 0 }, seller: true },
   { label: "Payout", route: "payoutS", seller: true },
 ]
 
