@@ -196,7 +196,10 @@ export function SellerHome() {
             <Icon name="bell" size={20} color="var(--icon-primary)" />
             {!(readState.updates && readState.offers) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
           </button>
-          <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
+          <button type="button" aria-label={demo.online ? t("profileOnline") : t("profileOffline")} onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ position: "relative", width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>
+            IR
+            <span aria-hidden="true" style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, background: demo.online ? "var(--icon-success)" : "var(--icon-disabled)", border: "2px solid var(--bg-surface)" }} />
+          </button>
         </div>
       </div>
       {!demo.online && <Alert type="offline" title={t("noInternet")}>{t("getOnlineCollect")}</Alert>}
