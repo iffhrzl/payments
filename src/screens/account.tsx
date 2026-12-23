@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { deletion, shiftDate, splitDate, supportRequests, useApp } from "../store"
 import type { SupportRequest } from "../store"
 import type { StringKey } from "../strings"
@@ -70,6 +70,22 @@ export function Intro() {
     [t("intro3Title"), t("intro3Text")],
   ]
   const last = page === 2
+  const [dx, setDx] = useState(0)
+  const start = useRef<number | null>(null)
+  const drag = (x: number) => {
+    if (start.current === null) return
+    let d = x - start.current
+    if (page === 0 && d > 0) d = 0 // first screen: only swipe right to left
+    if (last && d < 0) d = 0
+    setDx(d)
+  }
+  const release = () => {
+    if (start.current === null) return
+    if (dx < -50 && !last) setPage(page + 1)
+    else if (dx > 50 && page > 0) setPage(page - 1)
+    start.current = null
+    setDx(0)
+  }
   return (
     <Screen
       contentStyle={{ padding: "48px 24px 16px", flex: 1 }}
@@ -80,10 +96,24 @@ export function Intro() {
         </div>
       }
     >
-      <img src={img(`intro-${page + 1}.jpg`)} alt="" style={{ width: "100%", aspectRatio: "342 / 300", objectFit: "cover", borderRadius: 16 }} />
-      <Spacer />
-      <h2 className="t-h2 c-primary" style={{ margin: 0, textAlign: "center" }}>{pages[page][0]}</h2>
-      <p className="t-b16 c-secondary" style={{ margin: 0, textAlign: "center" }}>{pages[page][1]}</p>
+      <div
+        onPointerDown={(e) => { start.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) }}
+        onPointerMove={(e) => drag(e.clientX)}
+        onPointerUp={release}
+        onPointerCancel={release}
+        style={{ flex: 1, display: "flex", overflow: "hidden", margin: "0 -24px", touchAction: "pan-y", userSelect: "none", cursor: start.current === null ? "grab" : "grabbing" }}
+      >
+        <div style={{ display: "flex", flex: "none", width: "300%", transform: `translateX(calc(${-page * 100 / 3}% + ${dx}px))`, transition: start.current === null ? "transform 280ms ease" : "none" }}>
+          {pages.map(([title, text], i) => (
+            <div key={i} aria-hidden={i !== page} style={{ width: `${100 / 3}%`, padding: "0 24px", display: "flex", flexDirection: "column", gap: 16 }}>
+              <img src={img(`intro-${i + 1}.jpg`)} alt="" draggable={false} style={{ width: "100%", aspectRatio: "342 / 300", objectFit: "cover", borderRadius: 16 }} />
+              <Spacer />
+              <h2 className="t-h2 c-primary" style={{ margin: 0, textAlign: "center" }}>{title}</h2>
+              <p className="t-b16 c-secondary" style={{ margin: 0, textAlign: "center" }}>{text}</p>
+            </div>
+          ))}
+        </div>
+      </div>
       <div style={{ display: "flex", gap: 8, justifyContent: "center" }}>
         {pages.map((_, i) => (
           <button key={i} type="button" aria-label={`${i + 1}`} onClick={() => setPage(i)} style={{ width: i === page ? 24 : 8, height: 8, borderRadius: 4, border: 0, padding: 0, background: i === page ? "var(--action-primary)" : "var(--border-default)", transition: "width 200ms" }} />

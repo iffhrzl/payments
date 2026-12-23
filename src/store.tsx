@@ -6,7 +6,7 @@ export type Route =
   | "splash" | "intro" | "login" | "loginOtp"
   | "signupPhone" | "signupOtp" | "signupPassword" | "signupMyKad" | "signupSelfie" | "signupDetails" | "signupReview"
   | "resetPhone" | "resetOtp" | "resetNew" | "resetDone"
-  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest" | "terms" | "privacyPolicy" | "topupBank" | "topupRedirect" | "topupAgent"
+  | "profile" | "support" | "supportForm" | "supportSent" | "supportCheck" | "supportRequest" | "terms" | "privacyPolicy" | "offer" | "topupRedirect" | "topupAgent"
   | "deleteAccount" | "deleteBank" | "deletePassword" | "deleteDone"
   | "pocketSettings" | "notifSettings" | "language" | "privacy" | "changePassword" | "changePhone" | "changePhoneOtp" | "changePin"
   // buyer
@@ -37,6 +37,8 @@ export type Tx = {
   waitingDays?: number
   /** Bank used for an online banking top-up, e.g. "CIMB" */
   bank?: string
+  /** Agent shop for a cash top-up */
+  agent?: string
   /** Where a top-up went */
   to?: "pocket" | "online"
 }
