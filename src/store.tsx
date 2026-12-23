@@ -20,6 +20,8 @@ export type Route =
   | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "marketSummary"
   // festive money
   | "festive" | "festiveSent" | "festiveOpen"
+  // transport fares
+  | "fares" | "farePay" | "fareTicket"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -48,6 +50,8 @@ export type Tx = {
   to?: "pocket" | "online"
   /** Festive money sent or received */
   gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in" }
+  /** Transport fare: route, passengers and ticket number */
+  fare?: { route: string; pax: number; ticket: string }
 }
 
 export type Demo = {

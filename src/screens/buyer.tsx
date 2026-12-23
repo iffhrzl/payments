@@ -177,6 +177,12 @@ export function Home() {
             </span>
             <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("festiveMoney")}</span>
           </button>
+          <button type="button" onClick={() => app.go("fares")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="boat" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("payFare")}</span>
+          </button>
         </div>
       </section>
 
@@ -1026,6 +1032,7 @@ export function PaymentDetails() {
       title={t("paymentDetails")}
       actions={
         <>
+          {tx.fare && <Button onClick={() => app.go("fareTicket", { tx })}>{t("seeTicket")}</Button>}
           <Button type="secondary" icon="share" onClick={() => share(`${tx.ref} RM${rm(tx.amount)} → ${tx.name}`)}>{t("shareReceipt")}</Button>
           <Button type="tertiary">{t("reportProblem")}</Button>
         </>

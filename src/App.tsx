@@ -12,6 +12,7 @@ import * as X from "./screens/settings"
 import * as AU from "./screens/auto"
 import * as MK from "./screens/market"
 import * as F from "./screens/festive"
+import * as FA from "./screens/fares"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -91,6 +92,9 @@ const SCREENS: Record<Route, () => ReactNode> = {
   festive: () => <F.Festive />,
   festiveSent: () => <F.FestiveSent />,
   festiveOpen: () => <F.FestiveOpen />,
+  fares: () => <FA.Fares />,
+  farePay: () => <FA.FarePay />,
+  fareTicket: () => <FA.FareTicket />,
   receive: () => <S.Receive />,
   receiveCode: () => <S.ReceiveCode />,
   received: () => <S.Received />,
@@ -101,7 +105,7 @@ const SCREENS: Record<Route, () => ReactNode> = {
 
 const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest", "terms", "privacyPolicy"]
 
-const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm", "festiveSent"]
+const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm", "festiveSent", "fareTicket"]
 const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "marketSummary"]
 
 const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
@@ -212,6 +216,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Activity", route: "activity" },
   { label: "Festive money", route: "festive" },
   { label: "Open festive money", route: "festiveOpen" },
+  { label: "Pay a fare", route: "fares" },
   { label: "Profile", route: "profile" },
   { label: "Contact support", route: "support" },
   { label: "Delete account", route: "deleteAccount" },

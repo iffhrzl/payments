@@ -23,6 +23,7 @@ People keep a small **no-internet pocket** on their phone: up to RM250, set asid
 | Home | Total balance, an online/no-internet dot on your avatar, the no-internet pocket, offers with their own details page, recent payments, pocket low or paused warnings |
 | Top up | Fill the pocket from the online balance; top up the online balance by online banking (open the list and tick a bank) or cash at an agent (pick a nearby agent or search, then a QR and 6-digit code); top-up details with a pop-down notification |
 | Festive money | From Services on Home: pick a Hari Raya, Chinese New Year, Gawai, Kaamatan, Deepavali or Christmas envelope, an amount, who to send to and a message, then confirm with the PIN. Needs internet and comes from the online balance. The person receiving it taps the envelope to open it and the money goes into their online balance |
+| Transport fares | From Services on Home: pick express boat, river taxi or rural bus, a route and how many passengers, then pay the conductor by tapping phones or scanning (no internet, from the pocket, up to RM50) or from the online balance. You get a digital ticket with a code to show when boarding; it is also under Payment details. Fares are samples |
 | Auto top-up | Top up the online balance on a schedule or when it runs low, approved once in the bank’s app; pause, edit or turn off; what happens when the bank declines. The pocket can also refill itself from the online balance when the phone gets signal |
 | Pay | Scan a code or tap phones, enter the amount, pay with no internet; pay with internet and a PIN (a wrong PIN shakes, shows an error and clears); show my code |
 | Activity | Waiting and History tabs, grouped by day, a date filter with a custom range, payment details with a progress timeline and the bank or agent used |
@@ -78,6 +79,7 @@ src/
     buyer.tsx        home, top up, pay, activity, offers
     auto.tsx         auto top-up and pocket auto-refill
     seller.tsx       seller set-up, receive, payout
+    fares.tsx        transport fares: routes, pay, ticket
     festive.tsx      festive money: envelopes, send, open
     market.tsx       today’s sales list, cash sales and the day’s summary
     settings.tsx     profile settings and delete account
