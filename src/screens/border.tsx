@@ -140,7 +140,7 @@ export function BorderDone() {
             [t("paidTo"), tx.name],
             [t("whereLabel"), c.place],
             [t("rateLabel"), `RM1 = ${idr(c.rate)}`],
-            [t("method"), "DuitNow QR ↔ QRIS"],
+            [t("method"), "DuitNow QR · QRIS"],
             [t("amount"), <span className="t-amount c-brand">RM{rm(tx.amount)}</span>],
           ]}
         />
