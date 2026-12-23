@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react"
 import type { Lang, T } from "./strings"
+import type { Points } from "./points"
 import { zhTime } from "./strings"
 
 export type Route =
@@ -24,6 +25,8 @@ export type Route =
   | "fares" | "farePay" | "fareTicket"
   // across the border
   | "border" | "borderScan" | "borderConfirm" | "borderDone"
+  // points
+  | "points" | "pointsItem" | "voucherShow" | "pointsHelp" | "sellerVoucher"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -56,6 +59,8 @@ export type Tx = {
   fare?: { route: string; pax: number; ticket: string }
   /** Paid across the border: the foreign amount and the rate used */
   cross?: { cur: "IDR"; foreign: number; rate: number; place: string }
+  /** Points used to pay part of this payment */
+  ptsUsed?: number
 }
 
 export type Demo = {
@@ -66,6 +71,7 @@ export type Demo = {
   sync: "ok" | "fail"
   buyerPays: "pocket" | "online"
   autoTopup: "ok" | "declined"
+  voucherScan: "ok" | "used"
 }
 
 export type Sale = { id: string; buyer: string; amount: number; when: string; date: string; day: "today" | "yesterday" | "older"; method: "tap" | "scan" | "online"; status: TxStatus; ref?: string }
@@ -100,6 +106,8 @@ export type AppState = {
   setSellerReady: (b: boolean) => void
   sales: Sales
   setSales: (s: Partial<Sales>) => void
+  points: Points
+  setPoints: (f: (p: Points) => Points) => void
   /** Data passed between screens */
   params: Record<string, unknown>
   route: Route

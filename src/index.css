@@ -119,6 +119,7 @@
 .c-disabled { color: var(--text-disabled); }
 .c-brand { color: var(--text-brand); }
 .c-link { color: var(--text-link); }
+.c-warning { color: var(--text-warning); }
 .c-danger { color: var(--text-danger); }
 .c-on-brand { color: var(--text-on-brand); }
 .c-on-accent { color: var(--text-on-accent); }

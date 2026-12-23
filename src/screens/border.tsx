@@ -4,6 +4,7 @@ import type { Tx } from "../store"
 import { Screen } from "../layout"
 import { Alert, Button, Details, Mark, Segmented, Tag, TextField } from "../ui"
 import { CameraView } from "./buyer"
+import { PointsEarned } from "./points"
 
 /* Sample rates for the prototype. A real app takes them from the bank or PayNet at the time of paying. */
 export const RATES = { IDR: 3700, BND: 0.303 } // foreign units per RM1
@@ -145,6 +146,7 @@ export function BorderDone() {
           ]}
         />
       </div>
+      <PointsEarned tx={tx} />
     </Screen>
   )
 }

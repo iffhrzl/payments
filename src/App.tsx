@@ -14,6 +14,9 @@ import * as MK from "./screens/market"
 import * as F from "./screens/festive"
 import * as FA from "./screens/fares"
 import * as BO from "./screens/border"
+import * as PT from "./screens/points"
+import { INITIAL_POINTS, NEGATIVE_POINTS, syncPoints } from "./points"
+import type { Points } from "./points"
 import { Icon } from "./icons"
 import { Toast } from "./ui"
 
@@ -100,6 +103,11 @@ const SCREENS: Record<Route, () => ReactNode> = {
   borderScan: () => <BO.BorderScan />,
   borderConfirm: () => <BO.BorderConfirm />,
   borderDone: () => <BO.BorderDone />,
+  points: () => <PT.Points />,
+  pointsItem: () => <PT.PointsItem />,
+  voucherShow: () => <PT.VoucherShow />,
+  pointsHelp: () => <PT.PointsHelp />,
+  sellerVoucher: () => <PT.SellerVoucher />,
   receive: () => <S.Receive />,
   receiveCode: () => <S.ReceiveCode />,
   received: () => <S.Received />,
@@ -111,9 +119,9 @@ const SCREENS: Record<Route, () => ReactNode> = {
 const AUTH: Route[] = ["splash", "intro", "login", "loginOtp", "signupPhone", "signupOtp", "signupPassword", "signupMyKad", "signupSelfie", "signupDetails", "signupReview", "resetPhone", "resetOtp", "resetNew", "resetDone", "support", "supportForm", "supportSent", "supportCheck", "supportRequest", "terms", "privacyPolicy"]
 
 const NEEDS_PARAMS: Route[] = ["paySuccess", "payOnlineSuccess", "paymentDetails", "received", "waitingLong", "supportForm", "festiveSent", "fareTicket", "borderDone"]
-const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "marketSummary"]
+const SELLER_ROUTES: Route[] = ["sellerHome", "receive", "receiveCode", "received", "payoutS", "payoutDone", "sellerActivity", "marketSummary", "sellerVoucher"]
 
-const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok" }
+const INITIAL_DEMO: Demo ={ online: true, pocketState: "normal", scan: "ok", tap: "ok", sync: "ok", buyerPays: "pocket", autoTopup: "ok", voucherScan: "ok" }
 
 export default function App() {
   const [lang, setLang] = useState<Lang>(() => { const l = localStorage.getItem("bl-lang"); return l === "ms" || l === "zh" ? l : "en" })
@@ -130,6 +138,13 @@ export default function App() {
   const [txs, setTxsState] = useState<Tx[]>(INITIAL_TXS)
   const [sellerReady, setSellerReady] = useState(SELLER_ROUTES.includes(start))
   const [sales, setSalesState] = useState<Sales>(INITIAL_SALES)
+  const [points, setPoints] = useState<Points>(INITIAL_POINTS)
+  // Payments earn points: straight away when confirmed, or when a no-internet payment syncs.
+  const prevTxs = useRef(txs)
+  useEffect(() => {
+    if (prevTxs.current !== txs) setPoints((p) => syncPoints(p, prevTxs.current, txs))
+    prevTxs.current = txs
+  }, [txs])
   const [key, setKey] = useState(0)
   const [note, setNote] = useState<(Note & { id: number }) | null>(null)
   const top = stack[stack.length - 1]
@@ -147,7 +162,7 @@ export default function App() {
   const app: AppState = useMemo(() => {
     const t = makeT(lang)
     return {
-      lang, t, demo, account, pocket, balance, txs, sellerReady, sales,
+      lang, t, demo, account, pocket, balance, txs, sellerReady, sales, points, setPoints,
       setLang,
       setDemo: (d) => setDemoState((old) => ({ ...old, ...d })),
       setAccount, setPocket, setBalance, setSellerReady,
@@ -161,7 +176,7 @@ export default function App() {
       back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
       notify: (n) => setNote({ ...n, id: Date.now() }),
     }
-  }, [lang, demo, account, pocket, balance, txs, sellerReady, sales, top])
+  }, [lang, demo, account, pocket, balance, txs, sellerReady, sales, points, top])
   appRef.current = app
 
   // Going back online: the buyer's waiting payments sync, the seller's waiting sales confirm.
@@ -189,6 +204,8 @@ export default function App() {
     setTxsState(INITIAL_TXS)
     setSellerReady(false)
     setSalesState(INITIAL_SALES)
+    prevTxs.current = INITIAL_TXS
+    setPoints(INITIAL_POINTS)
     setNote(null)
     setKey((k) => k + 1)
   }
@@ -223,6 +240,8 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Open festive money", route: "festiveOpen" },
   { label: "Pay a fare", route: "fares" },
   { label: "Pay across the border", route: "border" },
+  { label: "Points", route: "points" },
+  { label: "Seller: scan a voucher", route: "sellerVoucher", seller: true },
   { label: "Profile", route: "profile" },
   { label: "Contact support", route: "support" },
   { label: "Delete account", route: "deleteAccount" },
@@ -288,6 +307,8 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
       <Seg label={t("demoAuto")} value={demo.autoTopup} options={[["ok", t("demoAutoOk")], ["declined", t("demoAutoDeclined")]]} onChange={(v) => app.setDemo({ autoTopup: v })} />
       <button type="button" onClick={() => { AU.runAutoTopup(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoAutoRun")}</button>
       <Seg label={t("demoBuyerPays")} value={demo.buyerPays} options={[["pocket", t("noInternetPocket")], ["online", t("onlineBalance")]]} onChange={(v) => app.setDemo({ buyerPays: v })} />
+      <Seg label={t("demoPoints")} value={app.points.debt > 0 ? "neg" : "normal"} options={[["normal", t("demoPointsNormal")], ["neg", t("demoPointsNeg")]]} onChange={(v) => app.setPoints(() => (v === "neg" ? NEGATIVE_POINTS : INITIAL_POINTS))} />
+      <Seg label={t("demoVoucher")} value={demo.voucherScan} options={[["ok", t("demoVoucherOk")], ["used", t("demoVoucherUsed")]]} onChange={(v) => app.setDemo({ voucherScan: v })} />
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <span className="t-c12sb c-secondary">{t("demoJump")}</span>
         <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>

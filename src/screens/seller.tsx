@@ -336,7 +336,10 @@ export function ReceiveCode() {
       {fixed && <span className="t-c12 c-secondary">{t("oneUse")}</span>}
       {!fixed && (
         <div style={{ alignSelf: "stretch", display: "flex", flexDirection: "column", gap: 16 }}>
-          <Button type="secondary" icon="topUp" onClick={() => setCashOpen(true)}>{t("addCashSale")}</Button>
+          <div style={{ display: "flex", gap: 8 }}>
+            <Button type="secondary" icon="topUp" onClick={() => setCashOpen(true)} style={{ flex: 1, padding: "0 12px" }}>{t("addCashSale")}</Button>
+            <Button type="secondary" icon="gift" onClick={() => app.go("sellerVoucher")} style={{ flex: 1, padding: "0 12px" }}>{t("scanVoucher")}</Button>
+          </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline" }}>
               <span className="t-c12sb c-secondary">{t("todaysSalesN", { n: rows.length })}</span>

@@ -6,6 +6,9 @@ import { Screen } from "../layout"
 import { Alert, Button, Details, PaymentOption, Segmented, Tag } from "../ui"
 import { Icon } from "../icons"
 import { FakeQr, newRef, nowStamp } from "./buyer"
+import { PointsEarned, UsePoints, itemOf, pointsToUse } from "./points"
+import { markVoucherUsed, takePoints } from "../points"
+import { Switch } from "../ui"
 
 /* ---------- routes (sample fares for the prototype) ---------- */
 
@@ -94,8 +97,15 @@ export function FarePay() {
   const { t, demo } = app
   const route = routeOf(app.params.route as string)
   const pax = Number(app.params.pax ?? 1)
-  const total = route.fare * pax
+  const full = route.fare * pax
   const [how, setHow] = useState<"tap" | "scan" | "online">("tap")
+  // A fare voucher for this kind of ride, saved on the phone, works with or without internet.
+  const voucher = app.points.vouchers.find((v) => !v.used && itemOf(v.item).kind === "fare" && itemOf(v.item).fare === route.kind)
+  const [useV, setUseV] = useState(!!voucher)
+  const [usePts, setUsePts] = useState(false)
+  const vOff = voucher && useV ? Math.min(itemOf(voucher.item).value, full) : 0
+  const ptsUsed = how === "online" && usePts && demo.online ? pointsToUse(app, full - vOff) : 0
+  const total = Math.round((full - vOff - ptsUsed / 100) * 100) / 100
   const [busy, setBusy] = useState(false)
   const paused = demo.pocketState === "paused"
   const offline = how !== "online"
@@ -110,8 +120,10 @@ export function FarePay() {
         id: `f${Date.now()}`, kind: "payment", name: `${route.operator}`, amount: total, when: s.when, day: "today",
         method: how === "online" ? "duitnow" : how, from: offline ? "pocket" : "online",
         status: offline && !demo.online ? "waiting" : "confirmed", ref: newRef(), date: s.date,
-        fare: { route: route.id, pax, ticket: `TK-${Math.floor(100000 + Math.random() * 899999)}` },
+        fare: { route: route.id, pax, ticket: `TK-${Math.floor(100000 + Math.random() * 899999)}` }, ptsUsed: ptsUsed || undefined,
       }
+      if (voucher && vOff) app.setPoints((p) => markVoucherUsed(p, voucher.id))
+      if (ptsUsed) app.setPoints((p) => takePoints(p, ptsUsed, { id: `s${tx.id}`, kind: "spend", label: route.operator, pts: -ptsUsed, date: s.date }))
       if (offline) app.setPocket(Math.round((app.pocket - total) * 100) / 100)
       else app.setBalance(Math.round((app.balance - total) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
@@ -143,6 +155,8 @@ export function FarePay() {
             [t("operatorLabel"), route.operator],
             [t("routeLabel"), `${route.from} → ${route.to}`],
             [t("passengers"), String(pax)],
+            ...(vOff ? [[t("voucherLabel"), `− RM${rm(vOff)}`] as [string, string]] : []),
+            ...(ptsUsed ? [[t("pointsUsedRow"), `− RM${rm(ptsUsed / 100)}`] as [string, string]] : []),
             [t("fareTotal"), <span className="t-amount c-brand">RM{rm(total)}</span>],
           ]}
         />
@@ -153,6 +167,17 @@ export function FarePay() {
         <PaymentOption icon="receive" title={t("scanJetty")} description={t("fromPocketNoNet", { a: rm(app.pocket) })} selected={how === "scan"} onClick={() => setHow("scan")} />
         <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("onlineNoLimit")} selected={how === "online"} disabled={!demo.online} onClick={() => setHow("online")} />
       </div>
+      {voucher && (
+        <div style={{ display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 12, border: "1px solid var(--border-subtle)" }}>
+          <Icon name="gift" size={20} color="var(--icon-brand)" />
+          <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
+            <span className="t-b14sb c-primary">{t("useVoucherX", { a: rm(itemOf(voucher.item).value) })}</span>
+            <span className="t-c12 c-secondary">{voucher.code} · {t("worksOffline")}</span>
+          </span>
+          <Switch on={useV} onChange={setUseV} label={t("voucherLabel")} />
+        </div>
+      )}
+      {how === "online" && <UsePoints amount={full - vOff} on={usePts} onChange={setUsePts} />}
       {err && <Alert type="error">{err}</Alert>}
     </Screen>
   )
@@ -198,6 +223,7 @@ export function FareTicket() {
         </div>
       </div>
       {tx.status === "waiting" && <Alert type="info" title={t("ticketWorksOffline")}>{t("ticketWorksOfflineText")}</Alert>}
+      <PointsEarned tx={tx} />
     </Screen>
   )
 }

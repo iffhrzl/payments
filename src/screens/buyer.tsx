@@ -7,6 +7,8 @@ import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, Payment
 import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
+import { PointsCard, PointsEarned, UsePoints, pointsToUse } from "./points"
+import { takePoints } from "../points"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
 import { autoRowText } from "./auto"
@@ -167,6 +169,8 @@ export function Home() {
           <Button icon="pay" disabled={paused} onClick={() => app.go("pay")} style={{ flex: 1 }}>{t("pay")}</Button>
         </div>
       </div>
+
+      <PointsCard />
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <span className="t-b16sb c-primary">{t("services")}</span>
@@ -648,9 +652,11 @@ export function PaySuccess() {
           [t("paidFrom"), source(app, tx)],
           [t("paidTo"), tx.name],
           [t("method"), methodLabel(app, tx.method)],
+          ...(tx.ptsUsed ? [[t("pointsUsedRow"), t("ptsWorth", { n: tx.ptsUsed, a: rm(tx.ptsUsed / 100) })] as [string, string]] : []),
           [t("status"), tx.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
         ]}
       />
+      <PointsEarned tx={tx} />
       {!online && tx.status === "waiting" && <Alert type="info" title={t("syncsItself")}>{t("syncsItselfText")}</Alert>}
     </Screen>
   )
@@ -765,10 +771,13 @@ export function PayConfirm() {
   const { t } = app
   const [from, setFrom] = useState<"online" | "pocket">((app.params.from as "online" | "pocket") ?? "online")
   const [value, setValue] = useState("45.00")
+  const [usePts, setUsePts] = useState(false)
   const a = parseAmount(value)
-  const err = from === "online" ? (a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : "") : a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
+  const ptsUsed = from === "online" && usePts && app.demo.online ? pointsToUse(app, a) : 0
+  const net = Math.round((a - ptsUsed / 100) * 100) / 100
+  const err = from === "online" ? (net > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : "") : a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
   const go = () => {
-    if (from === "online") return app.go("payPin", { amount: a })
+    if (from === "online") return app.go("payPin", { amount: net, ptsUsed })
     const s = nowStamp()
     const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount: a, when: s.when, day: "today", method: "duitnow", from: "pocket", status: app.demo.online ? "confirmed" : "waiting", ref: newRef(), date: s.date }
     app.setPocket(Math.round((app.pocket - a) * 100) / 100)
@@ -783,9 +792,9 @@ export function PayConfirm() {
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span className="t-b14 c-secondary">{t("total")}</span>
-            <span className="t-amount c-primary">RM{rm(a)}</span>
+            <span className="t-amount c-primary">RM{rm(net)}</span>
           </div>
-          <Button onClick={go} disabled={!a || !!err}>{t("payAmount", { a: rm(a) })}</Button>
+          <Button onClick={go} disabled={!a || !!err}>{t("payAmount", { a: rm(net) })}</Button>
         </>
       }
     >
@@ -805,6 +814,7 @@ export function PayConfirm() {
         <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("available", { a: rm(app.balance) })} selected={from === "online"} onClick={() => setFrom("online")} />
         <PaymentOption icon="offline" title={t("noInternetPocket")} description={t("pocketUpTo", { a: rm(app.pocket) })} selected={from === "pocket"} onClick={() => setFrom("pocket")} disabled={app.demo.pocketState === "paused"} />
       </div>
+      {from === "online" ? <UsePoints amount={a} on={usePts} onChange={setUsePts} /> : <span className="t-c12 c-secondary">{t("pointsNotPocket")}</span>}
     </Screen>
   )
 }
@@ -816,6 +826,7 @@ export function PayPin() {
   const name = String(app.params.name ?? "Kedai Runcit Ah Seng")
   const festive = app.params.festive as { theme: string; message: string } | undefined
   const cross = app.params.cross as Tx["cross"]
+  const ptsUsed = Number(app.params.ptsUsed ?? 0)
   const [pin, setPin] = useState("")
   const [err, setErr] = useState(false)
   const [shake, setShake] = useState(0)
@@ -829,9 +840,10 @@ export function PayPin() {
     }
     const id = setTimeout(() => {
       const s = nowStamp()
-      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined, cross }
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined, cross, ptsUsed: ptsUsed || undefined }
       app.setBalance(Math.round((app.balance - amount) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
+      if (ptsUsed) app.setPoints((p) => takePoints(p, ptsUsed, { id: `s${tx.id}`, kind: "spend", label: name, pts: -ptsUsed, date: s.date }))
       app.replace(festive ? "festiveSent" : cross ? "borderDone" : "paySuccess", { tx })
     }, 500)
     return () => clearTimeout(id)
@@ -1063,6 +1075,7 @@ export function PaymentDetails() {
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
           ...(tx.gift ? [[t("messageLabel"), tx.gift.message] as [string, string]] : []),
+          ...(tx.ptsUsed ? [[t("pointsUsedRow"), t("ptsWorth", { n: tx.ptsUsed, a: rm(tx.ptsUsed / 100) })] as [string, string]] : []),
           ...(tx.cross ? [[t("priceLabel"), `Rp ${tx.cross.foreign.toLocaleString("id-ID")}`] as [string, string], [t("rateLabel"), `RM1 = Rp ${tx.cross.rate.toLocaleString("id-ID")}`] as [string, string]] : []),
           [t("dateTime"), at(tx.date)],
         ]}
