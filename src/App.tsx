@@ -237,6 +237,15 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
           <Icon name="close" size={20} color="var(--icon-secondary)" />
         </button>
       </div>
+      <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 8, background: "var(--bg-subtle)" }}>
+        <span className="t-c12sb c-secondary">{t("demoCodes")}</span>
+        {[[t("demoCodeVerify"), "123456"], [t("demoCodePin"), "123456"]].map(([k, v]) => (
+          <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+            <span className="t-c12 c-secondary">{k}</span>
+            <span className="t-c12sb c-primary" style={{ letterSpacing: 1 }}>{v}</span>
+          </div>
+        ))}
+      </div>
       <Seg label={t("language")} value={app.lang} options={[["en", "English"], ["ms", "Bahasa Melayu"]]} onChange={app.setLang} />
       <Seg label={t("demoInternet")} value={demo.online} options={[[true, t("online")], [false, t("noInternet")]]} onChange={(v) => app.setDemo({ online: v })} />
       <Seg
