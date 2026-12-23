@@ -108,14 +108,22 @@ export function Home() {
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between" }}>
         <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
           <span className="t-h4 c-primary">{t("hi", { name: "Iffah" })}</span>
-          {demo.online ? <Tag status="confirmed">{t("online")}</Tag> : <Tag status="offline">{t("noInternet")}</Tag>}
+          {!demo.online && (
+            <span className="t-c12 c-secondary" style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              <Icon name="offline" size={14} color="var(--icon-secondary)" />
+              {t("noInternet")}
+            </span>
+          )}
         </div>
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={20} color="var(--icon-primary)" />
             {!(readState.updates && readState.offers) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
           </button>
-          <button type="button" onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>IR</button>
+          <button type="button" aria-label={demo.online ? t("profileOnline") : t("profileOffline")} onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ position: "relative", width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>
+            IR
+            <span aria-hidden="true" style={{ position: "absolute", right: -1, bottom: -1, width: 12, height: 12, borderRadius: 6, background: demo.online ? "var(--icon-success)" : "var(--icon-disabled)", border: "2px solid var(--bg-surface)" }} />
+          </button>
         </div>
       </div>
 
@@ -760,8 +768,16 @@ export function PayPin() {
   const { t } = app
   const amount = Number(app.params.amount ?? 45)
   const [pin, setPin] = useState("")
+  const [err, setErr] = useState(false)
+  const [shake, setShake] = useState(0)
   useEffect(() => {
     if (pin.length < 6) return
+    if (pin !== "123456") {
+      setErr(true)
+      setShake((n) => n + 1)
+      const id = setTimeout(() => setPin(""), 600)
+      return () => clearTimeout(id)
+    }
     const id = setTimeout(() => {
       const s = nowStamp()
       const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount, when: s.when, day: "today", method: "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date }
@@ -771,7 +787,7 @@ export function PayPin() {
     }, 500)
     return () => clearTimeout(id)
   }, [pin])
-  const key = (k: string) => (k === "del" ? setPin(pin.slice(0, -1)) : pin.length < 6 && setPin(pin + k))
+  const key = (k: string) => { if (pin.length === 6) return; setErr(false); k === "del" ? setPin(pin.slice(0, -1)) : setPin(pin + k) }
   return (
     <Screen
       back
@@ -794,9 +810,10 @@ export function PayPin() {
       }
     >
       <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{t("payingTo", { a: rm(amount), name: "Kedai Runcit Ah Seng" })}</p>
-      <div style={{ display: "flex", gap: 16 }}>
-        {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: i < pin.length ? "var(--action-primary)" : "var(--bg-subtle)" }} />)}
+      <div key={shake} className={shake ? "shake" : undefined} style={{ display: "flex", gap: 16 }}>
+        {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: err && pin.length === 6 ? "var(--icon-danger)" : i < pin.length ? "var(--action-primary)" : "var(--bg-subtle)" }} />)}
       </div>
+      <span role="alert" className="t-c12 c-danger" style={{ minHeight: 17, textAlign: "center" }}>{err ? t("wrongPayPin") : ""}</span>
     </Screen>
   )
 }

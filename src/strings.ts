@@ -134,7 +134,7 @@ const S = {
 
   // home
   hi: ["Hi, {name}", "Hai, {name}"],
-  totalBalance: ["Your total balance", "Jumlah baki anda"],
+  totalBalance: ["Total balance", "Jumlah baki"],
   useWithInternet: ["Use when you have internet", "Guna bila ada internet"],
   needsInternetUpdated: ["Needs internet to use. Updated today, 9:40 AM.", "Perlu internet untuk guna. Dikemas kini hari ini, 9:40 PG."],
   readyToUse: ["Ready to use", "Sedia digunakan"],
@@ -573,6 +573,9 @@ const S = {
   confirmPin: ["Enter the new PIN again", "Masukkan PIN baharu sekali lagi"],
   pinHint: ["Avoid your birthday or 123456.", "Elakkan tarikh lahir atau 123456."],
   pinNoMatch: ["The PINs do not match. Choose a new PIN again.", "PIN tidak sama. Pilih PIN baharu semula."],
+  profileOnline: ["Profile. You are online.", "Profil. Anda dalam talian."],
+  profileOffline: ["Profile. No internet.", "Profil. Tiada internet."],
+  wrongPayPin: ["Wrong PIN. Try again. (Hint for this demo: 123456)", "PIN salah. Cuba lagi. (Petunjuk demo: 123456)"],
   wrongPin: ["That PIN is wrong. Try again.", "PIN itu salah. Cuba lagi."],
   pinChanged: ["PIN changed", "PIN ditukar"],
   pinChangedText: ["Use your new PIN for your next payment.", "Guna PIN baharu untuk bayaran seterusnya."],
