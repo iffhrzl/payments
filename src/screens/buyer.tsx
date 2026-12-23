@@ -7,9 +7,12 @@ import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, Payment
 import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
+import { PointsCard, PointsEarned, UsePoints, pointsToUse } from "./points"
+import { takePoints } from "../points"
 import type { IconName } from "../icons"
 import { useCountdown } from "./account"
 import { autoRowText } from "./auto"
+import { zhTime } from "../strings"
 
 const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 
@@ -28,6 +31,13 @@ export function methodLabel(app: AppState, m: Tx["method"], bank?: string) {
   return bank ? `${t("onlineBanking")} – ${bank}` : t("onlineBanking")
 }
 /** The demo "paused" state shows one payment that has waited 5 days */
+/** Top-up names follow the chosen language; seller names stay as they are */
+export function txName(app: AppState, tx: Tx) {
+  if (tx.gift) return tx.gift.dir === "out" ? app.t("festiveTo", { name: tx.gift.to }) : app.t("festiveFrom", { name: tx.gift.from ?? tx.name })
+  if (tx.kind !== "topup") return tx.name
+  if (tx.to === "online") return tx.auto ? app.t("autoTopupName") : app.t("topUpOnlineName")
+  return tx.auto ? app.t("refillName") : app.t("topUpPocket")
+}
 export function viewTx(app: AppState, tx: Tx): Tx {
   if (tx.id === "w3" && tx.status === "waiting" && app.demo.pocketState === "paused") return { ...tx, when: "18 Dec, 7:40 AM", waitingDays: 5 }
   return tx
@@ -51,8 +61,8 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
   const when = v.day === "today" && withSource && !v.when.startsWith("Today") ? `${app.t("today")}, ${v.when}` : v.when
   return (
     <TxRow
-      name={v.name}
-      meta={withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`}
+      name={txName(app, v)}
+      meta={(withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`) + (v.cross ? ` · Rp ${v.cross.foreign.toLocaleString("id-ID")}` : "")}
       amount={`${sign(v)}${rm(v.amount)}`}
       status={v.status}
       statusLabel={statusLabel(app, v)}
@@ -62,6 +72,7 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
 }
 function localWhen(app: AppState, s: string) {
   if (app.lang === "en") return s
+  if (app.lang === "zh") return zhTime(s.replace("Today, ", app.t("today") + " ").replace("Yesterday, ", app.t("yesterday") + " "))
   return s.replace("Today", app.t("today")).replace("Yesterday", app.t("yesterday")).replace(/ AM/g, " PG").replace(/ PM/g, " PTG")
 }
 
@@ -158,6 +169,32 @@ export function Home() {
           <Button icon="pay" disabled={paused} onClick={() => app.go("pay")} style={{ flex: 1 }}>{t("pay")}</Button>
         </div>
       </div>
+
+      <PointsCard />
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+        <span className="t-b16sb c-primary">{t("services")}</span>
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
+          <button type="button" onClick={() => app.go("festive")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="envelope" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("festiveMoney")}</span>
+          </button>
+          <button type="button" onClick={() => app.go("fares")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="boat" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("payFare")}</span>
+          </button>
+          <button type="button" onClick={() => app.go("border")} style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 6, padding: "8px 4px", border: 0, borderRadius: 12, background: "transparent" }}>
+            <span style={{ width: 48, height: 48, borderRadius: 14, display: "flex", alignItems: "center", justifyContent: "center", background: "var(--bg-brand-subtle)" }}>
+              <Icon name="globe" size={24} color="var(--icon-brand)" />
+            </span>
+            <span className="t-c12 c-primary" style={{ textAlign: "center" }}>{t("acrossBorder")}</span>
+          </button>
+        </div>
+      </section>
 
       <section style={{ display: "flex", flexDirection: "column", gap: 8 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
@@ -469,7 +506,7 @@ export function TopUpDone({ online }: { online?: boolean }) {
 
 /* ---------- pay with no internet ---------- */
 
-function CameraView({ height = 516, onTap, status }: { height?: number; onTap?: () => void; status?: ReactNode }) {
+export function CameraView({ height = 516, onTap, status }: { height?: number; onTap?: () => void; status?: ReactNode }) {
   return (
     <button type="button" onClick={onTap} aria-label="camera" style={{ position: "relative", height, borderRadius: 16, background: "var(--bg-inverse)", border: 0, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 16, overflow: "hidden", flex: "none" }}>
       <span style={{ position: "relative", width: 200, height: 200 }}>
@@ -615,9 +652,11 @@ export function PaySuccess() {
           [t("paidFrom"), source(app, tx)],
           [t("paidTo"), tx.name],
           [t("method"), methodLabel(app, tx.method)],
+          ...(tx.ptsUsed ? [[t("pointsUsedRow"), t("ptsWorth", { n: tx.ptsUsed, a: rm(tx.ptsUsed / 100) })] as [string, string]] : []),
           [t("status"), tx.status === "confirmed" ? <Tag status="confirmed">{t("paid")}</Tag> : <Tag status="waiting">{t("waitingToSync")}</Tag>],
         ]}
       />
+      <PointsEarned tx={tx} />
       {!online && tx.status === "waiting" && <Alert type="info" title={t("syncsItself")}>{t("syncsItselfText")}</Alert>}
     </Screen>
   )
@@ -732,10 +771,13 @@ export function PayConfirm() {
   const { t } = app
   const [from, setFrom] = useState<"online" | "pocket">((app.params.from as "online" | "pocket") ?? "online")
   const [value, setValue] = useState("45.00")
+  const [usePts, setUsePts] = useState(false)
   const a = parseAmount(value)
-  const err = from === "online" ? (a > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : "") : a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
+  const ptsUsed = from === "online" && usePts && app.demo.online ? pointsToUse(app, a) : 0
+  const net = Math.round((a - ptsUsed / 100) * 100) / 100
+  const err = from === "online" ? (net > app.balance ? t("notEnoughOnline", { a: rm(app.balance) }) : "") : a > OFFLINE_LIMIT ? t("overLimit") : a > app.pocket ? t("pocketTooLow", { a: rm(app.pocket) }) : ""
   const go = () => {
-    if (from === "online") return app.go("payPin", { amount: a })
+    if (from === "online") return app.go("payPin", { amount: net, ptsUsed })
     const s = nowStamp()
     const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount: a, when: s.when, day: "today", method: "duitnow", from: "pocket", status: app.demo.online ? "confirmed" : "waiting", ref: newRef(), date: s.date }
     app.setPocket(Math.round((app.pocket - a) * 100) / 100)
@@ -750,9 +792,9 @@ export function PayConfirm() {
         <>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span className="t-b14 c-secondary">{t("total")}</span>
-            <span className="t-amount c-primary">RM{rm(a)}</span>
+            <span className="t-amount c-primary">RM{rm(net)}</span>
           </div>
-          <Button onClick={go} disabled={!a || !!err}>{t("payAmount", { a: rm(a) })}</Button>
+          <Button onClick={go} disabled={!a || !!err}>{t("payAmount", { a: rm(net) })}</Button>
         </>
       }
     >
@@ -772,6 +814,7 @@ export function PayConfirm() {
         <PaymentOption icon="wallet" title={t("onlineBalance")} description={t("available", { a: rm(app.balance) })} selected={from === "online"} onClick={() => setFrom("online")} />
         <PaymentOption icon="offline" title={t("noInternetPocket")} description={t("pocketUpTo", { a: rm(app.pocket) })} selected={from === "pocket"} onClick={() => setFrom("pocket")} disabled={app.demo.pocketState === "paused"} />
       </div>
+      {from === "online" ? <UsePoints amount={a} on={usePts} onChange={setUsePts} /> : <span className="t-c12 c-secondary">{t("pointsNotPocket")}</span>}
     </Screen>
   )
 }
@@ -780,6 +823,10 @@ export function PayPin() {
   const app = useApp()
   const { t } = app
   const amount = Number(app.params.amount ?? 45)
+  const name = String(app.params.name ?? "Kedai Runcit Ah Seng")
+  const festive = app.params.festive as { theme: string; message: string } | undefined
+  const cross = app.params.cross as Tx["cross"]
+  const ptsUsed = Number(app.params.ptsUsed ?? 0)
   const [pin, setPin] = useState("")
   const [err, setErr] = useState(false)
   const [shake, setShake] = useState(0)
@@ -793,10 +840,11 @@ export function PayPin() {
     }
     const id = setTimeout(() => {
       const s = nowStamp()
-      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name: "Kedai Runcit Ah Seng", amount, when: s.when, day: "today", method: "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date }
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined, cross, ptsUsed: ptsUsed || undefined }
       app.setBalance(Math.round((app.balance - amount) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
-      app.replace("paySuccess", { tx })
+      if (ptsUsed) app.setPoints((p) => takePoints(p, ptsUsed, { id: `s${tx.id}`, kind: "spend", label: name, pts: -ptsUsed, date: s.date }))
+      app.replace(festive ? "festiveSent" : cross ? "borderDone" : "paySuccess", { tx })
     }, 500)
     return () => clearTimeout(id)
   }, [pin])
@@ -822,7 +870,7 @@ export function PayPin() {
         </>
       }
     >
-      <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{t("payingTo", { a: rm(amount), name: "Kedai Runcit Ah Seng" })}</p>
+      <p className="t-b14 c-secondary" style={{ margin: 0, alignSelf: "stretch" }}>{festive ? t("sendingTo", { a: rm(amount), name }) : t("payingTo", { a: rm(amount), name })}</p>
       <div key={shake} className={shake ? "shake" : undefined} style={{ display: "flex", gap: 16 }}>
         {Array.from({ length: 6 }, (_, i) => <span key={i} style={{ width: 14, height: 14, borderRadius: 7, background: err && pin.length === 6 ? "var(--icon-danger)" : i < pin.length ? "var(--action-primary)" : "var(--bg-subtle)" }} />)}
       </div>
@@ -957,7 +1005,7 @@ function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
             {g.items.map((x) => {
               const d = splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang)
               return (
-                <TxRow key={x.id} name={x.name} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
+                <TxRow key={x.id} name={txName(app, x)} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
               )
             })}
           </List>
@@ -1003,6 +1051,7 @@ export function PaymentDetails() {
       title={t("paymentDetails")}
       actions={
         <>
+          {tx.fare && <Button onClick={() => app.go("fareTicket", { tx })}>{t("seeTicket")}</Button>}
           <Button type="secondary" icon="share" onClick={() => share(`${tx.ref} RM${rm(tx.amount)} → ${tx.name}`)}>{t("shareReceipt")}</Button>
           <Button type="tertiary">{t("reportProblem")}</Button>
         </>
@@ -1025,6 +1074,9 @@ export function PaymentDetails() {
           ...(tx.agent ? [[t("paidTo"), tx.agent] as [string, string]] : []),
           [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
+          ...(tx.gift ? [[t("messageLabel"), tx.gift.message] as [string, string]] : []),
+          ...(tx.ptsUsed ? [[t("pointsUsedRow"), t("ptsWorth", { n: tx.ptsUsed, a: rm(tx.ptsUsed / 100) })] as [string, string]] : []),
+          ...(tx.cross ? [[t("priceLabel"), `Rp ${tx.cross.foreign.toLocaleString("id-ID")}`] as [string, string], [t("rateLabel"), `RM1 = Rp ${tx.cross.rate.toLocaleString("id-ID")}`] as [string, string]] : []),
           [t("dateTime"), at(tx.date)],
         ]}
       />
@@ -1153,13 +1205,13 @@ export function BankLogo({ b }: { b: (typeof BANKS)[number] }) {
 }
 
 const AGENTS = [
-  { name: "Kedai Runcit Ah Seng", town: "Kapit", meta: ["BSN agent · 350 m · Open until 10 PM", "Ejen BSN · 350 m · Buka sehingga 10 mlm"] },
-  { name: "Pos Malaysia Kapit", town: "Kapit", meta: ["1.2 km · Open until 5 PM", "1.2 km · Buka sehingga 5 ptg"] },
-  { name: "Kedai Kopi Lim", town: "Kapit", meta: ["1.6 km · Open until 6 PM", "1.6 km · Buka sehingga 6 ptg"] },
-  { name: "Kapit Mini Market", town: "Kapit", meta: ["2.1 km · Open until 9 PM", "2.1 km · Buka sehingga 9 mlm"] },
-  { name: "Kedai Telefon Song", town: "Song", meta: ["38 km · Open until 8 PM", "38 km · Buka sehingga 8 mlm"] },
-  { name: "Pos Malaysia Sibu", town: "Sibu", meta: ["140 km · Open until 5 PM", "140 km · Buka sehingga 5 ptg"] },
-  { name: "Kedai Runcit Belaga", town: "Belaga", meta: ["160 km · Open until 9 PM", "160 km · Buka sehingga 9 mlm"] },
+  { name: "Kedai Runcit Ah Seng", town: "Kapit", meta: ["BSN agent · 350 m · Open until 10 PM", "Ejen BSN · 350 m · Buka sehingga 10 mlm", "BSN 代理 · 350 米 · 营业至晚上 10 点"] },
+  { name: "Pos Malaysia Kapit", town: "Kapit", meta: ["1.2 km · Open until 5 PM", "1.2 km · Buka sehingga 5 ptg", "1.2 公里 · 营业至下午 5 点"] },
+  { name: "Kedai Kopi Lim", town: "Kapit", meta: ["1.6 km · Open until 6 PM", "1.6 km · Buka sehingga 6 ptg", "1.6 公里 · 营业至下午 6 点"] },
+  { name: "Kapit Mini Market", town: "Kapit", meta: ["2.1 km · Open until 9 PM", "2.1 km · Buka sehingga 9 mlm", "2.1 公里 · 营业至晚上 9 点"] },
+  { name: "Kedai Telefon Song", town: "Song", meta: ["38 km · Open until 8 PM", "38 km · Buka sehingga 8 mlm", "38 公里 · 营业至晚上 8 点"] },
+  { name: "Pos Malaysia Sibu", town: "Sibu", meta: ["140 km · Open until 5 PM", "140 km · Buka sehingga 5 ptg", "140 公里 · 营业至下午 5 点"] },
+  { name: "Kedai Runcit Belaga", town: "Belaga", meta: ["160 km · Open until 9 PM", "160 km · Buka sehingga 9 mlm", "160 公里 · 营业至晚上 9 点"] },
 ] as const
 const NEARBY = 2
 
@@ -1201,7 +1253,7 @@ export function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode
 function AgentRow({ i, picked, onClick }: { i: number; picked: boolean; onClick: () => void }) {
   const app = useApp()
   const g = AGENTS[i]
-  return <PickRow lead={<IconTile icon="payout" iconSize={18} />} name={g.name} meta={g.meta[app.lang === "en" ? 0 : 1]} picked={picked} onClick={onClick} />
+  return <PickRow lead={<IconTile icon="payout" iconSize={18} />} name={g.name} meta={g.meta[app.lang === "en" ? 0 : app.lang === "ms" ? 1 : 2]} picked={picked} onClick={onClick} />
 }
 
 export function TopupRedirect() {
@@ -1267,7 +1319,7 @@ export function TopupAgent() {
           <IconTile icon="payout" iconSize={20} />
           <span style={{ display: "flex", flexDirection: "column", gap: 2 }}>
             <span className="t-b14sb c-primary">{ag.name}</span>
-            <span className="t-c12 c-secondary">{ag.meta[app.lang === "en" ? 0 : 1]}</span>
+            <span className="t-c12 c-secondary">{ag.meta[app.lang === "en" ? 0 : app.lang === "ms" ? 1 : 2]}</span>
           </span>
         </div>
       </div>

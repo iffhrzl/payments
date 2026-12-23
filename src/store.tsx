@@ -1,5 +1,7 @@
 import { createContext, useContext } from "react"
 import type { Lang, T } from "./strings"
+import type { Points } from "./points"
+import { zhTime } from "./strings"
 
 export type Route =
   // account
@@ -16,7 +18,15 @@ export type Route =
   | "activity" | "paymentDetails" | "syncDetails" | "waitingLong" | "syncing"
   // seller
   | "sellerSignIn" | "sellerSetup" | "sellerStep1" | "sellerStep2" | "sellerStep3" | "sellerStep4" | "sellerReady"
-  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity"
+  | "sellerHome" | "receive" | "receiveCode" | "received" | "payoutS" | "payoutDone" | "sellerActivity" | "marketSummary"
+  // festive money
+  | "festive" | "festiveSent" | "festiveOpen"
+  // transport fares
+  | "fares" | "farePay" | "fareTicket"
+  // across the border
+  | "border" | "borderScan" | "borderConfirm" | "borderDone"
+  // points
+  | "points" | "pointsItem" | "voucherShow" | "pointsHelp" | "sellerVoucher"
 
 export type TxStatus = "confirmed" | "waiting" | "failed"
 export type Method = "tap" | "scan" | "duitnow" | "online" | "balance" | "fpx" | "agent"
@@ -43,6 +53,14 @@ export type Tx = {
   auto?: boolean
   /** Where a top-up went */
   to?: "pocket" | "online"
+  /** Festive money sent or received */
+  gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in" }
+  /** Transport fare: route, passengers and ticket number */
+  fare?: { route: string; pax: number; ticket: string }
+  /** Paid across the border: the foreign amount and the rate used */
+  cross?: { cur: "IDR"; foreign: number; rate: number; place: string }
+  /** Points used to pay part of this payment */
+  ptsUsed?: number
 }
 
 export type Demo = {
@@ -53,6 +71,7 @@ export type Demo = {
   sync: "ok" | "fail"
   buyerPays: "pocket" | "online"
   autoTopup: "ok" | "declined"
+  voucherScan: "ok" | "used"
 }
 
 export type Sale = { id: string; buyer: string; amount: number; when: string; date: string; day: "today" | "yesterday" | "older"; method: "tap" | "scan" | "online"; status: TxStatus; ref?: string }
@@ -87,6 +106,8 @@ export type AppState = {
   setSellerReady: (b: boolean) => void
   sales: Sales
   setSales: (s: Partial<Sales>) => void
+  points: Points
+  setPoints: (f: (p: Points) => Points) => void
   /** Data passed between screens */
   params: Record<string, unknown>
   route: Route
@@ -148,6 +169,10 @@ const MONTHS: Record<string, [string, string]> = {
 export function splitDate(date: string, lang: Lang) {
   const m = date.match(/^(\d+) (\w{3})(?: \d{4})?,? ?(.*)$/)
   if (!m) return { day: date, time: "" }
+  if (lang === "zh") {
+    const mi = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"].indexOf(m[2]) + 1
+    return { day: `${mi}月${m[1]}日`, time: zhTime(m[3]) }
+  }
   const month = MONTHS[m[2]]?.[lang === "en" ? 0 : 1] ?? m[2]
   const time = lang === "en" ? m[3] : m[3].replace(" AM", " PG").replace(" PM", " PTG")
   return { day: `${m[1]} ${month}`, time }
@@ -194,3 +219,7 @@ export function parseDate(date: string) {
 }
 /** "Today" in this prototype */
 export const TODAY = new Date(2026, 11, 22)
+
+/** Market mode session. Cash sales recorded there are listed alongside digital ones. */
+export const market: { startedAt: Date | null; endedAt: Date | null; cash: { id: string; amount: number; when: string }[] } = { startedAt: null, endedAt: null, cash: [] }
+export function resetMarket() { market.startedAt = null; market.endedAt = null; market.cash = [] }

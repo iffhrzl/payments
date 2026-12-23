@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react"
+import { LANGS } from "../strings"
 import { POCKET_MAX, deletion, pocketRefill, rm, useApp } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, Dialog, Mark, SettingGroup, SettingRow, Tag, TextField } from "../ui"
@@ -97,7 +98,7 @@ export function NotifSettings() {
 export function Language() {
   const app = useApp()
   const { t } = app
-  const langs = [["en", "English"], ["ms", "Bahasa Melayu"]] as const
+  const langs = LANGS
   return (
     <Screen back title={t("language")}>
       <SettingGroup>
