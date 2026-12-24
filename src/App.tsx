@@ -3,8 +3,8 @@ import type { ReactNode } from "react"
 import { makeT } from "./strings"
 import type { Lang } from "./strings"
 import { LANGS } from "./strings"
-import { AppContext, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto, resetMarket } from "./store"
-import type { AppState, Demo, Note, Route, Sales, Tx } from "./store"
+import { AppContext, INITIAL_GIFT, INITIAL_SALES, INITIAL_TXS, loadedOnce, readState, deletion, resetAuto, resetMarket } from "./store"
+import type { AppState, Demo, Gift, Note, Route, Sales, Tx } from "./store"
 import * as A from "./screens/account"
 import * as B from "./screens/buyer"
 import * as S from "./screens/seller"
@@ -137,6 +137,7 @@ export default function App() {
   const [balance, setBalance] = useState(120)
   const [txs, setTxsState] = useState<Tx[]>(INITIAL_TXS)
   const [sellerReady, setSellerReady] = useState(SELLER_ROUTES.includes(start))
+  const [gift, setGiftState] = useState<Gift>(INITIAL_GIFT)
   const [sales, setSalesState] = useState<Sales>(INITIAL_SALES)
   const [points, setPoints] = useState<Points>(INITIAL_POINTS)
   // Payments earn points: straight away when confirmed, or when a no-internet payment syncs.
@@ -167,11 +168,12 @@ export default function App() {
   const app: AppState = useMemo(() => {
     const t = makeT(lang)
     return {
-      lang, t, demo, account, pocket, balance, txs, sellerReady, sales, points, setPoints,
+      lang, t, demo, account, pocket, balance, txs, gift, sellerReady, sales, points, setPoints,
       setLang,
       setDemo: (d) => setDemoState((old) => ({ ...old, ...d })),
       setAccount, setPocket, setBalance, setSellerReady,
       setTxs: (f) => setTxsState(f),
+      setGift: (g) => setGiftState((old) => ({ ...old, ...g })),
       setSales: (s) => setSalesState((old) => ({ ...old, ...s })),
       params: top.params,
       route: top.route,
@@ -181,7 +183,7 @@ export default function App() {
       back: () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s)),
       notify: (n) => setNote({ ...n, id: Date.now() }),
     }
-  }, [lang, demo, account, pocket, balance, txs, sellerReady, sales, points, top])
+  }, [lang, demo, account, pocket, balance, txs, gift, sellerReady, sales, points, top])
   appRef.current = app
 
   // Going back online: the buyer's waiting payments sync, the seller's waiting sales confirm.
@@ -207,6 +209,7 @@ export default function App() {
     setPocket(45)
     setBalance(120)
     setTxsState(INITIAL_TXS)
+    setGiftState(INITIAL_GIFT)
     setSellerReady(false)
     setSalesState(INITIAL_SALES)
     prevTxs.current = INITIAL_TXS
@@ -232,7 +235,7 @@ export default function App() {
 
 /* ---------- demo controls (not part of the app) ---------- */
 
-const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; seller?: boolean; demo?: Partial<Demo> }[] = [
+const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; seller?: boolean; demo?: Partial<Demo>; /** Festive money arrives after the jump */ gift?: boolean }[] = [
   { label: "Splash", route: "splash" },
   { label: "Log in", route: "login" },
   { label: "Sign up", route: "signupPhone" },
@@ -242,7 +245,7 @@ const JUMPS: { label: string; route: Route; params?: Record<string, unknown>; se
   { label: "Pay with internet", route: "payOnline" },
   { label: "Activity", route: "activity" },
   { label: "Festive money", route: "festive" },
-  { label: "Open festive money", route: "festiveOpen" },
+  { label: "Receive festive money", route: "home", gift: true },
   { label: "Pay a fare", route: "fares" },
   { label: "Pay across the border", route: "border" },
   { label: "Points", route: "points" },
@@ -316,6 +319,10 @@ function DemoPanel({ app, frame, onFrame, onRestart }: { app: AppState; frame: b
         <Seg label={t("demoSync")} value={demo.sync} options={[["ok", t("demoSyncOk")], ["fail", t("demoSyncFail")]]} onChange={(v) => app.setDemo({ sync: v })} />
         <Seg label={t("demoAuto")} value={demo.autoTopup} options={[["ok", t("demoAutoOk")], ["declined", t("demoAutoDeclined")]]} onChange={(v) => app.setDemo({ autoTopup: v })} />
         <button type="button" onClick={() => { AU.runAutoTopup(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoAutoRun")}</button>
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span className="t-c12sb c-secondary">{t("festiveMoney")}</span>
+          <button type="button" onClick={() => { F.skip48Hours(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoGiftRun")}</button>
+        </div>
         <Seg label={t("demoBuyerPays")} value={demo.buyerPays} options={[["pocket", t("noInternetPocket")], ["online", t("onlineBalance")]]} onChange={(v) => app.setDemo({ buyerPays: v })} />
         <Seg label={t("demoPoints")} value={app.points.debt > 0 ? "neg" : "normal"} options={[["normal", t("demoPointsNormal")], ["neg", t("demoPointsNeg")]]} onChange={(v) => app.setPoints(() => (v === "neg" ? NEGATIVE_POINTS : INITIAL_POINTS))} />
         <Seg label={t("demoVoucher")} value={demo.voucherScan} options={[["ok", t("demoVoucherOk")], ["used", t("demoVoucherUsed")]]} onChange={(v) => app.setDemo({ voucherScan: v })} />
@@ -331,9 +338,10 @@ function DemoPanel({ app, frame, onFrame, onRestart }: { app: AppState; frame: b
                   if (j.seller) app.setSellerReady(true)
                   app.setAccount(j.seller ? "seller" : "buyer")
                   app.root(j.route, j.params)
+                  if (j.gift) F.receiveGift(app)
                   setOpen(false)
                 }}
-                style={{ padding: "6px 10px", borderRadius: 999, border: "1px solid var(--border-default)", background: app.route === j.route ? "var(--bg-brand-subtle)" : "var(--bg-surface)", color: "var(--text-primary)" }}
+                style={{ padding: "6px 10px", borderRadius: 999, border: "1px solid var(--border-default)", background: app.route === j.route && !j.gift ? "var(--bg-brand-subtle)" : "var(--bg-surface)", color: "var(--text-primary)" }}
               >
                 {j.label}
               </button>

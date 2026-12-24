@@ -13,6 +13,7 @@ import type { IconName } from "../icons"
 import { useCountdown } from "./account"
 import { autoRowText } from "./auto"
 import { zhTime } from "../strings"
+import { GiftCard, claimByText } from "./festive"
 
 const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 
@@ -33,6 +34,7 @@ export function methodLabel(app: AppState, m: Tx["method"], bank?: string) {
 /** The demo "paused" state shows one payment that has waited 5 days */
 /** Top-up names follow the chosen language; seller names stay as they are */
 export function txName(app: AppState, tx: Tx) {
+  if (tx.gift && tx.kind === "refund") return app.t("giftBackName", { name: tx.gift.to })
   if (tx.gift) return tx.gift.dir === "out" ? app.t("festiveTo", { name: tx.gift.to }) : app.t("festiveFrom", { name: tx.gift.from ?? tx.name })
   if (tx.kind !== "topup") return tx.name
   if (tx.to === "online") return tx.auto ? app.t("autoTopupName") : app.t("topUpOnlineName")
@@ -45,8 +47,12 @@ export function viewTx(app: AppState, tx: Tx): Tx {
 function statusLabel(app: AppState, tx: Tx) {
   if (tx.status === "failed") return app.t("didntSync")
   if (tx.status === "waiting") return tx.waitingDays ? app.t("waitingDays", { n: tx.waitingDays }) : app.t("waitingToSync")
+  if (tx.kind === "refund") return app.t("giftReturned")
+  if (tx.gift?.claim) return app.t(tx.gift.claim === "open" ? "giftNotOpened" : tx.gift.claim === "opened" ? "giftOpened" : "giftReturned")
   return tx.kind === "topup" ? app.t("added") : app.t("paid")
 }
+/** Tag colour: festive money nobody has opened yet looks like something still waiting */
+const tone = (tx: Tx) => (tx.gift?.claim === "open" ? "waiting" : tx.status)
 function sign(tx: Tx) {
   return tx.kind === "topup" || tx.kind === "refund" ? "+ RM" : "– RM"
 }
@@ -64,7 +70,7 @@ export function Row({ tx, withSource = true }: { tx: Tx; withSource?: boolean })
       name={txName(app, v)}
       meta={(withSource ? `${localWhen(app, when)} · ${v.kind === "topup" ? app.t("onlineBalance") : source(app, v)}` : `${v.when} · ${methodLabel(app, v.method, v.bank)}`) + (v.cross ? ` · Rp ${v.cross.foreign.toLocaleString("id-ID")}` : "")}
       amount={`${sign(v)}${rm(v.amount)}`}
-      status={v.status}
+      status={tone(v)}
       statusLabel={statusLabel(app, v)}
       onClick={() => openTx(app, v)}
     />
@@ -78,7 +84,7 @@ function localWhen(app: AppState, s: string) {
 
 export function nowStamp() {
   const d = new Date()
-  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
+  const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" }).replace(/\s/g, " ")
   return { when: `Today, ${time}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}` }
 }
 let seq = 8300
@@ -130,7 +136,7 @@ export function Home() {
         <div style={{ display: "flex", gap: 8 }}>
           <button type="button" aria-label={t("notifications")} onClick={() => app.go("notifications")} style={{ position: "relative", width: 40, height: 40, borderRadius: 20, background: "var(--bg-surface)", border: "1px solid var(--border-subtle)", display: "flex", alignItems: "center", justifyContent: "center" }}>
             <Icon name="bell" size={20} color="var(--icon-primary)" />
-            {!(readState.updates && readState.offers) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
+            {(app.gift.state === "new" || !(readState.updates && readState.offers)) && <span style={{ position: "absolute", top: 6, right: 7, width: 10, height: 10, borderRadius: 5, background: "var(--action-danger)", border: "2px solid var(--bg-surface)" }} />}
           </button>
           <button type="button" aria-label={demo.online ? t("profileOnline") : t("profileOffline")} onClick={() => app.root("profile")} className="t-b14sb c-brand" style={{ position: "relative", width: 40, height: 40, borderRadius: 999, background: "var(--bg-brand-subtle)", border: 0 }}>
             IR
@@ -263,6 +269,16 @@ export function Notifications() {
       )}
       {tab === 0 ? (
         <div style={{ display: "flex", flexDirection: "column" }}>
+          {app.gift.state !== "opened" && (
+            <button type="button" onClick={() => app.go("festiveOpen")} style={{ display: "flex", gap: 12, padding: "16px 0", border: 0, borderBottom: "1px solid var(--border-subtle)", background: "none", textAlign: "left", alignItems: "flex-start" }}>
+              <IconTile icon="envelope" iconSize={20} />
+              <span style={{ display: "flex", flexDirection: "column", gap: 4, flex: 1 }}>
+                <span className="t-b14sb c-primary">{app.gift.state === "new" ? t("youGotEnvelope", { name: app.gift.from }) : t("giftExpired", { name: app.gift.from })}</span>
+                <span className="t-c12 c-secondary">{app.gift.state === "new" ? t("giftOpenByLong", { d: claimByText(app, app.gift.sent), name: app.gift.from }) : t("giftExpiredText", { name: app.gift.from })}</span>
+              </span>
+              {app.gift.state === "new" && <span style={{ width: 8, height: 8, borderRadius: 4, background: "var(--action-accent)", marginTop: 6, flex: "none", outline: "1px solid var(--border-accent)" }} />}
+            </button>
+          )}
           {updates.map(([icon, title, text, time, unread, warn]) => (
             <div key={title} style={{ display: "flex", gap: 12, padding: "16px 0", borderBottom: "1px solid var(--border-subtle)", alignItems: "flex-start" }}>
               <IconTile icon={icon} tone={warn ? "warning" : "brand-subtle"} iconSize={20} />
@@ -840,7 +856,7 @@ export function PayPin() {
     }
     const id = setTimeout(() => {
       const s = nowStamp()
-      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out" } : undefined, cross, ptsUsed: ptsUsed || undefined }
+      const tx: Tx = { id: `p${Date.now()}`, kind: "payment", name, amount, when: s.when, day: "today", method: festive ? "balance" : "duitnow", from: "online", status: "confirmed", ref: newRef(), date: s.date, gift: festive ? { theme: festive.theme, message: festive.message, to: name, dir: "out", claim: "open" } : undefined, cross, ptsUsed: ptsUsed || undefined }
       app.setBalance(Math.round((app.balance - amount) * 100) / 100)
       app.setTxs((txs) => [tx, ...txs])
       if (ptsUsed) app.setPoints((p) => takePoints(p, ptsUsed, { id: `s${tx.id}`, kind: "spend", label: name, pts: -ptsUsed, date: s.date }))
@@ -959,6 +975,7 @@ export function Activity() {
     )
   return (
     <Screen title={t("activity")} nav="activity" contentStyle={{ padding: "16px 16px 24px", gap: 16 }}>
+      <GiftCard />
       <Tabs tabs={[t("waitingN", { n: waiting.length }), t("history")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
         <>
@@ -1005,7 +1022,7 @@ function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
             {g.items.map((x) => {
               const d = splitDate(x.waitingDays ? "18 Dec 2026, 7:40 AM" : x.date, app.lang)
               return (
-                <TxRow key={x.id} name={txName(app, x)} meta={`${d.day}, ${d.time} · ${history ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={x.status} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
+                <TxRow key={x.id} name={txName(app, x)} meta={`${d.day}, ${d.time} · ${history && x.kind !== "refund" ? methodLabel(app, x.method, x.bank) : source(app, x)}`} amount={`${sign(x)}${rm(x.amount)}`} status={tone(x)} statusLabel={statusLabel(app, x)} onClick={() => openTx(app, x)} />
               )
             })}
           </List>
@@ -1018,15 +1035,32 @@ function DayGroups({ txs, history }: { txs: Tx[]; history?: boolean }) {
 export function PaymentDetails() {
   const app = useApp()
   const { t } = app
-  const tx = app.params.tx as Tx
+  // The latest copy, because festive money can be opened or returned after this screen was linked.
+  const tx = app.txs.find((x) => x.id === (app.params.tx as Tx).id) ?? (app.params.tx as Tx)
   const isTopUp = tx.kind === "topup"
+  const isRefund = tx.kind === "refund"
+  const sentGift = tx.gift?.claim ? tx.gift : undefined
   const toOnline = isTopUp && tx.to === "online"
   const how = methodLabel(app, tx.method, tx.bank)
   const [tab, setTab] = useState(0)
   const at = (date: string) => { const d = splitDate(date, app.lang); return `${d.day}, ${d.time}` }
   const done = tx.status === "confirmed"
   const syncedAt = shiftDate(tx.date, 38)
-  const steps: Step[] = isTopUp
+  const giftSteps = (g: NonNullable<Tx["gift"]>): Step[] => {
+    const sentAt = isRefund ? shiftDate(tx.date, -48 * 60) : tx.date
+    const by = claimByText(app, sentAt)
+    return [
+      { title: t("tlGiftSent"), time: at(sentAt), state: "done" },
+      ...(g.claim === "opened"
+        ? [{ title: t("tlGiftOpened", { name: g.to }), time: g.openedAt && at(g.openedAt), state: "done" } as Step]
+        : g.claim === "returned"
+          ? [{ title: t("tlGiftMissed"), time: by, state: "failed" } as Step, { title: t("tlGiftBack"), time: by, state: "done" } as Step]
+          : [{ title: t("tlGiftWait", { name: g.to }), note: t("giftRule", { name: g.to, d: by, a: rm(tx.amount) }), state: "current" } as Step]),
+    ]
+  }
+  const steps: Step[] = sentGift
+    ? giftSteps(sentGift)
+    : isTopUp
     ? [
         { title: t("tlRequested"), time: at(tx.date), note: toOnline ? how : t("tlRequestedNote"), state: "done" },
         { title: toOnline ? t("tlAddedOnline") : t("tlAddedPocket"), time: at(tx.date), state: "done" },
@@ -1058,9 +1092,9 @@ export function PaymentDetails() {
       }
     >
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 4, textAlign: "center" }}>
-        <span className="t-c12 c-secondary">{isTopUp ? t("addedTo") : t("youPaid")}</span>
+        <span className="t-c12 c-secondary">{isRefund ? t("returnedTo") : isTopUp ? t("addedTo") : sentGift ? t("youSent") : t("youPaid")}</span>
         <span className="t-amount-lg c-primary">RM{rm(tx.amount)}</span>
-        <span className="t-b14 c-secondary">{isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : t("toName", { name: tx.name })}</span>
+        <span className="t-b14 c-secondary">{isRefund ? t("onlineBalance") : isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : t("toName", { name: tx.name })}</span>
       </div>
       <Tabs tabs={[t("progress"), t("detailsTitle")]} active={tab} onChange={setTab} />
       {tab === 0 ? (
@@ -1070,9 +1104,9 @@ export function PaymentDetails() {
         amount={tx.amount}
         rows={[
           [t("receiptNo"), tx.ref],
-          [t("paidFrom"), toOnline ? (tx.method === "agent" ? t("cashWord") : tx.bank || t("onlineBanking")) : isTopUp ? t("onlineBalance") : source(app, tx)],
+          [t("paidFrom"), tx.gift?.dir === "in" ? tx.gift.from : toOnline ? (tx.method === "agent" ? t("cashWord") : tx.bank || t("onlineBanking")) : isTopUp ? t("onlineBalance") : source(app, tx)],
           ...(tx.agent ? [[t("paidTo"), tx.agent] as [string, string]] : []),
-          [isTopUp ? t("addedTo") : t("paidTo"), isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
+          [isRefund ? t("returnedTo") : isTopUp ? t("addedTo") : t("paidTo"), isRefund ? t("onlineBalance") : isTopUp ? (toOnline ? t("onlineBalance") : t("noInternetPocket")) : tx.name],
           [t("method"), how],
           ...(tx.gift ? [[t("messageLabel"), tx.gift.message] as [string, string]] : []),
           ...(tx.ptsUsed ? [[t("pointsUsedRow"), t("ptsWorth", { n: tx.ptsUsed, a: rm(tx.ptsUsed / 100) })] as [string, string]] : []),

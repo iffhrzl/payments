@@ -1,9 +1,10 @@
 import { useEffect, useId, useRef, useState } from "react"
-import { cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
-import type { Tx } from "../store"
+import { INITIAL_GIFT, claimBy, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
+import type { AppState, Tx } from "../store"
 import type { StringKey } from "../strings"
 import { Screen } from "../layout"
-import { Alert, Button, Chip, Details, TextField } from "../ui"
+import { Alert, Button, Chip, Details, ResultHeader, TextField } from "../ui"
+import { newRef, nowStamp } from "./buyer"
 
 /* ---------- festive envelopes ---------- */
 
@@ -122,12 +123,60 @@ export function Envelope({ theme, width = 120, open = false, folds = false }: { 
   )
 }
 
+/* ---------- the 48-hour rule ---------- */
+
+/** "24 December, 8:30 AM": when unopened festive money goes back to the sender */
+export function claimByText(app: AppState, sent: string) {
+  const d = splitDate(claimBy(sent), app.lang)
+  return `${d.day}, ${d.time}`
+}
+
+/** Demo: festive money arrives, with a pop-down notification that opens it */
+export function receiveGift(app: AppState) {
+  app.setGift(INITIAL_GIFT)
+  app.notify({ title: app.t("youGotEnvelope", { name: INITIAL_GIFT.from }), body: app.t("giftOpenBy", { d: claimByText(app, INITIAL_GIFT.sent) }), tone: "info", onClick: () => app.go("festiveOpen") })
+}
+
+/** Demo: 48 hours pass. Unopened festive money goes back to whoever sent it. */
+export function skip48Hours(app: AppState) {
+  const { t } = app
+  const back = app.txs.filter((x) => x.gift?.claim === "open")
+  const missed = app.gift.state === "new"
+  if (missed) app.setGift({ state: "expired" })
+  if (back.length) {
+    const s = nowStamp()
+    const refunds: Tx[] = back.map((x) => ({ id: `r${x.id}`, kind: "refund", name: x.name, amount: x.amount, when: s.when, day: "today", method: "balance", from: "online", to: "online", status: "confirmed", ref: newRef(), date: claimBy(x.date), gift: { ...x.gift!, claim: "returned" } }))
+    const total = back.reduce((n, x) => n + x.amount, 0)
+    app.setBalance(Math.round((app.balance + total) * 100) / 100)
+    app.setTxs((txs) => [...refunds, ...txs.map((x) => (x.gift?.claim === "open" ? { ...x, gift: { ...x.gift, claim: "returned" as const } } : x))])
+    app.notify({ title: t("giftBackTitle", { a: rm(total) }), body: t("giftBackText", { name: back.map((x) => x.gift!.to).join(", ") }), tone: "info", onClick: () => app.root("activity", { tab: 1 }) })
+  } else if (missed) app.notify({ title: t("giftExpired", { name: app.gift.from }), body: t("giftExpiredText", { name: app.gift.from }), tone: "info" })
+  else app.notify({ title: t("demoGiftNone"), tone: "info" })
+}
+
+/** Unopened festive money, shown at the top of Activity */
+export function GiftCard() {
+  const app = useApp()
+  const { t, gift } = app
+  if (gift.state !== "new") return null
+  return (
+    <button type="button" onClick={() => app.go("festiveOpen")} style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", boxShadow: "var(--shadow-small)", textAlign: "left", width: "100%" }}>
+      <Envelope theme={themeOf(gift.theme)} width={44} />
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className="t-b14sb c-primary">{t("festiveFrom", { name: gift.from })}</span>
+        <span className="t-c12 c-warning">{t("giftOpenBy", { d: claimByText(app, gift.sent) })}</span>
+      </span>
+      <span className="t-c12sb" style={{ flex: "none", padding: "8px 16px", borderRadius: 8, background: "var(--action-primary)", color: "var(--text-on-brand)" }}>{t("openEnvelope")}</span>
+    </button>
+  )
+}
+
 /* ---------- compose ---------- */
 
 const PEOPLE = [
   { name: "Mei Ling", phone: "13-555 0188" },
   { name: "Ah Kow", phone: "16-882 1043" },
-  { name: "Mak Cik Rosnah", phone: "19-845 2210" },
+  { name: "Rosnah binti Abu", phone: "19-845 2210" },
   { name: "Jimmy Lajim", phone: "11-2345 6602" },
 ]
 
@@ -213,7 +262,7 @@ export function FestiveSent() {
       actions={
         <>
           <Button onClick={() => app.root("home")}>{t("done")}</Button>
-          <Button type="secondary" onClick={() => app.go("festiveOpen", { from: "Iffah", amount: tx.amount, theme: g.theme, message: g.message, preview: g.to })}>{t("seeTheirView", { name: g.to })}</Button>
+          <Button type="secondary" onClick={() => app.go("festiveOpen", { from: "Iffah", amount: tx.amount, theme: g.theme, message: g.message, preview: g.to, sent: tx.date, txId: tx.id })}>{t("seeTheirView", { name: g.to })}</Button>
         </>
       }
     >
@@ -235,6 +284,7 @@ export function FestiveSent() {
           ]}
         />
       </div>
+      <Alert type="info">{t("giftRule", { name: g.to, d: claimByText(app, tx.date), a: rm(tx.amount) })}</Alert>
     </Screen>
   )
 }
@@ -244,22 +294,35 @@ export function FestiveSent() {
 export function FestiveOpen() {
   const app = useApp()
   const { t } = app
-  const from = String(app.params.from ?? "Mak Cik Rosnah")
-  const amount = Number(app.params.amount ?? 50)
-  const theme = themeOf(app.params.theme as string | undefined)
-  const message = String(app.params.message ?? t(theme.greet))
+  // A preview shows what the other person sees; otherwise this is the festive money waiting for this user.
   const preview = app.params.preview as string | undefined
-  const [open, setOpen] = useState(false)
-  const credited = useRef(false)
+  const from = preview ? String(app.params.from) : app.gift.from
+  const amount = preview ? Number(app.params.amount) : app.gift.amount
+  const theme = themeOf(preview ? String(app.params.theme) : app.gift.theme)
+  const message = String((preview ? app.params.message : app.gift.message) ?? t(theme.greet))
+  const sent = preview ? String(app.params.sent) : app.gift.sent
+  const [open, setOpen] = useState(!preview && app.gift.state === "opened")
+  const needsNet = !preview && !app.demo.online && !open
+  const credited = useRef(open)
   useEffect(() => {
-    if (!open || preview || credited.current) return
+    if (!open || credited.current) return
     credited.current = true
-    const d = new Date()
-    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    const tx: Tx = { id: `g${Date.now()}`, kind: "topup", to: "online", name: from, amount, when: `Today, ${time}`, day: "today", method: "balance", from: "online", status: "confirmed", ref: `#BL-G${Math.floor(1000 + Math.random() * 8999)}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}`, gift: { theme: theme.id, message, to: "Iffah", from, dir: "in" } }
+    const { when, date } = nowStamp()
+    if (preview) {
+      app.setTxs((txs) => txs.map((x) => (x.id === app.params.txId && x.gift?.claim === "open" ? { ...x, gift: { ...x.gift, claim: "opened", openedAt: date } } : x)))
+      return
+    }
+    const tx: Tx = { id: `g${Date.now()}`, kind: "topup", name: from, amount, when, day: "today", method: "balance", from: "online", to: "online", status: "confirmed", ref: newRef(), date, gift: { theme: theme.id, message, to: "Iffah", from, dir: "in" } }
     app.setBalance(Math.round((app.balance + amount) * 100) / 100)
     app.setTxs((txs) => [tx, ...txs])
+    app.setGift({ state: "opened" })
   }, [open])
+  if (!preview && app.gift.state === "expired")
+    return (
+      <Screen back title={t("festiveMoney")} contentStyle={{ paddingTop: 48 }} actions={<Button onClick={() => app.root("home")}>{t("done")}</Button>}>
+        <ResultHeader type="warning" title={t("giftExpired", { name: from })}>{t("giftExpiredText", { name: from })}</ResultHeader>
+      </Screen>
+    )
   return (
     <Screen
       back
@@ -270,11 +333,12 @@ export function FestiveOpen() {
           <Button onClick={() => (preview ? app.back() : app.root("home"))}>{t("done")}</Button>
           {!preview && <Button type="secondary" onClick={() => app.notify({ title: t("thanksSent"), body: from, tone: "success" })}>{t("sayThanks")}</Button>}
         </>
-      ) : <Button onClick={() => setOpen(true)}>{t("openEnvelope")}</Button>}
+      ) : <Button disabled={needsNet} onClick={() => setOpen(true)}>{t("openEnvelope")}</Button>}
     >
       {preview && <div style={{ alignSelf: "stretch", textAlign: "left" }}><Alert type="info">{t("previewNote", { name: preview })}</Alert></div>}
+      {needsNet && <div style={{ alignSelf: "stretch", textAlign: "left" }}><Alert type="offline" title={t("giftNeedsNet")}>{t("giftNeedsNetText")}</Alert></div>}
       <span className="t-h4 c-primary">{t("youGotEnvelope", { name: from })}</span>
-      <button type="button" aria-label={t("openEnvelope")} onClick={() => setOpen(true)} disabled={open} className={`env-stage${open ? " is-open" : ""}`} style={{ position: "relative", border: 0, background: "none", padding: "120px 0 0", cursor: open ? "default" : "pointer" }}>
+      <button type="button" aria-label={t("openEnvelope")} onClick={() => setOpen(true)} disabled={open || needsNet} className={`env-stage${open ? " is-open" : ""}`} style={{ position: "relative", border: 0, background: "none", padding: "120px 0 0", cursor: open ? "default" : "pointer" }}>
         <div className="env-card" style={{ position: "absolute", left: 10, right: 10, top: 130, padding: "16px 12px", borderRadius: 10, background: "var(--bg-surface)", boxShadow: "var(--shadow-medium)", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
           <span className="t-amount-lg c-primary">RM{rm(amount)}</span>
           <span className="t-c12 c-secondary">{message}</span>
@@ -283,6 +347,7 @@ export function FestiveOpen() {
         {open && <span className="env-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${8 + i * 7.5}%`, background: i % 3 === 0 ? theme.accent : i % 3 === 1 ? theme.bg : "var(--action-primary)", animationDelay: `${(i % 4) * 60}ms` }} />)}</span>}
       </button>
       <span role="status" className="t-b14 c-secondary" style={{ minHeight: 20 }}>{open ? (preview ? "" : t("festiveAdded", { a: rm(amount) })) : t("tapToOpen")}</span>
+      {!open && <span className="t-c12 c-secondary" style={{ marginTop: -12 }}>{t("giftOpenByLong", { d: claimByText(app, sent), name: from })}</span>}
     </Screen>
   )
 }
