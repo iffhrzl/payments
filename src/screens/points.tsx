@@ -213,7 +213,7 @@ export function PointsItem() {
         <RewardArt it={it} size="hero" />
         <span className="t-h3 c-primary">{itemTitle(app, it)}</span>
         <span className="t-b14 c-secondary">{it.kind === "cash" ? t("toOnlineBalance") : `${it.seller}${it.place ? ` · ${it.place}` : ""}`}</span>
-        <Tag status="info" dot={false}>{t("nPts", { n: fmt(it.pts) })}</Tag>
+        <div style={{ display: "flex", justifyContent: "center" }}><Tag status="info" dot={false}>{t("nPts", { n: fmt(it.pts) })}</Tag></div>
       </div>
       {!demo.online && <Alert type="offline" title={t("claimNeedsNet")}>{t("claimNeedsNetText")}</Alert>}
       {short > 0 && demo.online && <Alert type="info">{t("needMoreText", { n: fmt(short) })}</Alert>}
