@@ -768,6 +768,9 @@ export const ZH: Record<StringKey, string> = {
   demoBuyerPays: "买家付款方式",
   demoJump: "跳转到",
   demoReset: "重新开始",
+  demoFrame: "手机边框",
+  demoFrameOn: "开",
+  demoFrameOff: "关",
   // shop code and today’s sales
   todaysSalesN: "今日销售（{n}）",
   seeTodaySummary: "查看今日总结",

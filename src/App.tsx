@@ -146,6 +146,11 @@ export default function App() {
     prevTxs.current = txs
   }, [txs])
   const [key, setKey] = useState(0)
+  // The dark frame around the phone preview. A viewing preference, so it stays as is after "Start over".
+  const [frame, setFrame] = useState(() => { try { return localStorage.getItem("bl-frame") !== "off" } catch { return true } })
+  useEffect(() => {
+    try { localStorage.setItem("bl-frame", frame ? "on" : "off") } catch {}
+  }, [frame])
   const [note, setNote] = useState<(Note & { id: number }) | null>(null)
   const top = stack[stack.length - 1]
 
@@ -213,13 +218,13 @@ export default function App() {
   return (
     <AppContext.Provider value={app}>
       <div className="stage">
-        <div className="phone">
+        <div className={frame ? "phone" : "phone no-frame"}>
           <main key={`${key}-${stack.length}-${top.route}`} style={{ flex: 1, display: "flex", flexDirection: "column", minHeight: 0 }}>
             {SCREENS[top.route]()}
           </main>
           {note && <Toast key={note.id} note={note} onClose={() => setNote(null)} />}
         </div>
-        <DemoPanel app={app} onRestart={restart} />
+        <DemoPanel app={app} frame={frame} onFrame={setFrame} onRestart={restart} />
       </div>
     </AppContext.Provider>
   )
@@ -267,12 +272,13 @@ function Seg<V extends string | boolean>({ label, value, options, onChange }: { 
   )
 }
 
-function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void }) {
+function DemoPanel({ app, frame, onFrame, onRestart }: { app: AppState; frame: boolean; onFrame: (v: boolean) => void; onRestart: () => void }) {
   const { t, demo } = app
   const [open, setOpen] = useState(false)
+  // The title and "Start over" stay in view; only the settings between them scroll.
   const body = (
-    <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+    <>
+      <div className="demo-head">
         <div style={{ display: "flex", flexDirection: "column", gap: 2 }}>
           <span className="t-b14sb c-primary">{t("demo")}</span>
           <span className="t-c12 c-tertiary">{t("demoHint")}</span>
@@ -281,58 +287,65 @@ function DemoPanel({ app, onRestart }: { app: AppState; onRestart: () => void })
           <Icon name="close" size={20} color="var(--icon-secondary)" />
         </button>
       </div>
-      <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 8, background: "var(--bg-subtle)" }}>
-        <span className="t-c12sb c-secondary">{t("demoCodes")}</span>
-        {[[t("demoCodeVerify"), "123456"], [t("demoCodePin"), "123456"]].map(([k, v]) => (
-          <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
-            <span className="t-c12 c-secondary">{k}</span>
-            <span className="t-c12sb c-primary" style={{ letterSpacing: 1 }}>{v}</span>
-          </div>
-        ))}
-      </div>
-      <Seg label={t("language")} value={app.lang} options={LANGS} onChange={app.setLang} />
-      <Seg label={t("demoInternet")} value={demo.online} options={[[true, t("online")], [false, t("noInternet")]]} onChange={(v) => app.setDemo({ online: v })} />
-      <Seg
-        label={t("demoPocket")}
-        value={demo.pocketState}
-        options={[["normal", t("demoPocketNormal")], ["low", t("demoPocketLow")], ["paused", t("demoPocketPaused")]]}
-        onChange={(v) => {
-          app.setDemo(v === "paused" ? { pocketState: v, online: false } : { pocketState: v })
-          app.setPocket(v === "low" ? 8 : 45)
-        }}
-      />
-      <Seg label={t("demoScan")} value={demo.scan} options={[["ok", t("demoScanOk")], ["expired", t("demoScanExpired")], ["unreadable", t("demoScanUnreadable")]]} onChange={(v) => app.setDemo({ scan: v })} />
-      <Seg label={t("demoTap")} value={demo.tap} options={[["ok", t("demoTapOk")], ["fail", t("demoTapFail")]]} onChange={(v) => app.setDemo({ tap: v })} />
-      <Seg label={t("demoSync")} value={demo.sync} options={[["ok", t("demoSyncOk")], ["fail", t("demoSyncFail")]]} onChange={(v) => app.setDemo({ sync: v })} />
-      <Seg label={t("demoAuto")} value={demo.autoTopup} options={[["ok", t("demoAutoOk")], ["declined", t("demoAutoDeclined")]]} onChange={(v) => app.setDemo({ autoTopup: v })} />
-      <button type="button" onClick={() => { AU.runAutoTopup(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoAutoRun")}</button>
-      <Seg label={t("demoBuyerPays")} value={demo.buyerPays} options={[["pocket", t("noInternetPocket")], ["online", t("onlineBalance")]]} onChange={(v) => app.setDemo({ buyerPays: v })} />
-      <Seg label={t("demoPoints")} value={app.points.debt > 0 ? "neg" : "normal"} options={[["normal", t("demoPointsNormal")], ["neg", t("demoPointsNeg")]]} onChange={(v) => app.setPoints(() => (v === "neg" ? NEGATIVE_POINTS : INITIAL_POINTS))} />
-      <Seg label={t("demoVoucher")} value={demo.voucherScan} options={[["ok", t("demoVoucherOk")], ["used", t("demoVoucherUsed")]]} onChange={(v) => app.setDemo({ voucherScan: v })} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-        <span className="t-c12sb c-secondary">{t("demoJump")}</span>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-          {JUMPS.map((j) => (
-            <button
-              key={j.label}
-              type="button"
-              className="t-c12"
-              onClick={() => {
-                if (j.seller) app.setSellerReady(true)
-                app.setAccount(j.seller ? "seller" : "buyer")
-                app.root(j.route, j.params)
-                setOpen(false)
-              }}
-              style={{ padding: "6px 10px", borderRadius: 999, border: "1px solid var(--border-default)", background: app.route === j.route ? "var(--bg-brand-subtle)" : "var(--bg-surface)", color: "var(--text-primary)" }}
-            >
-              {j.label}
-            </button>
+      <div className="demo-scroll">
+        <div style={{ display: "flex", flexDirection: "column", gap: 6, padding: 10, borderRadius: 8, background: "var(--bg-subtle)" }}>
+          <span className="t-c12sb c-secondary">{t("demoCodes")}</span>
+          {[[t("demoCodeVerify"), "123456"], [t("demoCodePin"), "123456"]].map(([k, v]) => (
+            <div key={k} style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
+              <span className="t-c12 c-secondary">{k}</span>
+              <span className="t-c12sb c-primary" style={{ letterSpacing: 1 }}>{v}</span>
+            </div>
           ))}
         </div>
+        <Seg label={t("language")} value={app.lang} options={LANGS} onChange={app.setLang} />
+        <div className="demo-frame">
+          <Seg label={t("demoFrame")} value={frame} options={[[true, t("demoFrameOn")], [false, t("demoFrameOff")]]} onChange={onFrame} />
+        </div>
+        <Seg label={t("demoInternet")} value={demo.online} options={[[true, t("online")], [false, t("noInternet")]]} onChange={(v) => app.setDemo({ online: v })} />
+        <Seg
+          label={t("demoPocket")}
+          value={demo.pocketState}
+          options={[["normal", t("demoPocketNormal")], ["low", t("demoPocketLow")], ["paused", t("demoPocketPaused")]]}
+          onChange={(v) => {
+            app.setDemo(v === "paused" ? { pocketState: v, online: false } : { pocketState: v })
+            app.setPocket(v === "low" ? 8 : 45)
+          }}
+        />
+        <Seg label={t("demoScan")} value={demo.scan} options={[["ok", t("demoScanOk")], ["expired", t("demoScanExpired")], ["unreadable", t("demoScanUnreadable")]]} onChange={(v) => app.setDemo({ scan: v })} />
+        <Seg label={t("demoTap")} value={demo.tap} options={[["ok", t("demoTapOk")], ["fail", t("demoTapFail")]]} onChange={(v) => app.setDemo({ tap: v })} />
+        <Seg label={t("demoSync")} value={demo.sync} options={[["ok", t("demoSyncOk")], ["fail", t("demoSyncFail")]]} onChange={(v) => app.setDemo({ sync: v })} />
+        <Seg label={t("demoAuto")} value={demo.autoTopup} options={[["ok", t("demoAutoOk")], ["declined", t("demoAutoDeclined")]]} onChange={(v) => app.setDemo({ autoTopup: v })} />
+        <button type="button" onClick={() => { AU.runAutoTopup(app); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoAutoRun")}</button>
+        <Seg label={t("demoBuyerPays")} value={demo.buyerPays} options={[["pocket", t("noInternetPocket")], ["online", t("onlineBalance")]]} onChange={(v) => app.setDemo({ buyerPays: v })} />
+        <Seg label={t("demoPoints")} value={app.points.debt > 0 ? "neg" : "normal"} options={[["normal", t("demoPointsNormal")], ["neg", t("demoPointsNeg")]]} onChange={(v) => app.setPoints(() => (v === "neg" ? NEGATIVE_POINTS : INITIAL_POINTS))} />
+        <Seg label={t("demoVoucher")} value={demo.voucherScan} options={[["ok", t("demoVoucherOk")], ["used", t("demoVoucherUsed")]]} onChange={(v) => app.setDemo({ voucherScan: v })} />
+        <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
+          <span className="t-c12sb c-secondary">{t("demoJump")}</span>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
+            {JUMPS.map((j) => (
+              <button
+                key={j.label}
+                type="button"
+                className="t-c12"
+                onClick={() => {
+                  if (j.seller) app.setSellerReady(true)
+                  app.setAccount(j.seller ? "seller" : "buyer")
+                  app.root(j.route, j.params)
+                  setOpen(false)
+                }}
+                style={{ padding: "6px 10px", borderRadius: 999, border: "1px solid var(--border-default)", background: app.route === j.route ? "var(--bg-brand-subtle)" : "var(--bg-surface)", color: "var(--text-primary)" }}
+              >
+                {j.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <button type="button" onClick={() => { loadedOnce.clear(); app.root(app.route, app.params); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoLoading")}</button>
       </div>
-      <button type="button" onClick={() => { loadedOnce.clear(); app.root(app.route, app.params); setOpen(false) }} className="t-c12sb c-brand" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoLoading")}</button>
-      <button type="button" onClick={() => { onRestart(); setOpen(false) }} className="t-c12sb c-danger" style={{ alignSelf: "flex-start", background: "none", border: 0, padding: 0 }}>{t("demoReset")}</button>
-    </div>
+      <div className="demo-foot">
+        <button type="button" onClick={() => { onRestart(); setOpen(false) }} className="t-c12sb c-danger">{t("demoReset")}</button>
+      </div>
+    </>
   )
   return (
     <>

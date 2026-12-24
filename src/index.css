@@ -145,9 +145,10 @@
   display: flex;
   flex-direction: column;
 }
+.phone.no-frame { box-shadow: var(--shadow-large); }
 @media (max-width: 520px) {
   .stage { padding: 0; display: block; }
-  .phone { width: 100%; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; }
+  .phone, .phone.no-frame { width: 100%; height: 100dvh; max-height: none; border-radius: 0; box-shadow: none; }
 }
 
 /* Screen layout: app bar, scrolling content, bottom actions, bottom nav */
@@ -195,15 +196,22 @@
 
 /* Demo controls (outside the phone) */
 .demo-side {
-  width: 280px; max-height: 844px; overflow-y: auto; padding: 20px; border-radius: 16px;
+  display: flex; flex-direction: column; width: 280px; flex-shrink: 0; max-height: min(844px, calc(100dvh - 48px)); overflow: hidden; border-radius: 16px;
   background: var(--bg-surface); box-shadow: var(--shadow-medium);
 }
+.demo-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; padding: 20px 20px 14px; }
+.demo-scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 14px; padding: 0 20px 14px; }
+.demo-scroll > * { flex-shrink: 0; }
+.demo-foot { padding: 0 20px; border-top: 1px solid var(--border-subtle); }
+.demo-foot button { width: 100%; padding: 14px 0; border: 0; background: none; text-align: left; }
 .demo-side .demo-close { display: none; }
 .demo-fab { display: none; }
 .demo-sheet {
   position: fixed; inset: 0; z-index: 50; background: rgb(24 24 27 / 0.4); display: flex; align-items: flex-end;
 }
-.demo-sheet > div { width: 100%; max-height: 80dvh; overflow-y: auto; padding: 20px; border-radius: 16px 16px 0 0; background: var(--bg-surface); }
+.demo-sheet > div { display: flex; flex-direction: column; width: 100%; max-height: 80dvh; overflow: hidden; border-radius: 16px 16px 0 0; background: var(--bg-surface); }
+/* On a real phone the app fills the screen, so there is no border to switch. */
+@media (max-width: 520px) { .demo-frame { display: none; } }
 @media (max-width: 960px) {
   .demo-side { display: none; }
   .demo-fab {

@@ -810,6 +810,9 @@ const S = {
   demoBuyerPays: ["Buyer pays with", "Pembeli bayar dengan"],
   demoJump: ["Jump to", "Lompat ke"],
   demoReset: ["Start over", "Mula semula"],
+  demoFrame: ["Phone border", "Bingkai telefon"],
+  demoFrameOn: ["On", "Hidup"],
+  demoFrameOff: ["Off", "Mati"],
   // shop code and today’s sales
   todaysSalesN: ["Today’s sales ({n})", "Jualan hari ini ({n})"],
   seeTodaySummary: ["See today’s summary", "Lihat ringkasan hari ini"],
