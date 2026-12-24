@@ -47,6 +47,7 @@ The panel beside the phone (or the **Demo** button on small screens) lets you ju
 - How a buyer pays the seller
 - Whether auto top-up works or the bank declines, and a button to run one now
 - Replay the loading placeholders, or start over
+- Phone border on or off (on larger screens)
 
 The panel also lists the codes for this demo: the 6-digit SMS code is `123456`, and so is the payment PIN (also the current PIN when changing it). Any password works.
 
