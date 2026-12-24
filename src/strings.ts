@@ -880,7 +880,7 @@ const S = {
   fareIntro: ["Choose your ride, then pay the conductor by tapping phones or scanning, even with no signal.", "Pilih perjalanan anda, kemudian bayar konduktor dengan sentuh telefon atau imbas, walaupun tiada isyarat."],
   expressBoat: ["Express boat", "Bot ekspres"],
   riverTaxi: ["River taxi", "Teksi sungai"],
-  ruralBus: ["Rural bus", "Bas luar bandar"],
+  ruralBus: ["Rural bus", "Bas desa"],
   routeLabel: ["Route", "Laluan"],
   operatorLabel: ["Operator", "Pengendali"],
   passengers: ["Passengers", "Penumpang"],

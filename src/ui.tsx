@@ -327,8 +327,8 @@ export function Tabs({ tabs, active, onChange }: { tabs: ReactNode[]; active: nu
   )
 }
 
-export function Segmented({ options, active, onChange, disabled }: { options: { label: ReactNode; icon?: IconName }[]; active: number; onChange: (i: number) => void; disabled?: boolean }) {
-  const pill = options.some((o) => o.icon)
+export function Segmented({ options, active, onChange, disabled, box }: { options: { label: ReactNode; icon?: IconName }[]; active: number; onChange: (i: number) => void; disabled?: boolean; /** keep the square style even with icons */ box?: boolean }) {
+  const pill = !box && options.some((o) => o.icon)
   return (
     <div style={{ display: "flex", gap: 4, padding: 4, borderRadius: pill ? 999 : 8, background: "var(--bg-subtle)" }}>
       {options.map((o, i) => (
@@ -338,13 +338,13 @@ export function Segmented({ options, active, onChange, disabled }: { options: { 
           onClick={() => !disabled && onChange(i)}
           className={active === i ? "t-b14sb" : "t-b14"}
           style={{
-            flex: 1, height: 40, borderRadius: pill ? 999 : 4, border: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 8,
+            flex: 1, height: 40, borderRadius: pill ? 999 : 4, border: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: box ? 6 : 8,
             background: active === i ? "var(--bg-surface)" : "transparent",
             color: disabled ? "var(--text-disabled)" : active === i ? (pill ? "var(--text-brand)" : "var(--text-primary)") : "var(--text-secondary)",
             boxShadow: active === i && pill ? "var(--shadow-small)" : undefined,
           }}
         >
-          {o.icon && <Icon name={o.icon} size={20} stroke={1.67} color={active === i ? "var(--icon-brand)" : "var(--icon-secondary)"} />}
+          {o.icon && <Icon name={o.icon} size={box ? 18 : 20} stroke={box ? 2 : 1.67} color={active === i ? (pill ? "var(--icon-brand)" : "var(--icon-primary)") : "var(--icon-secondary)"} />}
           {o.label}
         </button>
       ))}
