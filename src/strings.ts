@@ -438,6 +438,8 @@ const S = {
   ssmHint: ["Small hawkers can skip this. Adding it raises your limits.", "Penjaja kecil boleh langkau. Menambahnya menaikkan had anda."],
   whereMoney: ["Where should we send your money?", "Ke mana kami patut hantar wang anda?"],
   bank: ["Bank", "Bank"],
+  selectBank: ["Select a bank", "Pilih bank"],
+  placeOther: ["Somewhere else", "Tempat lain"],
   accountNumber: ["Account number", "Nombor akaun"],
   accountHolder: ["Account holder name", "Nama pemegang akaun"],
   accountHolderHint: ["Must match the name on your MyKad.", "Mesti sama dengan nama dalam MyKad anda."],

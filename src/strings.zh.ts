@@ -408,6 +408,8 @@ export const ZH: Record<StringKey, string> = {
   ssmHint: "小贩可以跳过。填写后可提高限额。",
   whereMoney: "我们应该把钱汇到哪里？",
   bank: "银行",
+  selectBank: "选择银行",
+  placeOther: "其他地点",
   accountNumber: "账号",
   accountHolder: "账户持有人姓名",
   accountHolderHint: "必须与 MyKad 上的名字一致。",

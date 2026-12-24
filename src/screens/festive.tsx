@@ -11,72 +11,23 @@ import { newRef, nowStamp } from "./buyer"
 export type ThemeId = "raya" | "cny" | "gawai" | "kaamatan" | "deepavali" | "christmas"
 /** Packet artwork, measured in the artwork's own pixels: flap edge (side and tip), wax seal, and the V-shaped opening behind the flap. */
 type Art = { w: number; h: number; flap: [side: number, tip: number]; seal: [y: number, r: number]; mouth: [side: number, tip: number]; inside: string }
-type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string; art?: Art }
+type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string; art: Art }
 export const THEMES: Theme[] = [
   { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#046535", dark: "#034e24", accent: "#f5c21d", art: { w: 648, h: 922, flap: [221, 408], seal: [389, 61], mouth: [244, 485], inside: "#023318" } },
   { id: "cny", name: "themeCny", greet: "greetCny", bg: "#cc0c2d", dark: "#a5041f", accent: "#f8cd2d", art: { w: 648, h: 920, flap: [218, 406], seal: [384, 61], mouth: [241, 480], inside: "#74031a" } },
   { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#a33a10", dark: "#6a2708", accent: "#eaa01d", art: { w: 692, h: 1008, flap: [231, 431], seal: [421, 65], mouth: [262, 520], inside: "#431804" } },
   { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#0c4726", dark: "#0a4022", accent: "#d9b04a", art: { w: 576, h: 864, flap: [223, 393], seal: [354, 54], mouth: [242, 440], inside: "#062a16" } },
-  { id: "deepavali", name: "themeDeepavali", greet: "greetDeepavali", bg: "#5b2a86", dark: "#45206a", accent: "#ffb02e" },
-  { id: "christmas", name: "themeChristmas", greet: "greetChristmas", bg: "#1f5f3b", dark: "#174a2e", accent: "#f5d76e" },
+  { id: "deepavali", name: "themeDeepavali", greet: "greetDeepavali", bg: "#4f1a5e", dark: "#3a0f3c", accent: "#f4c024", art: { w: 660, h: 1008, flap: [206, 401], seal: [375, 59], mouth: [218, 458], inside: "#230726" } },
+  { id: "christmas", name: "themeChristmas", greet: "greetChristmas", bg: "#056838", dark: "#0d5230", accent: "#f4bf32", art: { w: 648, h: 986, flap: [193, 375], seal: [354, 58], mouth: [214, 438], inside: "#072a19" } },
 ]
 export const themeOf = (id?: string) => THEMES.find((x) => x.id === id) ?? THEMES[0]
 
-/** Simple motif for the festivals without packet artwork, drawn in the lower half of the envelope. */
-function Motif({ id, c }: { id: ThemeId; c: string }) {
-  const o = { fill: "none", stroke: c, strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const }
-  if (id === "raya")
-    return (
-      <g {...o}>
-        <path d="M60 94 L80 118 L60 142 L40 118 Z" /><path d="M50 106 L70 130 M70 106 L50 130" />
-        <path d="M24 124 L32 134 L24 144 L16 134 Z" /><path d="M96 124 L104 134 L96 144 L88 134 Z" />
-        <path d="M60 142 L60 156" />
-      </g>
-    )
-  if (id === "cny")
-    return (
-      <g {...o}>
-        <circle cx="60" cy="122" r="20" /><rect x="53" y="115" width="14" height="14" />
-        <circle cx="26" cy="146" r="8" /><circle cx="94" cy="146" r="8" /><circle cx="26" cy="102" r="3" fill={c} /><circle cx="94" cy="102" r="3" fill={c} />
-      </g>
-    )
-  if (id === "gawai")
-    return (
-      <g {...o}>
-        <path d="M12 104 L24 94 L36 104 L48 94 L60 104 L72 94 L84 104 L96 94 L108 104" />
-        <path d="M12 124 L24 114 L36 124 L48 114 L60 124 L72 114 L84 124 L96 114 L108 124" />
-        <path d="M12 144 L24 134 L36 144 L48 134 L60 144 L72 134 L84 144 L96 134 L108 144" />
-        <circle cx="60" cy="114" r="3" fill={c} /><circle cx="36" cy="134" r="3" fill={c} /><circle cx="84" cy="134" r="3" fill={c} />
-      </g>
-    )
-  if (id === "kaamatan")
-    return (
-      <g {...o}>
-        <path d="M60 156 C60 130 56 112 44 96" /><path d="M60 156 C60 132 66 114 80 100" />
-        {[[44, 104], [49, 114], [53, 124], [74, 108], [69, 118], [65, 128]].map(([x, y], i) => <ellipse key={i} cx={x} cy={y} rx="3.5" ry="6" fill={c} stroke="none" transform={`rotate(${i < 3 ? -30 : 30} ${x} ${y})`} />)}
-        <path d="M20 156 C20 140 18 130 12 122" /><path d="M100 156 C100 140 102 130 108 122" />
-      </g>
-    )
-  if (id === "deepavali")
-    return (
-      <g {...o}>
-        <path d="M36 128 Q60 156 84 128 Z" /><path d="M60 98 Q70 112 60 124 Q50 112 60 98 Z" fill={c} />
-        <circle cx="20" cy="104" r="3" fill={c} /><circle cx="100" cy="104" r="3" fill={c} /><circle cx="24" cy="146" r="3" fill={c} /><circle cx="96" cy="146" r="3" fill={c} />
-      </g>
-    )
-  return (
-    <g {...o}>
-      <path d="M60 96 L65 110 L80 110 L68 119 L72 134 L60 125 L48 134 L52 119 L40 110 L55 110 Z" fill={c} />
-      {[[22, 100], [98, 104], [30, 140], [92, 144], [60, 150]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r="3" fill="#ffffff" stroke="none" />)}
-    </g>
-  )
-}
-
 const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 
-/** Packet drawn from artwork. `folds` adds the flap that lifts when `open` turns true. */
-function ArtEnvelope({ theme, art, width, open, folds }: { theme: Theme; art: Art; width: number; open: boolean; folds: boolean }) {
+/** Packet drawn from its artwork. `folds` adds the flap that lifts when `open` turns true. */
+export function Envelope({ theme, width = 120, open = false, folds = false }: { theme: Theme; width?: number; open?: boolean; folds?: boolean }) {
   const id = useId()
+  const { art } = theme
   const { w, h } = art
   // Every packet is as tall as the 120 × 168 envelope; narrower artwork is centred in it.
   const box = { viewBox: `${(w - (h * 120) / 168) / 2} 0 ${(h * 120) / 168} ${h}`, width, height: (width * 168) / 120, style: { display: "block", overflow: "visible" } as const }
@@ -106,20 +57,6 @@ function ArtEnvelope({ theme, art, width, open, folds }: { theme: Theme; art: Ar
         </div>
       )}
     </div>
-  )
-}
-
-export function Envelope({ theme, width = 120, open = false, folds = false }: { theme: Theme; width?: number; open?: boolean; folds?: boolean }) {
-  if (theme.art) return <ArtEnvelope theme={theme} art={theme.art} width={width} open={open} folds={folds} />
-  return (
-    <svg viewBox="0 0 120 168" width={width} height={(width * 168) / 120} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
-      <rect x="0" y="0" width="120" height="168" rx="10" fill={theme.bg} />
-      <g opacity="0.85"><Motif id={theme.id} c={theme.accent} /></g>
-      <g className={`env-flap${open ? " is-open" : ""}`}>
-        <path d="M0 10 Q0 0 10 0 H110 Q120 0 120 10 V40 L60 74 L0 40 Z" fill={theme.dark} />
-        <circle cx="60" cy="70" r="11" fill={theme.accent} />
-      </g>
-    </svg>
   )
 }
 

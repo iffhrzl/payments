@@ -7,7 +7,7 @@ import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
 import { IllustrationBox, formatPhone, useCountdown, useOtp } from "./account"
-import { FakeQr, newRef } from "./buyer"
+import { BankField, FakeQr, SelectField, newRef } from "./buyer"
 import { CashSheet, stampNow, useSaleRows } from "./market"
 
 export function useSales() {
@@ -60,11 +60,14 @@ export function SellerSetup() {
 
 const sellerForm = { name: "Tamu Segar", type: 0, where: "Tamu Tamparuli, Sabah", ssm: "", bank: "Bank Islam", account: "1201 2345 6789" }
 
+const PLACES = ["Tamu Tamparuli, Sabah", "Tamu Kota Belud, Sabah", "Gaya Street, Kota Kinabalu", "Satok Weekend Market, Kuching"]
+
 export function SellerStep1() {
   const app = useApp()
   const { t } = app
   const [f, setF] = useState(sellerForm)
   const types = t("sellTypes").split("|")
+  const places = [...PLACES, t("placeOther")]
   return (
     <Screen back title={t("setUpSeller")} actions={<Button disabled={!f.name.trim()} onClick={() => { Object.assign(sellerForm, f); app.go("sellerStep2") }}>{t("continue")}</Button>}>
       <Steps total={4} current={1} label={t("sStep", { n: 1, label: t("sStep1") })} />
@@ -75,7 +78,7 @@ export function SellerStep1() {
           {types.map((x, i) => <Chip key={x} grow={false} selected={f.type === i} onClick={() => setF({ ...f, type: i })}>{x}</Chip>)}
         </div>
       </div>
-      <TextField label={t("whereSell")} value={f.where} onChange={(v) => setF({ ...f, where: v })} trailing="chevron" />
+      <SelectField label={t("whereSell")} options={places.map((name) => ({ name }))} value={Math.max(0, places.indexOf(f.where))} onChange={(i) => setF({ ...f, where: places[i] })} />
       <TextField label={t("ssm")} value={f.ssm} onChange={(v) => setF({ ...f, ssm: v.replace(/\D/g, "").slice(0, 12) })} placeholder="e.g. 202301012345" inputMode="numeric" helper={t("ssmHint")} />
     </Screen>
   )
@@ -85,11 +88,12 @@ export function SellerStep2() {
   const app = useApp()
   const { t } = app
   const [acc, setAcc] = useState(sellerForm.account)
+  const [bank, setBank] = useState(sellerForm.bank)
   return (
-    <Screen back title={t("setUpSeller")} actions={<Button disabled={acc.replace(/\D/g, "").length < 8} onClick={() => { sellerForm.account = acc; app.go("sellerStep3") }}>{t("continue")}</Button>}>
+    <Screen back title={t("setUpSeller")} actions={<Button disabled={acc.replace(/\D/g, "").length < 8} onClick={() => { Object.assign(sellerForm, { account: acc, bank }); app.go("sellerStep3") }}>{t("continue")}</Button>}>
       <Steps total={4} current={2} label={t("sStep", { n: 2, label: t("sStep2") })} />
       <Heading title={t("whereMoney")} />
-      <TextField label={t("bank")} value={sellerForm.bank} trailing="chevron" />
+      <BankField value={bank} onChange={setBank} />
       <TextField label={t("accountNumber")} value={acc} onChange={(v) => setAcc(v.replace(/[^\d ]/g, ""))} inputMode="numeric" />
       <TextField label={t("accountHolder")} value="IFFAH BINTI REZALI" readOnly helper={t("accountHolderHint")} />
       <Alert type="info" title={t("rm001")}>{t("rm001Text")}</Alert>
@@ -489,7 +493,7 @@ export function PayoutDone() {
         rows={[
           [t("transactionId"), "BL-PO-11872"],
           [t("dateTime"), new Date().toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).replace(" at", ",")],
-          [t("to"), `Bank Islam •••• ${sellerForm.account.replace(/\D/g, "").slice(-4)}`],
+          [t("to"), `${sellerForm.bank} •••• ${sellerForm.account.replace(/\D/g, "").slice(-4)}`],
           [t("fee"), "RM0.00"],
           [t("amount"), <span className="t-amount c-primary">RM{rm(Number(app.params.amount ?? 0))}</span>],
         ]}
