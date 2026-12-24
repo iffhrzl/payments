@@ -1,25 +1,28 @@
-import { useEffect, useRef, useState } from "react"
-import { cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
-import type { Tx } from "../store"
+import { useEffect, useId, useRef, useState } from "react"
+import { INITIAL_GIFT, claimBy, cleanAmount, padAmount, parseAmount, rm, splitDate, useApp } from "../store"
+import type { AppState, Tx } from "../store"
 import type { StringKey } from "../strings"
 import { Screen } from "../layout"
-import { Alert, Button, Chip, Details, TextField } from "../ui"
+import { Alert, Button, Chip, Details, ResultHeader, TextField } from "../ui"
+import { newRef, nowStamp } from "./buyer"
 
 /* ---------- festive envelopes ---------- */
 
 export type ThemeId = "raya" | "cny" | "gawai" | "kaamatan" | "deepavali" | "christmas"
-type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string }
+/** Packet artwork, measured in the artwork's own pixels: flap edge (side and tip), wax seal, and the V-shaped opening behind the flap. */
+type Art = { w: number; h: number; flap: [side: number, tip: number]; seal: [y: number, r: number]; mouth: [side: number, tip: number]; inside: string }
+type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string; art?: Art }
 export const THEMES: Theme[] = [
-  { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#0f6b3a", dark: "#0a4f2a", accent: "#e0b04a" },
-  { id: "cny", name: "themeCny", greet: "greetCny", bg: "#c8102e", dark: "#9c0c23", accent: "#f4c34f" },
-  { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#8a3b12", dark: "#6b2c0c", accent: "#f0a53a" },
-  { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#2e5e3a", dark: "#234a2d", accent: "#e7c85a" },
+  { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#046535", dark: "#034e24", accent: "#f5c21d", art: { w: 648, h: 922, flap: [221, 408], seal: [389, 61], mouth: [244, 485], inside: "#023318" } },
+  { id: "cny", name: "themeCny", greet: "greetCny", bg: "#cc0c2d", dark: "#a5041f", accent: "#f8cd2d", art: { w: 648, h: 920, flap: [218, 406], seal: [384, 61], mouth: [241, 480], inside: "#74031a" } },
+  { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#a33a10", dark: "#6a2708", accent: "#eaa01d", art: { w: 692, h: 1008, flap: [231, 431], seal: [421, 65], mouth: [262, 520], inside: "#431804" } },
+  { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#0c4726", dark: "#0a4022", accent: "#d9b04a", art: { w: 576, h: 864, flap: [223, 393], seal: [354, 54], mouth: [242, 440], inside: "#062a16" } },
   { id: "deepavali", name: "themeDeepavali", greet: "greetDeepavali", bg: "#5b2a86", dark: "#45206a", accent: "#ffb02e" },
   { id: "christmas", name: "themeChristmas", greet: "greetChristmas", bg: "#1f5f3b", dark: "#174a2e", accent: "#f5d76e" },
 ]
 export const themeOf = (id?: string) => THEMES.find((x) => x.id === id) ?? THEMES[0]
 
-/** Simple motif for each festival, drawn in the lower half of the envelope. */
+/** Simple motif for the festivals without packet artwork, drawn in the lower half of the envelope. */
 function Motif({ id, c }: { id: ThemeId; c: string }) {
   const o = { fill: "none", stroke: c, strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const }
   if (id === "raya")
@@ -69,7 +72,45 @@ function Motif({ id, c }: { id: ThemeId; c: string }) {
   )
 }
 
-export function Envelope({ theme, width = 120, open = false }: { theme: Theme; width?: number; open?: boolean }) {
+const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
+
+/** Packet drawn from artwork. `folds` adds the flap that lifts when `open` turns true. */
+function ArtEnvelope({ theme, art, width, open, folds }: { theme: Theme; art: Art; width: number; open: boolean; folds: boolean }) {
+  const id = useId()
+  const { w, h } = art
+  // Every packet is as tall as the 120 × 168 envelope; narrower artwork is centred in it.
+  const box = { viewBox: `${(w - (h * 120) / 168) / 2} 0 ${(h * 120) / 168} ${h}`, width, height: (width * 168) / 120, style: { display: "block", overflow: "visible" } as const }
+  const vee = ([side, tip]: [number, number]) => `M0 0 H${w} V${side} L${w / 2} ${tip} L0 ${side} Z`
+  const seal = { cx: w / 2, cy: art.seal[0], r: art.seal[1] }
+  const artwork = <image href={img(`festive-${theme.id}.webp`)} width={w} height={h} preserveAspectRatio="none" />
+  return (
+    <div aria-hidden="true" style={{ position: "relative", width, height: box.height }}>
+      <svg {...box}>
+        <clipPath id={`${id}b`}><rect width={w} height={h} rx={h * 0.05} /></clipPath>
+        <g clipPath={`url(#${id}b)`}><rect x="2" y="2" width={w - 4} height={h - 4} fill={theme.bg} />{artwork}</g>
+        {open && <path d={vee(art.mouth)} fill={art.inside} />}
+      </svg>
+      {folds && (
+        <div className={`env-fold${open ? " is-open" : ""}`}>
+          <svg {...box} className="env-face">
+            <clipPath id={`${id}f`}><path d={vee(art.flap)} /><circle {...seal} /></clipPath>
+            <g clipPath={`url(#${id}b)`}><g clipPath={`url(#${id}f)`}>{artwork}</g></g>
+          </svg>
+          <svg {...box} className="env-face env-back">
+            {/* Drawn upwards, because this side only faces us once the flap has turned over. */}
+            <g transform="scale(1 -1)">
+              <circle {...seal} fill={theme.accent} />
+              <path d={vee(art.flap)} fill={theme.dark} />
+            </g>
+          </svg>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Envelope({ theme, width = 120, open = false, folds = false }: { theme: Theme; width?: number; open?: boolean; folds?: boolean }) {
+  if (theme.art) return <ArtEnvelope theme={theme} art={theme.art} width={width} open={open} folds={folds} />
   return (
     <svg viewBox="0 0 120 168" width={width} height={(width * 168) / 120} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
       <rect x="0" y="0" width="120" height="168" rx="10" fill={theme.bg} />
@@ -82,12 +123,60 @@ export function Envelope({ theme, width = 120, open = false }: { theme: Theme; w
   )
 }
 
+/* ---------- the 48-hour rule ---------- */
+
+/** "24 December, 8:30 AM": when unopened festive money goes back to the sender */
+export function claimByText(app: AppState, sent: string) {
+  const d = splitDate(claimBy(sent), app.lang)
+  return `${d.day}, ${d.time}`
+}
+
+/** Demo: festive money arrives, with a pop-down notification that opens it */
+export function receiveGift(app: AppState) {
+  app.setGift(INITIAL_GIFT)
+  app.notify({ title: app.t("youGotEnvelope", { name: INITIAL_GIFT.from }), body: app.t("giftOpenBy", { d: claimByText(app, INITIAL_GIFT.sent) }), tone: "info", onClick: () => app.go("festiveOpen") })
+}
+
+/** Demo: 48 hours pass. Unopened festive money goes back to whoever sent it. */
+export function skip48Hours(app: AppState) {
+  const { t } = app
+  const back = app.txs.filter((x) => x.gift?.claim === "open")
+  const missed = app.gift.state === "new"
+  if (missed) app.setGift({ state: "expired" })
+  if (back.length) {
+    const s = nowStamp()
+    const refunds: Tx[] = back.map((x) => ({ id: `r${x.id}`, kind: "refund", name: x.name, amount: x.amount, when: s.when, day: "today", method: "balance", from: "online", to: "online", status: "confirmed", ref: newRef(), date: claimBy(x.date), gift: { ...x.gift!, claim: "returned" } }))
+    const total = back.reduce((n, x) => n + x.amount, 0)
+    app.setBalance(Math.round((app.balance + total) * 100) / 100)
+    app.setTxs((txs) => [...refunds, ...txs.map((x) => (x.gift?.claim === "open" ? { ...x, gift: { ...x.gift, claim: "returned" as const } } : x))])
+    app.notify({ title: t("giftBackTitle", { a: rm(total) }), body: t("giftBackText", { name: back.map((x) => x.gift!.to).join(", ") }), tone: "info", onClick: () => app.root("activity", { tab: 1 }) })
+  } else if (missed) app.notify({ title: t("giftExpired", { name: app.gift.from }), body: t("giftExpiredText", { name: app.gift.from }), tone: "info" })
+  else app.notify({ title: t("demoGiftNone"), tone: "info" })
+}
+
+/** Unopened festive money, shown at the top of Activity */
+export function GiftCard() {
+  const app = useApp()
+  const { t, gift } = app
+  if (gift.state !== "new") return null
+  return (
+    <button type="button" onClick={() => app.go("festiveOpen")} style={{ display: "flex", alignItems: "center", gap: 12, padding: 12, borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", boxShadow: "var(--shadow-small)", textAlign: "left", width: "100%" }}>
+      <Envelope theme={themeOf(gift.theme)} width={44} />
+      <span style={{ display: "flex", flexDirection: "column", gap: 2, flex: 1, minWidth: 0 }}>
+        <span className="t-b14sb c-primary">{t("festiveFrom", { name: gift.from })}</span>
+        <span className="t-c12 c-warning">{t("giftOpenBy", { d: claimByText(app, gift.sent) })}</span>
+      </span>
+      <span className="t-c12sb" style={{ flex: "none", padding: "8px 16px", borderRadius: 8, background: "var(--action-primary)", color: "var(--text-on-brand)" }}>{t("openEnvelope")}</span>
+    </button>
+  )
+}
+
 /* ---------- compose ---------- */
 
 const PEOPLE = [
   { name: "Mei Ling", phone: "13-555 0188" },
   { name: "Ah Kow", phone: "16-882 1043" },
-  { name: "Mak Cik Rosnah", phone: "19-845 2210" },
+  { name: "Rosnah binti Abu", phone: "19-845 2210" },
   { name: "Jimmy Lajim", phone: "11-2345 6602" },
 ]
 
@@ -173,7 +262,7 @@ export function FestiveSent() {
       actions={
         <>
           <Button onClick={() => app.root("home")}>{t("done")}</Button>
-          <Button type="secondary" onClick={() => app.go("festiveOpen", { from: "Iffah", amount: tx.amount, theme: g.theme, message: g.message, preview: g.to })}>{t("seeTheirView", { name: g.to })}</Button>
+          <Button type="secondary" onClick={() => app.go("festiveOpen", { from: "Iffah", amount: tx.amount, theme: g.theme, message: g.message, preview: g.to, sent: tx.date, txId: tx.id })}>{t("seeTheirView", { name: g.to })}</Button>
         </>
       }
     >
@@ -195,6 +284,7 @@ export function FestiveSent() {
           ]}
         />
       </div>
+      <Alert type="info">{t("giftRule", { name: g.to, d: claimByText(app, tx.date), a: rm(tx.amount) })}</Alert>
     </Screen>
   )
 }
@@ -204,22 +294,35 @@ export function FestiveSent() {
 export function FestiveOpen() {
   const app = useApp()
   const { t } = app
-  const from = String(app.params.from ?? "Mak Cik Rosnah")
-  const amount = Number(app.params.amount ?? 50)
-  const theme = themeOf(app.params.theme as string | undefined)
-  const message = String(app.params.message ?? t(theme.greet))
+  // A preview shows what the other person sees; otherwise this is the festive money waiting for this user.
   const preview = app.params.preview as string | undefined
-  const [open, setOpen] = useState(false)
-  const credited = useRef(false)
+  const from = preview ? String(app.params.from) : app.gift.from
+  const amount = preview ? Number(app.params.amount) : app.gift.amount
+  const theme = themeOf(preview ? String(app.params.theme) : app.gift.theme)
+  const message = String((preview ? app.params.message : app.gift.message) ?? t(theme.greet))
+  const sent = preview ? String(app.params.sent) : app.gift.sent
+  const [open, setOpen] = useState(!preview && app.gift.state === "opened")
+  const needsNet = !preview && !app.demo.online && !open
+  const credited = useRef(open)
   useEffect(() => {
-    if (!open || preview || credited.current) return
+    if (!open || credited.current) return
     credited.current = true
-    const d = new Date()
-    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })
-    const tx: Tx = { id: `g${Date.now()}`, kind: "topup", to: "online", name: from, amount, when: `Today, ${time}`, day: "today", method: "balance", from: "online", status: "confirmed", ref: `#BL-G${Math.floor(1000 + Math.random() * 8999)}`, date: `${d.getDate()} ${d.toLocaleString("en-US", { month: "short" })} ${d.getFullYear()}, ${time}`, gift: { theme: theme.id, message, to: "Iffah", from, dir: "in" } }
+    const { when, date } = nowStamp()
+    if (preview) {
+      app.setTxs((txs) => txs.map((x) => (x.id === app.params.txId && x.gift?.claim === "open" ? { ...x, gift: { ...x.gift, claim: "opened", openedAt: date } } : x)))
+      return
+    }
+    const tx: Tx = { id: `g${Date.now()}`, kind: "topup", name: from, amount, when, day: "today", method: "balance", from: "online", to: "online", status: "confirmed", ref: newRef(), date, gift: { theme: theme.id, message, to: "Iffah", from, dir: "in" } }
     app.setBalance(Math.round((app.balance + amount) * 100) / 100)
     app.setTxs((txs) => [tx, ...txs])
+    app.setGift({ state: "opened" })
   }, [open])
+  if (!preview && app.gift.state === "expired")
+    return (
+      <Screen back title={t("festiveMoney")} contentStyle={{ paddingTop: 48 }} actions={<Button onClick={() => app.root("home")}>{t("done")}</Button>}>
+        <ResultHeader type="warning" title={t("giftExpired", { name: from })}>{t("giftExpiredText", { name: from })}</ResultHeader>
+      </Screen>
+    )
   return (
     <Screen
       back
@@ -230,19 +333,21 @@ export function FestiveOpen() {
           <Button onClick={() => (preview ? app.back() : app.root("home"))}>{t("done")}</Button>
           {!preview && <Button type="secondary" onClick={() => app.notify({ title: t("thanksSent"), body: from, tone: "success" })}>{t("sayThanks")}</Button>}
         </>
-      ) : <Button onClick={() => setOpen(true)}>{t("openEnvelope")}</Button>}
+      ) : <Button disabled={needsNet} onClick={() => setOpen(true)}>{t("openEnvelope")}</Button>}
     >
       {preview && <div style={{ alignSelf: "stretch", textAlign: "left" }}><Alert type="info">{t("previewNote", { name: preview })}</Alert></div>}
+      {needsNet && <div style={{ alignSelf: "stretch", textAlign: "left" }}><Alert type="offline" title={t("giftNeedsNet")}>{t("giftNeedsNetText")}</Alert></div>}
       <span className="t-h4 c-primary">{t("youGotEnvelope", { name: from })}</span>
-      <button type="button" aria-label={t("openEnvelope")} onClick={() => setOpen(true)} disabled={open} className={`env-stage${open ? " is-open" : ""}`} style={{ position: "relative", border: 0, background: "none", padding: "120px 0 0", cursor: open ? "default" : "pointer" }}>
+      <button type="button" aria-label={t("openEnvelope")} onClick={() => setOpen(true)} disabled={open || needsNet} className={`env-stage${open ? " is-open" : ""}`} style={{ position: "relative", border: 0, background: "none", padding: "120px 0 0", cursor: open ? "default" : "pointer" }}>
         <div className="env-card" style={{ position: "absolute", left: 10, right: 10, top: 130, padding: "16px 12px", borderRadius: 10, background: "var(--bg-surface)", boxShadow: "var(--shadow-medium)", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
           <span className="t-amount-lg c-primary">RM{rm(amount)}</span>
           <span className="t-c12 c-secondary">{message}</span>
         </div>
-        <div className="env-body"><Envelope theme={theme} width={180} open={open} /></div>
+        <div className="env-body"><Envelope theme={theme} width={180} open={open} folds /></div>
         {open && <span className="env-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${8 + i * 7.5}%`, background: i % 3 === 0 ? theme.accent : i % 3 === 1 ? theme.bg : "var(--action-primary)", animationDelay: `${(i % 4) * 60}ms` }} />)}</span>}
       </button>
       <span role="status" className="t-b14 c-secondary" style={{ minHeight: 20 }}>{open ? (preview ? "" : t("festiveAdded", { a: rm(amount) })) : t("tapToOpen")}</span>
+      {!open && <span className="t-c12 c-secondary" style={{ marginTop: -12 }}>{t("giftOpenByLong", { d: claimByText(app, sent), name: from })}</span>}
     </Screen>
   )
 }

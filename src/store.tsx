@@ -54,7 +54,7 @@ export type Tx = {
   /** Where a top-up went */
   to?: "pocket" | "online"
   /** Festive money sent or received */
-  gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in" }
+  gift?: { theme: string; message: string; to: string; from?: string; dir: "out" | "in"; /** Sent only: opened by the other person, or returned after 48 hours */ claim?: "open" | "opened" | "returned"; openedAt?: string }
   /** Transport fare: route, passengers and ticket number */
   fare?: { route: string; pax: number; ticket: string }
   /** Paid across the border: the foreign amount and the rate used */
@@ -62,6 +62,12 @@ export type Tx = {
   /** Points used to pay part of this payment */
   ptsUsed?: number
 }
+
+/** Festive money sent to this user. Opening it within 48 hours claims it; after that it goes back to the sender. */
+export type Gift = { from: string; amount: number; theme: string; /** Left out: the theme's own greeting */ message?: string; sent: string; state: "new" | "opened" | "expired" }
+export const INITIAL_GIFT: Gift = { from: "Rosnah binti Abu", amount: 50, theme: "raya", sent: "22 Dec 2026, 8:30 AM", state: "new" }
+/** When festive money sent at this time goes back to the sender */
+export const claimBy = (sent: string) => shiftDate(sent, 48 * 60)
 
 export type Demo = {
   online: boolean
@@ -102,6 +108,8 @@ export type AppState = {
   setBalance: (n: number) => void
   txs: Tx[]
   setTxs: (f: (txs: Tx[]) => Tx[]) => void
+  gift: Gift
+  setGift: (g: Partial<Gift>) => void
   sellerReady: boolean
   setSellerReady: (b: boolean) => void
   sales: Sales
