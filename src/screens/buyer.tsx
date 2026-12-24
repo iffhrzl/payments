@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react"
+import { useEffect, useId, useState } from "react"
 import type { ReactNode } from "react"
 import { OFFLINE_LIMIT, POCKET_MAX, pocketRefill, cleanAmount, padAmount, parseAmount, parseDate, readState, rm, shiftDate, splitDate, useApp } from "../store"
 import type { AppState, Tx } from "../store"
 import { Centered, Heading, Screen } from "../layout"
-import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, DateFilter, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
+import { Alert, Button, Card, Chip, Details, IconTile, Link, List, Mark, PaymentOption, ProgressBar, ResultHeader, Segmented, Sheet, DateFilter, HomeSkeleton, ListSkeleton, Tabs, Tag, TextField, Timeline, TxRow, useFirstLoad } from "../ui"
 import type { DateRange, Step } from "../ui"
 import { inRange } from "../ui"
 import { Icon } from "../icons"
@@ -1282,6 +1282,37 @@ export function PickRow({ lead, name, meta, picked, onClick }: { lead: ReactNode
       {picked && <Icon name="check" size={20} color="var(--icon-brand)" />}
     </button>
   )
+}
+
+/** A field that opens a list to pick from. The chevron points down, because the list opens on this screen. */
+export function SelectField({ label, placeholder, options, value, onChange }: { label: ReactNode; placeholder?: string; options: readonly { name: string; lead?: ReactNode }[]; value: number | null; onChange: (i: number) => void }) {
+  const [open, setOpen] = useState(false)
+  const id = useId()
+  const picked = value === null ? undefined : options[value]
+  return (
+    <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+      <span id={id} className="t-c12sb c-primary">{label}</span>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} aria-labelledby={`${id} ${id}v`} onClick={() => setOpen(true)} style={{ display: "flex", alignItems: "center", gap: 12, height: 48, padding: "0 16px", width: "100%", borderRadius: 8, border: "1px solid var(--border-default)", background: "var(--bg-surface)", textAlign: "left" }}>
+        {picked?.lead}
+        <span id={`${id}v`} className={`t-b16 ${picked ? "c-primary" : "c-secondary"}`} style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{picked?.name ?? placeholder}</span>
+        <Icon name="chevronDown" size={20} color="var(--icon-secondary)" stroke={1.67} />
+      </button>
+      {open && (
+        <Sheet title={placeholder ?? label} onClose={() => setOpen(false)}>
+          <div style={{ display: "flex", flexDirection: "column" }}>
+            {options.map((o, i) => <PickRow key={o.name} lead={o.lead} name={o.name} picked={value === i} onClick={() => { onChange(i); setOpen(false) }} />)}
+          </div>
+        </Sheet>
+      )}
+    </div>
+  )
+}
+
+/** Bank dropdown with each bank's logo. `value` is the bank's name, or empty before one is picked. */
+export function BankField({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const { t } = useApp()
+  const i = BANKS.findIndex((b) => b.name === value)
+  return <SelectField label={t("bank")} placeholder={t("selectBank")} options={BANKS.map((b) => ({ name: b.name, lead: <BankLogo key={b.id} b={b} /> }))} value={i < 0 ? null : i} onChange={(n) => onChange(BANKS[n].name)} />
 }
 
 function AgentRow({ i, picked, onClick }: { i: number; picked: boolean; onClick: () => void }) {

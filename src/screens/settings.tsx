@@ -4,6 +4,7 @@ import { POCKET_MAX, deletion, pocketRefill, rm, useApp } from "../store"
 import { Centered, Heading, Screen } from "../layout"
 import { Alert, Button, Card, Chip, Details, Dialog, Mark, SettingGroup, SettingRow, Tag, TextField } from "../ui"
 import { Icon } from "../icons"
+import { BankField } from "./buyer"
 import { OtpBody, PasswordFields, formatPhone, useOtp } from "./account"
 
 const validPhone = (p: string) => /^1\d{8,9}$/.test(p.replace(/\D/g, ""))
@@ -269,22 +270,16 @@ export function DeleteAccount() {
   )
 }
 
-const BANKS = ["Maybank", "CIMB", "Bank Islam", "BSN"]
 export function DeleteBank() {
   const app = useApp()
   const { t } = app
-  const [bank, setBank] = useState(0)
+  const [bank, setBank] = useState("")
   const [acct, setAcct] = useState("")
-  const ok = acct.replace(/\D/g, "").length >= 10
+  const ok = !!bank && acct.replace(/\D/g, "").length >= 10
   return (
-    <Screen back title={t("deleteAccount")} actions={<Button disabled={!ok} onClick={() => app.go("deletePassword", { bank: BANKS[bank], acct })}>{t("continue")}</Button>}>
+    <Screen back title={t("deleteAccount")} actions={<Button disabled={!ok} onClick={() => app.go("deletePassword", { bank, acct })}>{t("continue")}</Button>}>
       <Heading title={t("deleteBankTitle", { a: rm(app.balance) })} text={t("deleteBankText")} />
-      <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-        <span className="t-c12sb c-primary">{t("bank")}</span>
-        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-          {BANKS.map((b, i) => <Chip key={b} grow={false} selected={bank === i} onClick={() => setBank(i)}>{b}</Chip>)}
-        </div>
-      </div>
+      <BankField value={bank} onChange={setBank} />
       <TextField label={t("accountNumber")} value={acct} onChange={(v) => setAcct(v.replace(/\D/g, "").slice(0, 16))} inputMode="numeric" placeholder="1234 5678 9012" />
       <TextField label={t("accountHolder")} value="IFFAH BINTI REZALI" readOnly helper={t("accountHolderHint")} />
     </Screen>

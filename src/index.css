@@ -242,8 +242,6 @@ html[lang="zh-Hans"] [class*="t-"] { letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) { .live-dot, .market-flash { animation: none; } }
 
 /* Festive money */
-.env-flap { transform-box: fill-box; transform-origin: 50% 0; transition: transform 600ms cubic-bezier(.3,.7,.3,1); }
-.env-flap.is-open { transform: scaleY(-1); }
 .env-fold { position: absolute; inset: 0; transform-origin: 50% 0; transform-style: preserve-3d; transition: transform 600ms cubic-bezier(.3,.7,.3,1); }
 .env-fold.is-open { transform: rotateX(180deg); }
 .env-face { position: absolute; inset: 0; backface-visibility: hidden; }
@@ -257,4 +255,4 @@ html[lang="zh-Hans"] [class*="t-"] { letter-spacing: 0; }
 @keyframes env-pop { 0% { opacity: 0; transform: translateY(0) rotate(0); } 20% { opacity: 1; } 100% { opacity: 0; transform: translateY(-140px) rotate(200deg); } }
 .env-send { animation: env-send 700ms cubic-bezier(.2,.8,.2,1); }
 @keyframes env-send { 0% { transform: translateY(24px) scale(0.8); opacity: 0; } 100% { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .env-flap, .env-fold, .env-stage .env-card, .env-stage .env-body { transition: none; } .env-confetti i, .env-send { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .env-fold, .env-stage .env-card, .env-stage .env-body { transition: none; } .env-confetti i, .env-send { animation: none; } }
