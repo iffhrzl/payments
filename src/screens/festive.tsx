@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useId, useRef, useState } from "react"
 import { cleanAmount, padAmount, parseAmount, rm, useApp } from "../store"
 import type { Tx } from "../store"
 import type { StringKey } from "../strings"
@@ -8,18 +8,20 @@ import { Alert, Button, Chip, Details, TextField } from "../ui"
 /* ---------- festive envelopes ---------- */
 
 export type ThemeId = "raya" | "cny" | "gawai" | "kaamatan" | "deepavali" | "christmas"
-type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string }
+/** Packet artwork, measured in the artwork's own pixels: flap edge (side and tip), wax seal, and the V-shaped opening behind the flap. */
+type Art = { w: number; h: number; flap: [side: number, tip: number]; seal: [y: number, r: number]; mouth: [side: number, tip: number]; inside: string }
+type Theme = { id: ThemeId; name: StringKey; greet: StringKey; bg: string; dark: string; accent: string; art?: Art }
 export const THEMES: Theme[] = [
-  { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#0f6b3a", dark: "#0a4f2a", accent: "#e0b04a" },
-  { id: "cny", name: "themeCny", greet: "greetCny", bg: "#c8102e", dark: "#9c0c23", accent: "#f4c34f" },
-  { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#8a3b12", dark: "#6b2c0c", accent: "#f0a53a" },
-  { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#2e5e3a", dark: "#234a2d", accent: "#e7c85a" },
+  { id: "raya", name: "themeRaya", greet: "greetRaya", bg: "#046535", dark: "#034e24", accent: "#f5c21d", art: { w: 648, h: 922, flap: [221, 408], seal: [389, 61], mouth: [244, 485], inside: "#023318" } },
+  { id: "cny", name: "themeCny", greet: "greetCny", bg: "#cc0c2d", dark: "#a5041f", accent: "#f8cd2d", art: { w: 648, h: 920, flap: [218, 406], seal: [384, 61], mouth: [241, 480], inside: "#74031a" } },
+  { id: "gawai", name: "themeGawai", greet: "greetGawai", bg: "#a33a10", dark: "#6a2708", accent: "#eaa01d", art: { w: 692, h: 1008, flap: [231, 431], seal: [421, 65], mouth: [262, 520], inside: "#431804" } },
+  { id: "kaamatan", name: "themeKaamatan", greet: "greetKaamatan", bg: "#0c4726", dark: "#0a4022", accent: "#d9b04a", art: { w: 576, h: 864, flap: [223, 393], seal: [354, 54], mouth: [242, 440], inside: "#062a16" } },
   { id: "deepavali", name: "themeDeepavali", greet: "greetDeepavali", bg: "#5b2a86", dark: "#45206a", accent: "#ffb02e" },
   { id: "christmas", name: "themeChristmas", greet: "greetChristmas", bg: "#1f5f3b", dark: "#174a2e", accent: "#f5d76e" },
 ]
 export const themeOf = (id?: string) => THEMES.find((x) => x.id === id) ?? THEMES[0]
 
-/** Simple motif for each festival, drawn in the lower half of the envelope. */
+/** Simple motif for the festivals without packet artwork, drawn in the lower half of the envelope. */
 function Motif({ id, c }: { id: ThemeId; c: string }) {
   const o = { fill: "none", stroke: c, strokeWidth: 2.5, strokeLinejoin: "round" as const, strokeLinecap: "round" as const }
   if (id === "raya")
@@ -69,7 +71,45 @@ function Motif({ id, c }: { id: ThemeId; c: string }) {
   )
 }
 
-export function Envelope({ theme, width = 120, open = false }: { theme: Theme; width?: number; open?: boolean }) {
+const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
+
+/** Packet drawn from artwork. `folds` adds the flap that lifts when `open` turns true. */
+function ArtEnvelope({ theme, art, width, open, folds }: { theme: Theme; art: Art; width: number; open: boolean; folds: boolean }) {
+  const id = useId()
+  const { w, h } = art
+  // Every packet is as tall as the 120 × 168 envelope; narrower artwork is centred in it.
+  const box = { viewBox: `${(w - (h * 120) / 168) / 2} 0 ${(h * 120) / 168} ${h}`, width, height: (width * 168) / 120, style: { display: "block", overflow: "visible" } as const }
+  const vee = ([side, tip]: [number, number]) => `M0 0 H${w} V${side} L${w / 2} ${tip} L0 ${side} Z`
+  const seal = { cx: w / 2, cy: art.seal[0], r: art.seal[1] }
+  const artwork = <image href={img(`festive-${theme.id}.webp`)} width={w} height={h} preserveAspectRatio="none" />
+  return (
+    <div aria-hidden="true" style={{ position: "relative", width, height: box.height }}>
+      <svg {...box}>
+        <clipPath id={`${id}b`}><rect width={w} height={h} rx={h * 0.05} /></clipPath>
+        <g clipPath={`url(#${id}b)`}><rect x="2" y="2" width={w - 4} height={h - 4} fill={theme.bg} />{artwork}</g>
+        {open && <path d={vee(art.mouth)} fill={art.inside} />}
+      </svg>
+      {folds && (
+        <div className={`env-fold${open ? " is-open" : ""}`}>
+          <svg {...box} className="env-face">
+            <clipPath id={`${id}f`}><path d={vee(art.flap)} /><circle {...seal} /></clipPath>
+            <g clipPath={`url(#${id}b)`}><g clipPath={`url(#${id}f)`}>{artwork}</g></g>
+          </svg>
+          <svg {...box} className="env-face env-back">
+            {/* Drawn upwards, because this side only faces us once the flap has turned over. */}
+            <g transform="scale(1 -1)">
+              <circle {...seal} fill={theme.accent} />
+              <path d={vee(art.flap)} fill={theme.dark} />
+            </g>
+          </svg>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function Envelope({ theme, width = 120, open = false, folds = false }: { theme: Theme; width?: number; open?: boolean; folds?: boolean }) {
+  if (theme.art) return <ArtEnvelope theme={theme} art={theme.art} width={width} open={open} folds={folds} />
   return (
     <svg viewBox="0 0 120 168" width={width} height={(width * 168) / 120} aria-hidden="true" style={{ display: "block", overflow: "visible" }}>
       <rect x="0" y="0" width="120" height="168" rx="10" fill={theme.bg} />
@@ -239,7 +279,7 @@ export function FestiveOpen() {
           <span className="t-amount-lg c-primary">RM{rm(amount)}</span>
           <span className="t-c12 c-secondary">{message}</span>
         </div>
-        <div className="env-body"><Envelope theme={theme} width={180} open={open} /></div>
+        <div className="env-body"><Envelope theme={theme} width={180} open={open} folds /></div>
         {open && <span className="env-confetti" aria-hidden="true">{Array.from({ length: 12 }, (_, i) => <i key={i} style={{ left: `${8 + i * 7.5}%`, background: i % 3 === 0 ? theme.accent : i % 3 === 1 ? theme.bg : "var(--action-primary)", animationDelay: `${(i % 4) * 60}ms` }} />)}</span>}
       </button>
       <span role="status" className="t-b14 c-secondary" style={{ minHeight: 20 }}>{open ? (preview ? "" : t("festiveAdded", { a: rm(amount) })) : t("tapToOpen")}</span>
