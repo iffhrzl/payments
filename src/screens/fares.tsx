@@ -57,7 +57,8 @@ export function Fares() {
     >
       <p className="t-b14 c-secondary" style={{ margin: 0 }}>{t("fareIntro")}</p>
       <Segmented
-        options={KINDS.map(([, k]) => ({ label: t(k) }))}
+        box
+        options={KINDS.map(([kd, k]) => ({ label: t(k), icon: kd === "boat" ? "boat" as const : kd === "bus" ? "bus" as const : "riverTaxi" as const }))}
         active={KINDS.findIndex(([k]) => k === kind)}
         onChange={(i) => { const k = KINDS[i][0]; setKind(k); setSel(ROUTES.find((r) => r.kind === k)!.id) }}
       />

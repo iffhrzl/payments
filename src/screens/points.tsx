@@ -13,15 +13,15 @@ import type { MyVoucher } from "../points"
 /* ---------- catalogue (sample rewards) ---------- */
 
 export type ItemKind = "seller" | "fare" | "cash"
-export type Item = { id: string; kind: ItemKind; seller?: string; place?: string; value: number; pts: number; min?: number; fare?: "boat" | "taxi" | "bus"; title?: StringKey }
+export type Item = { id: string; kind: ItemKind; seller?: string; place?: string; value: number; pts: number; min?: number; fare?: "boat" | "taxi" | "bus"; title?: StringKey; banner?: boolean }
 export const CATALOG: Item[] = [
-  { id: "v1", kind: "seller", seller: "Tamu Segar", place: "Kapit", value: 2, pts: 200 },
-  { id: "v2", kind: "seller", seller: "Kedai Kopi Lim", place: "Kapit", value: 2, pts: 150, title: "freeKopi" },
-  { id: "v3", kind: "seller", seller: "Kedai Runcit Ah Seng", place: "Kapit", value: 3, pts: 280, min: 20 },
-  { id: "f1", kind: "fare", seller: "Rejang Express", value: 5, pts: 450, fare: "boat" },
+  { id: "v1", banner: true, kind: "seller", seller: "Tamu Segar", place: "Kapit", value: 2, pts: 200 },
+  { id: "v2", banner: true, kind: "seller", seller: "Kedai Kopi Lim", place: "Kapit", value: 2, pts: 150, title: "freeKopi" },
+  { id: "v3", banner: true, kind: "seller", seller: "Kedai Runcit Ah Seng", place: "Kapit", value: 3, pts: 280, min: 20 },
+  { id: "f1", banner: true, kind: "fare", seller: "Rejang Express", value: 5, pts: 450, fare: "boat" },
   { id: "f2", kind: "fare", seller: "Kapit Jetty Taxi", value: 2, pts: 180, fare: "taxi" },
-  { id: "c1", kind: "cash", value: 5, pts: 500 },
-  { id: "c2", kind: "cash", value: 10, pts: 1000 },
+  { id: "c1", banner: true, kind: "cash", value: 5, pts: 500 },
+  { id: "c2", banner: true, kind: "cash", value: 10, pts: 1000 },
 ]
 export const itemOf = (id: string) => CATALOG.find((x) => x.id === id) ?? CATALOG[0]
 export function itemTitle(app: AppState, it: Item) {
@@ -32,6 +32,16 @@ export function itemTitle(app: AppState, it: Item) {
   return it.min ? t("offRmMin", { a: rm(it.value), m: rm(it.min) }) : t("offRm", { a: rm(it.value) })
 }
 const itemIcon = (it: Item): IconName => (it.kind === "cash" ? "wallet" : it.kind === "fare" ? "boat" : "receive")
+/** Offer banner if there is one, otherwise the icon tile. Images live in public/img/reward-<id>.jpg */
+function RewardArt({ it, size = "row" }: { it: Item; size?: "row" | "hero" }) {
+  const [broken, setBroken] = useState(false)
+  if (!it.banner || broken) return size === "hero" ? <IconTile icon={itemIcon(it)} size={64} iconSize={32} /> : <IconTile icon={itemIcon(it)} />
+  const style = size === "hero"
+    ? { width: "100%", aspectRatio: "4 / 3", borderRadius: 12 }
+    : { width: 64, height: 48, borderRadius: 8, flex: "none" as const }
+  return <img src={img(`reward-${it.id}.jpg`)} alt="" onError={() => setBroken(true)} style={{ ...style, objectFit: "cover", border: "1px solid var(--border-subtle)", display: "block" }} />
+}
+const img = (p: string) => `${import.meta.env.BASE_URL}img/${p}`
 const fmt = (n: number) => n.toLocaleString("en-MY")
 function longDate(date: string, app: AppState) {
   const d = splitDate(date, app.lang)
@@ -105,7 +115,7 @@ export function Points() {
               const short = it.pts - bal
               return (
                 <button key={it.id} type="button" onClick={() => app.go("pointsItem", { id: it.id })} style={{ display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 12, border: "1px solid var(--border-subtle)", background: "var(--bg-surface)", textAlign: "left" }}>
-                  <IconTile icon={itemIcon(it)} />
+                  <RewardArt it={it} />
                   <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2, minWidth: 0 }}>
                     <span className="t-b14sb c-primary">{itemTitle(app, it)}</span>
                     <span className="t-c12 c-secondary">{it.kind === "cash" ? t("toOnlineBalance") : it.seller}</span>
@@ -127,7 +137,7 @@ export function Points() {
             const it = itemOf(v.item)
             return (
               <button key={v.id} type="button" onClick={() => app.go("voucherShow", { id: v.id })} style={{ display: "flex", alignItems: "center", gap: 12, padding: 16, borderRadius: 12, border: "1px solid var(--border-subtle)", background: v.used ? "var(--bg-subtle)" : "var(--bg-surface)", textAlign: "left", opacity: v.used ? 0.7 : 1 }}>
-                <IconTile icon={itemIcon(it)} />
+                <RewardArt it={it} />
                 <span style={{ flex: 1, display: "flex", flexDirection: "column", gap: 2 }}>
                   <span className="t-b14sb c-primary">{itemTitle(app, it)}</span>
                   <span className="t-c12 c-secondary">{it.seller} · {v.used ? t("usedOn", { d: splitDate(v.used, app.lang).day }) : t("validUntil2", { d: longDate(v.validUntil, app) })}</span>
@@ -200,10 +210,10 @@ export function PointsItem() {
       actions={<Button disabled={short > 0 || !demo.online} onClick={claim}>{it.kind === "cash" ? t("moveForPts", { a: rm(it.value), n: fmt(it.pts) }) : t("claimForPts", { n: fmt(it.pts) })}</Button>}
     >
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 8, textAlign: "center" }}>
-        <IconTile icon={itemIcon(it)} size={64} iconSize={32} />
+        <RewardArt it={it} size="hero" />
         <span className="t-h3 c-primary">{itemTitle(app, it)}</span>
         <span className="t-b14 c-secondary">{it.kind === "cash" ? t("toOnlineBalance") : `${it.seller}${it.place ? ` · ${it.place}` : ""}`}</span>
-        <Tag status="info" dot={false}>{t("nPts", { n: fmt(it.pts) })}</Tag>
+        <div style={{ display: "flex", justifyContent: "center" }}><Tag status="info" dot={false}>{t("nPts", { n: fmt(it.pts) })}</Tag></div>
       </div>
       {!demo.online && <Alert type="offline" title={t("claimNeedsNet")}>{t("claimNeedsNetText")}</Alert>}
       {short > 0 && demo.online && <Alert type="info">{t("needMoreText", { n: fmt(short) })}</Alert>}
